@@ -2,6 +2,10 @@
 
 ## Current install or exact-version rollback
 
+READ: M11-CX0143 (packaging revision 5), source `d9461489f66a81c785a257f689b2495e8d0ebbb3`, tree `4942236e949c7ec5066bc671c7d6adce34259b2b`, distribution build pin `a557fac341227509c4306b27a000b65f15fcf715`. Source main and distribution build pin match; documentation-only commits may advance distribution main without changing the build identity. COMPILED: [push CI 46192655491](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46192655491), build 141126757117 and publish 141128294023 succeeded, including exact source checkout, archive integrity, installer fixtures and five-DLL verification. PACKAGED: [exact prerelease](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715), ZIP 37,580,239 bytes; GitHub asset digest agrees with CI manifest: `cce92e8eea86a14d9c6c7383632e3265f385f0553a2eccd2fe3021eaba07bbbb`. No independent download/rehash or native executable ABI check established.
+
+No installation requested by the current checkpoint. Only install an explicitly authorized exact release. The older release below is a historical fallback, not the current candidate.
+
 [Designated Phase 13C.2 rollback release](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-6e9dafd9215c4a86b903ef8c1e54e39fd005fbdd) — distribution `6e9dafd9215c4a86b903ef8c1e54e39fd005fbdd`, CX `0ae674ac58cd0cf2579d8f99d832f52fa04968e7`, tree `17c95a8484b1825aa8bd8296ede84508f410581b`. NWN:EE 8193.37-17, nwmain.exe SHA-256 `3b7cb1252e0edb2ce22d7971f333aade027039ae30a45b4bc64732c3e6bec73a`; ZIP SHA-256 `73509022036694eff19fd97f9b0919daaf5417668cd100ce2683dd3ff9b2f421`; version.dll SHA-256 `24f9d257199b6673395c2f5c2b5a1e7653bee9fc42e70c071a31d1bfe73600b6`.
 
 Prerequisite: all five existing CX DLLs must be present (`version.dll`, `cx_openal.dll`, `phonon.dll`, `shaderc_shared.dll`, `vma.dll`). A fresh game without CX cannot use this replacement installer; no separately verified bootstrap is documented here. Stop and obtain a reviewed bootstrap procedure rather than copying or deleting DLLs. Do not follow the upstream README embedded in the published ZIP.
@@ -12,11 +16,11 @@ Steam: registry installation roots and libraryfolders.vdf, plus standard Program
 
 The existing five-DLL hash checks, backup, File.Replace and recovery code remain in place. Existing CX DLLs must all be present. Close the game first. Never enroll an unknown executable hash merely to bypass a refusal; compatibility must be established separately.
 
-COMPILED: Windows fixture CI [45903157287](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/45903157287) passed on correction `e967f1f`. Save and review the [commit-pinned portable installer](https://github.com/Hyperbog/NWN-EE-Mods/blob/1d56d9c4d8fac89134bed93da28604ce1a000296/tools/Install-EFP.ps1) as `Install-EFP.ps1`. From ordinary CMD, substitute your actual absolute paths:
+COMPILED: Windows fixture CI [45903157287](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/45903157287) passed on correction `e967f1f`. Save and review the [commit-pinned portable installer](https://github.com/Hyperbog/NWN-EE-Mods/blob/a557fac341227509c4306b27a000b65f15fcf715/tools/Install-EFP.ps1) as `Install-EFP.ps1`. From ordinary CMD, substitute your actual absolute paths:
 
-    powershell -NoProfile -ExecutionPolicy Bypass -File "PATH_TO_REVIEWED_INSTALLER.ps1" -SourceCommit 6e9dafd9215c4a86b903ef8c1e54e39fd005fbdd -GamePath "PATH_TO_GAME_ROOT_OR_BIN_WIN32"
+    powershell -NoProfile -ExecutionPolicy Bypass -File "PATH_TO_REVIEWED_INSTALLER.ps1" -SourceCommit a557fac341227509c4306b27a000b65f15fcf715 -GamePath "PATH_TO_GAME_ROOT_OR_BIN_WIN32"
 
-If a custom backup location is needed, append -WorkDir "ABSOLUTE_WORK_DIRECTORY". Record the printed ROLLBACK BACKUP directory. Expected output: SWITCHED_AND_VERIFIED and version.dll SHA-256 matching the current identity above. Verify all five installed DLLs against the exact release manifest. This reinstalls the named published package; it does not restore your personal pre-install runtime.
+If a custom backup location is needed, append -WorkDir "ABSOLUTE_WORK_DIRECTORY". Record the printed ROLLBACK BACKUP directory. Expected output: SWITCHED_AND_VERIFIED and version.dll SHA-256 matching the selected release in STATUS.md. Verify all five installed DLLs against the exact release manifest. This reinstalls the named published package; it does not restore your personal pre-install runtime.
 
 ## Restore your own pre-install snapshot
 

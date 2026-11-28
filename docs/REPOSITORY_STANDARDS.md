@@ -1,5 +1,7 @@
 # Repository standards
 
+**Documentation and handoff gate (owner requirement, 2026-11-28):** Every task/checkpoint, including incomplete or blocked work, must update the applicable live documentation and root [HANDOFF.md](../HANDOFF.md) before proceeding or ending the session. Maintain STATUS as the evidence record, BUILD_PLAN as the exact source pin, README as the current entry point, CHANGELOG as the change history, and the issue/checklist/results/feature/release records as applicable. Record the last completed action, exact source and distribution build identities, evidence level, outstanding checks, decisions, scope, rollback and the single next action. Do not wait for a chat limit or a final release. Never promote untested work; if writes are blocked, disclose the blocker and provide a copyable handoff. New chats and Codex must read the handoff, STATUS, BUILD_PLAN and current main refs before changing anything. A task is not done until these records are synchronized; documentation-only changes do not require a new runtime build.
+
 [PROJECT_BRIEF.md](PROJECT_BRIEF.md) defines the working agreement; [STATUS.md](../STATUS.md) tracks current evidence. Product owner override (2026-11-26): develop and commit directly on main. No required work branches or pull requests. Use Conventional Commits, one concern per commit, issue references and CI evidence. Never force-push main. This overrides conflicting branching/merge requirements in the preserved original brief.
 
 ## Label registry

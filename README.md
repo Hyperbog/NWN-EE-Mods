@@ -4,9 +4,11 @@ Experimental first-person camera, movement, jumping and combat-reticle modificat
 
 ## Current development state
 
-**M11 development preview — not a stable release.** Phase 13C.4 was rejected; Phase 13C.2 continuous-eye source is restored. See [STATUS.md](STATUS.md) for current evidence and known defects. The currently installed DLL identity is unverified.
+**M11-CX0143 development preview — not a stable release.** CX v0.14.3 is integrated at source `d9461489`. [Windows CI](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46192655491) passed and the [exact candidate](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715) is published. The latest gameplay report is functional with residual NPC-contact jitter; installed hashes and full acceptance are pending. Read [STATUS.md](STATUS.md) and [HANDOFF.md](HANDOFF.md) for current evidence and next action.
 
 ## Installation and rollback
+
+Current candidate: see [STATUS.md](STATUS.md) and the exact release above. No reinstall is requested. The older rollback below is historical; restore your own verified snapshot if needed.
 
 [Designated Phase 13C.2 rollback release](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-6e9dafd9215c4a86b903ef8c1e54e39fd005fbdd) — distribution `6e9dafd9215c4a86b903ef8c1e54e39fd005fbdd`, CX `0ae674ac58cd0cf2579d8f99d832f52fa04968e7`, tree `17c95a8484b1825aa8bd8296ede84508f410581b`. NWN:EE 8193.37-17, nwmain.exe SHA-256 `3b7cb1252e0edb2ce22d7971f333aade027039ae30a45b4bc64732c3e6bec73a`; ZIP SHA-256 `73509022036694eff19fd97f9b0919daaf5417668cd100ce2683dd3ff9b2f421`; version.dll SHA-256 `24f9d257199b6673395c2f5c2b5a1e7653bee9fc42e70c071a31d1bfe73600b6`.
 

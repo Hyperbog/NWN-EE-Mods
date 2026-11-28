@@ -1,13 +1,13 @@
 # NWNCX:EE upstream synchronization
 
-Phase 2.5 — READ. Procedure only; no upstream update is authorized or performed by this document.
+Phase 2.5 procedure, updated 2026-11-28. READ: CX v0.14.3 is already integrated; this document does not authorize another upstream update.
 
 ## Repositories and policy
 
 - Upstream: [nwncxee/cx](https://github.com/nwncxee/cx).
 - Source: [Hyperbog/cx](https://github.com/Hyperbog/cx), active development on main only; inherited Actions remain disabled.
 - Distribution: [Hyperbog/NWN-EE-Mods](https://github.com/Hyperbog/NWN-EE-Mods), builds from the exact source pin in [BUILD_PLAN.json](../src/first-person/BUILD_PLAN.json).
-- Current reference: source commit `b7895eda58cb1124e98a27109a1acc79e8544c6b`, tree `13e2a83859a4e711e90931df5c9a21ec5e2eeae1`, tag `efp-M11`. Direct-source CI [45909430241](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/45909430241) passed (COMPILED); this package is not installed or gameplay-approved. See [STATUS.md](../STATUS.md) for the installed candidate.
+- Current reference: READ: M11-CX0143 (packaging revision 5), source `d9461489f66a81c785a257f689b2495e8d0ebbb3`, tree `4942236e949c7ec5066bc671c7d6adce34259b2b`, distribution build pin `a557fac341227509c4306b27a000b65f15fcf715`. Source main and distribution build pin match; documentation-only commits may advance distribution main without changing the build identity. COMPILED: [push CI 46192655491](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46192655491), build 141126757117 and publish 141128294023 succeeded, including exact source checkout, archive integrity, installer fixtures and five-DLL verification. PACKAGED: [exact prerelease](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715), ZIP 37,580,239 bytes; GitHub asset digest agrees with CI manifest: `cce92e8eea86a14d9c6c7383632e3265f385f0553a2eccd2fe3021eaba07bbbb`. No independent download/rehash or native executable ABI check established. See [STATUS.md](../STATUS.md) for observed evidence.
 - The archived initial upstream fork branch preserves history; it is not an integration target. Do not move historical tags, force-push, use GitHub's Sync fork button, or rebase published EFP commits. Do not silently update the game executable hash allowlist.
 
 ## 1. Inspect before integrating
@@ -44,7 +44,7 @@ Inspect the upstream changes AND EFP's changes since the common ancestor. Stop i
 | --- | --- |
 | Native ABI and hooks | native/bootstrap_win.c, native/bootstrap.c, native/funchook-win-rel32.patch, native call signatures, hook targets and calling conventions; inspect tools/abi/check-win-symbols.py and vtable-slots.py against the intended executable using the appropriate local tools. ABI means the binary calling/interface contract. |
 | Game build-specific offsets | managed/Framework/Builds/8193.37-17.tsv and any newly introduced build tables; confirm offsets, vtable slots, signatures and actual nwmain.exe identity. Never assume one game's offsets apply to another. |
-| EFP integrations | ClientApi.cs, CameraDriveService.cs, StepGuardService.cs, FirstPersonHeadFilter.cs, FirstPersonVisibility.cs, JumpPhysics/JumpPositionService.cs, camera and animation services. Preserve ADR-001: fixed actor-root eye, no collision-driven eye retreat. |
+| EFP integrations | ClientApi.cs, CameraDriveService.cs, StepGuardService.cs, FirstPersonHeadFilter.cs, FirstPersonVisibility.cs, JumpPhysics/JumpPositionService.cs, camera and animation services. Preserve ADR-002: animation-aware eye, mouse authority and no collision-driven eye retreat; ADR-004 horizontal FOV. |
 | Dependencies | .gitmodules, funchook gitlink (M11: 88388db3c69e16c1560fee65c6857d75f5ce6fd5), native patch applicability, dependency pins, licenses, MSVC/.NET SDK and NativeAOT inputs. |
 | Package | All five x64 PE DLLs: version.dll, cx_openal.dll, phonon.dll, shaderc_shared.dll, vma.dll; ZIP and individual SHA-256, exact source metadata, installer/rollback fixtures. |
 

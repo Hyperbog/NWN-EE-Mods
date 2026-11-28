@@ -1,6 +1,26 @@
-# EFP status — Phase 13C.4 rejected; continuous eye restored
+# EFP status — M11-CX0143 post-integration checkpoint
 
-## Current installation identity — Phase 13D.0
+## Current candidate and evidence — 2026-11-28
+
+READ: M11-CX0143 (packaging revision 5), source `d9461489f66a81c785a257f689b2495e8d0ebbb3`, tree `4942236e949c7ec5066bc671c7d6adce34259b2b`, distribution build pin `a557fac341227509c4306b27a000b65f15fcf715`. Source main and distribution build pin match; documentation-only commits may advance distribution main without changing the build identity. COMPILED: [push CI 46192655491](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46192655491), build 141126757117 and publish 141128294023 succeeded, including exact source checkout, archive integrity, installer fixtures and five-DLL verification. PACKAGED: [exact prerelease](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715), ZIP 37,580,239 bytes; GitHub asset digest agrees with CI manifest: `cce92e8eea86a14d9c6c7383632e3265f385f0553a2eccd2fe3021eaba07bbbb`. No independent download/rehash or native executable ABI check established.
+
+| DLL | SHA-256 from current CI manifest |
+| --- | --- |
+| version.dll | d5e7355ca919a549b58c7e587db484a5b9c4d5e092a0ccfc51af43f3abcef138 |
+| cx_openal.dll | 3963b06e319180700be0bcc0d027336664bb3a4975876b4a5442f10746fab5b4 |
+| phonon.dll | ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d |
+| shaderc_shared.dll | 8e13592eac48b94755e4aa4c41552b210b41ca906d0bfe35b0a6d47a97d0b7c6 |
+| vma.dll | 504da73d9a8bb5acca40d8b563d8898c536329de07a1638f8cd9dbe1126d661e |
+
+OBSERVED (2026-11-28): owner reports mod works, with reduced but remaining walking/running jitter against NPCs. cx.log identifies CX d9461489 and game 8193.37-17; full installed DLL identity remains unverified. This is a working gameplay candidate, not a globally accepted release. No other checklist result is inferred.
+
+Open issues #2, #3, #4, #5, #6, #11, #12, #13; closed #9, #10. Residual NPC jitter and startup self-check findings are recorded in [current results](docs/testing/RESULTS/2026-11-28-M11-CX0143.md). Current source contains ballistic, ground contact, creature collision, pose/camera and upstream reconciliation changes; no individual behavior is promoted solely from commit messages.
+
+**Next action:** verify installed hashes and run existing targeted regression checklist before additional source changes. See [live handoff](HANDOFF.md). Preserve the current runtime; no install/rollback authorized by this documentation update. Older packaged rollback evidence below remains available, not current installation identity. See [installer](docs/INSTALLER.md).
+
+## Historical status archive — superseded checkpoint (do not treat as current)
+
+### Historical installation identity — Phase 13D.0
 
 [Designated Phase 13C.2 rollback release](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-6e9dafd9215c4a86b903ef8c1e54e39fd005fbdd) — distribution `6e9dafd9215c4a86b903ef8c1e54e39fd005fbdd`, CX `0ae674ac58cd0cf2579d8f99d832f52fa04968e7`, tree `17c95a8484b1825aa8bd8296ede84508f410581b`. NWN:EE 8193.37-17, nwmain.exe SHA-256 `3b7cb1252e0edb2ce22d7971f333aade027039ae30a45b4bc64732c3e6bec73a`; ZIP SHA-256 `73509022036694eff19fd97f9b0919daaf5417668cd100ce2683dd3ff9b2f421`; version.dll SHA-256 `24f9d257199b6673395c2f5c2b5a1e7653bee9fc42e70c071a31d1bfe73600b6`.
 
