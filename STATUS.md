@@ -1,4 +1,4 @@
-# EFP status — M11-CX0143 installed identity verification
+# EFP status — M11-CX0143 installed identity accepted; gameplay regression pending
 
 ## Current candidate and evidence — 2026-11-28
 
@@ -12,11 +12,11 @@ READ: M11-CX0143 (packaging revision 5), source `d9461489f66a81c785a257f689b2495
 | shaderc_shared.dll | 8e13592eac48b94755e4aa4c41552b210b41ca906d0bfe35b0a6d47a97d0b7c6 |
 | vma.dll | 504da73d9a8bb5acca40d8b563d8898c536329de07a1638f8cd9dbe1126d661e |
 
-OBSERVED (2026-11-28): owner reports mod works, with reduced but remaining walking/running jitter against NPCs. cx.log identifies CX d9461489 and game 8193.37-17; full installed DLL identity remains unverified. This is a working gameplay candidate, not a globally accepted release. No other checklist result is inferred.
+OBSERVED (2026-11-28): owner reports mod works, with reduced but remaining walking/running jitter against NPCs. cx.log identifies CX d9461489 and game 8193.37-17; identity was unverified at that earlier gameplay session. INSTALLED (2026-11-28): owner supplied read-only Windows command output; all six actual SHA-256 values match the expected executable allowlist and CI DLL manifest. Final marker INSTALLED_BUILD_VERIFIED. This establishes on-disk identity, not independent native ABI or gameplay acceptance. Installer output, personal backup identity and local ZIP rehash not supplied. This is a working gameplay candidate, not a globally accepted release. No other checklist result is inferred.
 
 Open issues #2, #3, #4, #5, #6, #11, #12, #13; closed #9, #10. Residual NPC jitter and startup self-check findings are recorded in [current results](docs/testing/RESULTS/2026-11-28-M11-CX0143.md). Current source contains ballistic, ground contact, creature collision, pose/camera and upstream reconciliation changes; no individual behavior is promoted solely from commit messages.
 
-**Next action:** awaiting owner output from the [read-only six-file verification command](docs/testing/INSTALLED_VERIFICATION.md) issued 2026-11-28. All six actual hashes must match before targeted gameplay testing; executable hash is the pinned installer allowlist value. No INSTALLED evidence yet. See [live handoff](HANDOFF.md). Preserve the current runtime; no install/rollback authorized by this documentation update. Older packaged rollback evidence below remains available, not current installation identity. See [installer](docs/INSTALLER.md).
+**Next action:** Group A, scenarios 03–09, per [checklist](docs/testing/CHECKLIST.md) and [live handoff](HANDOFF.md). [Installed identity evidence](docs/testing/RESULTS/2026-11-28-M11-CX0143-installed.md). No new installation or rollback authorized; preserve current runtime. All gameplay cases remain pending formal current-build acceptance.
 
 ## Historical status archive — superseded checkpoint (do not treat as current)
 

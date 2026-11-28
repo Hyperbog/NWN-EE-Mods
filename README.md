@@ -4,7 +4,7 @@ Experimental first-person camera, movement, jumping and combat-reticle modificat
 
 ## Current development state
 
-**M11-CX0143 development preview — not a stable release.** CX v0.14.3 is integrated at source `d9461489`. [Windows CI](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46192655491) passed and the [exact candidate](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715) is published. The latest gameplay report is functional with residual NPC-contact jitter; installed hashes and full acceptance are pending. Read [STATUS.md](STATUS.md) and [HANDOFF.md](HANDOFF.md) for current evidence and next action.
+**M11-CX0143 development preview — not a stable release.** CX v0.14.3 is integrated at source `d9461489`. [Windows CI](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46192655491) passed and the [exact candidate](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715) is published. The latest gameplay report is functional with residual NPC-contact jitter; INSTALLED: all six executable/runtime hashes matched on 2026-11-28; full gameplay acceptance is pending. Read [STATUS.md](STATUS.md) and [HANDOFF.md](HANDOFF.md) for current evidence and next action.
 
 ## Installation and rollback
 
