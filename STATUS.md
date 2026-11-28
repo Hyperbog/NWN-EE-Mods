@@ -1,4 +1,4 @@
-# EFP status — M11-CX0143 post-integration checkpoint
+# EFP status — M11-CX0143 installed identity verification
 
 ## Current candidate and evidence — 2026-11-28
 
@@ -16,7 +16,7 @@ OBSERVED (2026-11-28): owner reports mod works, with reduced but remaining walki
 
 Open issues #2, #3, #4, #5, #6, #11, #12, #13; closed #9, #10. Residual NPC jitter and startup self-check findings are recorded in [current results](docs/testing/RESULTS/2026-11-28-M11-CX0143.md). Current source contains ballistic, ground contact, creature collision, pose/camera and upstream reconciliation changes; no individual behavior is promoted solely from commit messages.
 
-**Next action:** verify installed hashes and run existing targeted regression checklist before additional source changes. See [live handoff](HANDOFF.md). Preserve the current runtime; no install/rollback authorized by this documentation update. Older packaged rollback evidence below remains available, not current installation identity. See [installer](docs/INSTALLER.md).
+**Next action:** awaiting owner output from the [read-only six-file verification command](docs/testing/INSTALLED_VERIFICATION.md) issued 2026-11-28. All six actual hashes must match before targeted gameplay testing; executable hash is the pinned installer allowlist value. No INSTALLED evidence yet. See [live handoff](HANDOFF.md). Preserve the current runtime; no install/rollback authorized by this documentation update. Older packaged rollback evidence below remains available, not current installation identity. See [installer](docs/INSTALLER.md).
 
 ## Historical status archive — superseded checkpoint (do not treat as current)
 
