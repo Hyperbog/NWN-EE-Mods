@@ -1,4 +1,4 @@
-# EFP status — M11-CX0143 installed identity accepted; gameplay regression pending
+# EFP status — M11-CX0143 installed identity accepted; clipping triage
 
 ## Current candidate and evidence — 2026-11-28
 
@@ -16,7 +16,9 @@ OBSERVED (2026-11-28): owner reports mod works, with reduced but remaining walki
 
 Open issues #2, #3, #4, #5, #6, #11, #12, #13; closed #9, #10. Residual NPC jitter and startup self-check findings are recorded in [current results](docs/testing/RESULTS/2026-11-28-M11-CX0143.md). Current source contains ballistic, ground contact, creature collision, pose/camera and upstream reconciliation changes; no individual behavior is promoted solely from commit messages.
 
-**Next action:** Group A, scenarios 03–09, per [checklist](docs/testing/CHECKLIST.md) and [live handoff](HANDOFF.md). [Installed identity evidence](docs/testing/RESULTS/2026-11-28-M11-CX0143-installed.md). No new installation or rollback authorized; preserve current runtime. All gameplay cases remain pending formal current-build acceptance.
+OBSERVED (2026-11-28): screenshot shows severe world-surface exposure (foreground void, apparent undersides/back faces and geometry beyond the apparent obstruction); not acceptable minor wall-edge clipping. Exact movement input, obstacle, actor/eye position, screenshot frame and recovery unknown. Fresh log confirms source d9461489; three native_ground_slope_abort events and 34 refused m11slide samples are separate evidence, not established screenshot causes. Group A formal outcomes not supplied. [Evidence and read-only source findings](docs/testing/RESULTS/2026-11-28-M11-CX0143-world-clipping.md).
+
+**Next action:** Next: isolate severe clipping on the installed baseline, using one reproducible location and matched first/third-person views. Record whether ordinary walking/running, turning in place, jumping or loading triggers it; actual wall/floor/obstacle, exact time with timezone, input and recovery. Capture a fresh cx.log. If safe, compare before contact, at clipping, and after backing away, without changing camera settings. Stop if trapped. Then review existing StepGuard, native walkmesh/creature sweeps and Alloy HitTest/scene geometry for a read-only contact trace correlating actor root, desired position, animated eye and hit geometry at the same tick/frame; determine whether actor penetration, eye overhang, missing geometry or projection/culling causes exposure. Do not implement a new collision controller, global material/mesh changes, camera retreat, or another camera smoothing correction until evidence identifies the failing path. A separate collision helper/file is a proposal only, subject to demonstrated need and owner approval. Group A and remaining regression groups resume after triage; no issue closure or new feature work. See [HANDOFF](HANDOFF.md).
 
 ## Historical status archive — superseded checkpoint (do not treat as current)
 

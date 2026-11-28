@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## [Unreleased]
 
+- OBSERVED (2026-11-28): screenshot shows severe world-surface exposure (foreground void, apparent undersides/back faces and geometry beyond the apparent obstruction); not acceptable minor wall-edge clipping. Exact movement input, obstacle, actor/eye position, screenshot frame and recovery unknown. Fresh log confirms source d9461489; three native_ground_slope_abort events and 34 refused m11slide samples are separate evidence, not established screenshot causes. Group A formal outcomes not supplied. READ: source-side geometry investigation, no runtime change; [evidence and diagnostic scope](docs/testing/RESULTS/2026-11-28-M11-CX0143-world-clipping.md).
+
 - INSTALLED (2026-11-28): owner supplied read-only Windows command output; all six actual SHA-256 values match the expected executable allowlist and CI DLL manifest. Final marker INSTALLED_BUILD_VERIFIED. This establishes on-disk identity, not independent native ABI or gameplay acceptance. Installer output, personal backup identity and local ZIP rehash not supplied. [Identity record](docs/testing/RESULTS/2026-11-28-M11-CX0143-installed.md). Group A scenarios 03–09 next; no runtime changes or issue closure.
 
 - READ: commence M11-CX0143 installed identity verification; provided [read-only six-file hash check](docs/testing/INSTALLED_VERIFICATION.md), awaiting owner output. Source/build pin unchanged; no runtime or issue changes.
