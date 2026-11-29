@@ -1,6 +1,6 @@
 # Enhanced First Person (EFP) — Neverwinter Nights: Enhanced Edition
 
-**Current release-security checkpoint:** SEC-0 independently verified the exact production artifact and identified missing embedded signatures in four of five DLLs. Security acceptance and Peninsula installation remain pending. [Audit](docs/testing/RESULTS/2026-11-28-SEC-0.md).
+**Current release-security checkpoint:** SEC-1A benign Defender capability workflow staged; automatic publication held pending security acceptance. [SEC-1 evidence](docs/testing/RESULTS/2026-11-28-SEC-1.md).
 
 Experimental first-person camera, movement, jumping and combat-reticle modification integrated into [NWNCX:EE](https://github.com/nwncxee/cx). The target is responsive Oblivion/Skyrim-style first-person control: the eye follows the actor's position and mouse orientation, never retreats to avoid wall clipping. Minor wall clipping is acceptable.
 

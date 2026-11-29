@@ -1,0 +1,31 @@
+name: SEC-1 Defender capability probe
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/security/**'
+      - '.github/workflows/sec1-defender-probe.yml'
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test fail-closed evidence checks
+        shell: powershell
+        run: ./tools/security/Test-DefenderEvidence.ps1
+      - name: Check Defender using harmless fixture only
+        shell: powershell
+        run: ./tools/security/Invoke-DefenderProbe.ps1 -EvidencePath "$env:RUNNER_TEMP/sec1-probe.json"
+      - name: Retain capability evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: sec1-defender-capability-evidence
+          path: ${{ runner.temp }}/sec1-probe.json
+          if-no-files-found: warn

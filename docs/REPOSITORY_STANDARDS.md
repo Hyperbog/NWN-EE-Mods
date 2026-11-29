@@ -6,7 +6,7 @@
 
 ## Release security gate (owner direction, 2026-11-28)
 
-Antivirus compatibility is a release-quality requirement. See [RELEASE_SECURITY.md](RELEASE_SECURITY.md) for proposed implementation and acceptance; do not promote a detection-blocked artifact or require users to disable protections. SEC-0 verified the original artifact and inspected embedded signature tables; see [audit](testing/RESULTS/2026-11-28-SEC-0.md). No gate automation, Defender scan result, vendor clearance or signing credentials are established yet.
+Antivirus compatibility is a release-quality requirement. See [RELEASE_SECURITY.md](RELEASE_SECURITY.md) for proposed implementation and acceptance; do not promote a detection-blocked artifact or require users to disable protections. SEC-0 verified the original artifact and inspected embedded signature tables; see [audit](testing/RESULTS/2026-11-28-SEC-0.md). SEC-1A capability probe and publication hold staged; actual release acceptance automation, Defender result, vendor clearance and signing credentials remain outstanding. See [SEC-1](testing/RESULTS/2026-11-28-SEC-1.md).
 
 ## Label registry
 

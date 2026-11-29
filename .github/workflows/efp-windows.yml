@@ -19,6 +19,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    # SEC-1: pause automatic rebuilds; manual and PR compile checks remain available.
+    if: github.event_name != 'push'
     runs-on: windows-2025-vs2026
     timeout-minutes: 50
     steps:
@@ -62,7 +64,8 @@ jobs:
           path: cx-build/build-managed-win.log
           if-no-files-found: ignore
   publish:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    # SEC-1: explicit publication hold until security acceptance.
+    if: ${{ false }}
     needs: build
     runs-on: ubuntu-24.04
     permissions:
