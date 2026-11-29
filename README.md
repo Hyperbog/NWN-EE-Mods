@@ -1,5 +1,7 @@
 # Enhanced First Person (EFP) — Neverwinter Nights: Enhanced Edition
 
+The WCS-3A preview blocked Forward at about 0.60 m, and an already-issued native drive then traveled another 0.49 m. The trial failed at the native path handoff. The next step is read-only examination of the drive destination. [Live results](docs/testing/RESULTS/2026-11-29-WCS-3A-clearance-live.md)
+
 The approved WCS-3A Peninsula clearance prototype is built and independently verified. The review now measures the actual native stop, boot and view clearance, and retreat in the original save. [Prototype report](docs/testing/RESULTS/2026-11-29-WCS-3A-clearance-preview.md)
 
 The corrected WCS-3A capture confirms boot, equipment and view overlap with the Peninsula facade while the native actor root stays on the walkable side. A grounded keyboard clearance prototype is proposed for approval. [Outcome and proposal](docs/testing/RESULTS/2026-11-29-WCS-3A-reflection-capture.md)

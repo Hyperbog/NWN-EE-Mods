@@ -1,0 +1,30 @@
+# WCS-3A — clearance trial and native path handoff
+
+**Gameplay result for the measured wall: failed.** The trial attested the placed boundary and filtered the forward request. The game still walked an already-issued path into the same near-wall position. The blocker is the authority of the existing native drive destination. The next work is a read-only audit of where that destination is produced. Production remains pinned to M11-CX0143 rev5.
+
+## Capture and verification
+
+- Peninsula-clearance-test-20261129-183639.zip, 251,629 bytes, SHA-256 3cea81c7075e81c0d1732e084a995e69197f812ebc10b3c06db50adbe1cb53f4. ZIP CRC passed. The single cx.log is 1,764,344 bytes, SHA-256 86f981e2a59f683e38d65439a7ef83ae19c6ced7e5c48a07645808cfc8f569c5.
+- Line 1 identifies CX 96ace97beb406b4c479f6f482101850c40283f03. Line 3128 confirms the preview is compiled in. Line 5254 confirms live geometry attestation, embedded hull part 26085, facade part 26086, X141.8273, native same-side clear=1 and crossing cross=0. Lines 5264–5268 independently identify the live Y44 plaster triangles. This confirms the preview's scoped native bracket and loaded geometry. The native Boolean test still cannot identify a blocker.
+- The exact distribution analyzer returned exit 2 (incomplete_capture). It confirmed framing and 129 retained scopes across 767 rows. The recorder intentionally omitted 2,140 rows and reported zero rejections and no identity change. There are 45 allowed preflights, 83 accepted walks and one no-post-step-query. Of accepted walks, 17 were client-grounded with two waypoints and 66 were server-derived with one. The 128 retained native queries used the existing .30 m space/radius and 2 m height with creatures enabled. Because the preview stopped input before the observer's near-wall trigger, the contact, release and escape ticks in its footer are all zero. The ordinary key and walk traces provide the missing transitions.
+
+## The stop and what followed
+
+| Event and cx.log anchor | Actual position and ownership |
+| --- | --- |
+| Frame 1496, lines 5288–5292 | Preview blocks inward wish at Y44.599846, with two native client waypoints, server=0 and correction=0. The local Forward input is cleared and the existing AbortDriveControl send returns 1. A successful send does not establish that the path was retired. |
+| Frame 1496, scope 469, lines 6478–6484 | The current two-waypoint path advances to Y44.587845 with a noninitial cursor. The native guard accepts the desired step. |
+| Frame 1497, scope 470, lines 6485–6491 | About 5.9 ms after the abort send, a server-derived one-waypoint path begins from Y44.587845; correction=0. Native walking advances to Y44.575844. The guard accepts that step, too. |
+| Frames 1503–1530, lines 5296–5305 | Root advances past the proposed Y44.51 support limit. At Y44.363842 the right boot is 2.32 cm behind the wall and both view extrema remain clear. At Y44.213837 the near quad already straddles the plaster. |
+| Frame 1535, line 5308 | Root and desired are Y44.11 and the right boot is 32.61 cm behind the facade. The draw eye is 2.39 cm behind and the near range is −13.18 to −11.44 cm. This is about 0.490 m of additional inward travel over 256 ms after blocking input. |
+| Lines 5329, 6940–6951 | The physical Forward release was about 628 ms after blocking. Back later moved the root from Y44.110 to Y44.302 in 96.5 ms, including a 1.4 cm first traced step and 10.6 cm by the first timed follow-up. |
+
+All 277 frame samples retain root clearance of at least +0.110 m. The deepest measured draw eye is −0.0487 m, near minimum −0.1888 m, left boot −0.2350 m, right boot −0.3261 m. Both hand attachments cross in the current reproduction. Torso coverage is absent. The screenshot reproduces persistent exposure without a synchronized frame ID. Outward input worked on this route, beyond the bounded observer window. The original save, screenshot and ZIP are sufficient to establish the prototype outcome.
+
+## Native integration gate
+
+The existing CameraDriveService step clears local key slots and uses its native abort send for the accepted preview. StepGuardService.M11PrepareLocalStep supports only an identified single client-predicted waypoint at its starting cursor. Neither the local two-waypoint movement at frame 1496 nor the next server-owned waypoint qualifies. EngineLayout's PathFromServer field documents the native provenance. It remains meaningful when CorrectionMs is zero. The old native guard correctly accepted individual root steps on the allowed side. There is no basis to treat these steps as an unrecognized solid boundary or increase the trial radius.
+
+Trace the native destination before it is committed. Start with the existing Win64 anchors for UpdateDriveMode, DrivePlayer, DriveControl, TurnOffKeyboardModal and WalkUpdateLocation. Check which call computes local projected travel and which final input or destination is used to generate the authoritative path. Determine whether the origin offers a native, bounded completion or destination API for the original owner. A client-prediction-only adjustment is insufficient when the same request can later produce an inward server-derived path. If the real destination cannot be expressed by the existing contract, present the separate integration design and approval boundary. Do not get there by stacking another stop distance, resending aborts, broadening local waypoint writes, or moving the actor/camera post-step.
+
+**Next evidence.** The exact licensed game executable is absent from this workspace. The read-only Windows collection exports just the known function ranges and metadata from the existing executable. It requires no new game run or installed diagnostic. Its PowerShell logic was tested on a separate x64 PE from the review artifact with four independently checked ranges and an unresolved anchor. Expected Windows-version anchors require the actual owner file. Independently checked 39 contact fixtures and 33 geometry fixtures. This checkpoint is documentation only. [Windows native code collection](../WCS_NATIVE_DRIVE_TRACE.md)
