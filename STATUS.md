@@ -1,4 +1,4 @@
-# EFP status — WCS-3A recorder checkpoint
+# EFP status — WCS-3A frame observer checkpoint
 
 ## Current candidate and evidence — 2026-11-28
 
@@ -399,3 +399,5 @@ WCS-3A design review recorded. Next checkpoint is complete, same-frame body and 
 WCS-3A recovered both observer runs. Recorded retreat worked on the original approach. Same-frame finite facade and body capture is still required before correction approval. [Runtime replay](docs/testing/RESULTS/2026-11-29-WCS-3A-runtime-replay.md).
 
 WCS-3A recorder retains complete contact, release and retreat scopes under load. The next review covers same-frame body, view and finite wall evidence. [Recorder and verification](docs/testing/RESULTS/2026-11-29-WCS-3A-recorder.md).
+
+WCS-3A same-frame observer is prepared for the Peninsula review. Live measurements are pending. [Observer and verification](docs/testing/RESULTS/2026-11-29-WCS-3A-frame-observer.md).

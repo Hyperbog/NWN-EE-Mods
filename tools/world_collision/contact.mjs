@@ -56,11 +56,14 @@ export function analyzeContactLog(log, match=null) {
                 footer={records:integer(f.records,0,4096),dropped:integer(f.dropped,0,2147483647)};
             } else {
                 if(!header||footer||records.length>=4096)throw Error("orphan_or_excess_record");
-                const f=fields(text,keys),t=tick(f.tick),start=BigInt(header.start);
+                const hasFrame=/(?:^|\s)frame=/.test(text);
+                if(hasFrame&&!window)throw Error("frame_without_window");
+                const f=fields(text,hasFrame?[...keys,"frame"]:keys),t=tick(f.tick),start=BigInt(header.start);
+                if(hasFrame)tick(f.frame);
                 if(integer(f.seq,0,4095)!==records.length)throw Error("sequence_gap");
                 if(t<start||t-start>=12n*BigInt(header.frequency))throw Error("outside_capture_window");
                 if(!phases.includes(f.phase)||![...states,...notes].includes(f.event))throw Error("unknown_event_or_phase");
-                records.push({seq:Number(f.seq),tick:f.tick,scope:integer(f.scope,1,2147483647),phase:f.phase,event:f.event,
+                records.push({seq:Number(f.seq),tick:f.tick,...(hasFrame?{frame:f.frame}:{}),scope:integer(f.scope,1,2147483647),phase:f.phase,event:f.event,
                     a:vec(f.a),b:vec(f.b),space:float(f.space),radius:float(f.radius),height:float(f.height),creatures:i32(f.creatures),
                     result:i32(f.result),count:integer(f.count,0,4294967295),cursorAtStart:bool(f.cursor_at_start),hasPath:bool(f.has_path),
                     driving:i32(f.driving),server:i32(f.server),correction:integer(f.correction,0,4294967295),raw:f});

@@ -50,6 +50,14 @@ function fixtures(analyze) {
     check("selected window requires footer",()=>analyze(selected(pre()).split("\r\n").slice(0,-1).join("\r\n")).scopes[0].status==="unknown");
     check("selected escape requires an earlier contact",()=>analyze(selected(pre()).replace("contact=90071992547409930 ","contact=0 ")).reason==="inconsistent_window");
     check("legacy placement cannot attest a selected window",()=>analyze(selected(pre()),match).placement==="unmatched");
+    check("render frame stays exact above JS numeric precision",()=>{
+        const source=selected(pre()).replace("correction=0", "correction=0 frame=90071992547409939");
+        return analyze(source).scopes[0].observations[0].frame==="90071992547409939";
+    });
+    check("render frame requires retention metadata",()=>{
+        const source=log(pre()).replace("correction=0", "correction=0 frame=1");
+        return analyze(source).reason==="frame_without_window";
+    });
     return out;
 }
 const results=fixtures(analyzeContactLog);
