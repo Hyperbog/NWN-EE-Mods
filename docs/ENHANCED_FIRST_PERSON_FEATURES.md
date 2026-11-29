@@ -35,3 +35,7 @@ Owner scope correction: third-person improvement is out of scope. Existing keyho
 READ: exact CX source 1647b75e, CameraKnobs.cs defines native IDs 0 Chase, 1 TopDown, 2 Driving (STIFF_CHASE_CAMERA); CameraService.Check reads CClientOptions.CameraMode and rejects unsigned mode >=3 before indexing ByMode. CameraModeKnobs, MouseLook and CameraDriveService contain mode-2-specific EFP gates; Driving panel master off restores standard Driving according to code. DbKeyhole reads native state and has FirstPersonWorldGuard.SuppressKeyhole gate; leave other modes' keyhole semantics untouched. A true fourth native ID is not demonstrated and requires native UI/option validation, persistence, switching, module/engine camera contracts and all direct mode consumers audited. Proposed lower-risk design: separate CX logical EFP selection backed by supported native Driving ID 2, preserve stock Driving as separate selection if owner chooses; no invented native ID writes, no separate camera object or eye/pose algorithm rewrite. CX FreeCam provides precedent for an extra CX-managed selection, not proof a fourth native option is supported. Separate logical mode must handle entry/exit, cursor, input, visibility, dialogue/cutscene, load and settings without affecting other modes.
 
 [Design note](EFP_CAMERA_SELECTION.md). No runtime changes.
+
+## WCS-1A independent collision architecture
+
+First-person only; camera and other modes' keyhole behavior unchanged. No gameplay change. [Source audit](testing/RESULTS/2026-11-28-WCS-1A.md).
