@@ -8,6 +8,8 @@ The first same-frame capture confirms near-plane and eye penetration with the ac
 
 The corrected diagnostic is packaged and independently verified. Use the [reflection-enabled capture guide](docs/testing/WCS_FRAME_REFLECTION_REVIEW.md) for the remaining body measurements.
 
+The corrected WCS-3A capture confirms boot, equipment and view overlap with the Peninsula facade while the native actor root stays on the walkable side. A grounded keyboard clearance prototype is proposed for approval. [Outcome and proposal](docs/testing/RESULTS/2026-11-29-WCS-3A-reflection-capture.md)
+
 ## Current checkpoint
 
 M11-CX0143 — historical six-file identity PASS; live version.dll now reverified; full runtime and security acceptance pending. READ: M11-CX0143 (packaging revision 5), source `d9461489f66a81c785a257f689b2495e8d0ebbb3`, tree `4942236e949c7ec5066bc671c7d6adce34259b2b`, distribution build pin `a557fac341227509c4306b27a000b65f15fcf715`. Previously verified installed source and distribution build pin matched; source main now contains an opt-in diagnostic commit, not the selected EFP release. COMPILED: [push CI 46192655491](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46192655491), build 141126757117 and publish 141128294023 succeeded, including exact source checkout, archive integrity, installer fixtures and five-DLL verification. PACKAGED: [exact prerelease](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715), ZIP 37,580,239 bytes; GitHub asset digest agrees with CI manifest: `cce92e8eea86a14d9c6c7383632e3265f385f0553a2eccd2fe3021eaba07bbbb`. Production artifact and published ZIP bytes independently rehashed in SEC-0; native executable ABI check still not established.
