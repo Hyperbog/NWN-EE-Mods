@@ -105,3 +105,29 @@ Get-Service -Name vmms -ErrorAction SilentlyContinue |
 Await read-only component diagnostic output from elevated PowerShell, using separately formatted queries in [environment procedure](SEC1_WINDOWS_ENVIRONMENT.md). If management PowerShell feature is disabled, review targeted Microsoft-Hyper-V-Management-PowerShell installation; if enabled but unavailable, investigate module discovery and pending restart rather than blindly reinstalling. Do not create VM or modify firmware/boot settings yet. Production publication hold, source and build pin unchanged; Peninsula suspended.
 
 Microsoft reference: https://learn.microsoft.com/en-us/powershell/windows/module-compatibility and https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/install-hyper-v.
+
+## Hyper-V boot evidence and restart checkpoint
+
+OBSERVED (SEC-1B): all seven Hyper-V optional features Enabled; HypervisorPresent=False; module discovery returned no result; explicit Get-Service vmms returned NoServiceFoundForGivenName. Current BCD loader output has no explicit hypervisorlaunchtype entry; this does not establish effective inherited policy. LastBootUpTime 2026-11-25 18:38:20, predating Hyper-V enablement on 2026-11-28 using NoRestart. CBS RebootPending query produced no visible result. A full restart has not yet been verified and is the immediate next action; do not infer an installed-component defect before reboot. No VM provisioned; no changes to boot configuration, BIOS or security settings directed.
+
+Save work and run `Restart-Computer`. After reboot, run in elevated PowerShell:
+
+```powershell
+Get-CimInstance Win32_OperatingSystem |
+    Select-Object LastBootUpTime |
+    Format-List
+
+Get-CimInstance Win32_ComputerSystem |
+    Select-Object HypervisorPresent |
+    Format-List
+
+Get-Service -Name vmms |
+    Format-List Name, Status, StartType
+
+Get-VMHost |
+    Format-List VirtualMachinePath, VirtualHardDiskPath
+```
+
+Owner to save work and execute Restart-Computer, then run post-restart verification in elevated PowerShell. Require new boot timestamp, HypervisorPresent=True, available vmms service and successful Get-VMHost before VM creation. No BCD/registry/firmware changes or reinstall until restart verified. If still blocked, reassess host troubleshooting scope. Publication hold and source/build pin unchanged; Peninsula suspended.
+
+Microsoft installation reference: https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/install-hyper-v.

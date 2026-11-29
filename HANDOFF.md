@@ -1,6 +1,6 @@
 # EFP — live development handoff
 
-Last updated: SEC-1B Hyper-V parent feature enabled; management module unavailable; activation verification incomplete. Read HANDOFF, STATUS, BUILD_PLAN, project brief and standards before changes.
+Last updated: SEC-1B Hyper-V features enabled; last boot predates activation; full restart pending. Read HANDOFF, STATUS, BUILD_PLAN, project brief and standards before changes.
 
 ## Current checkpoint
 
@@ -18,9 +18,9 @@ Last completed action: recovered Codex's remote commits and confirmed successful
 
 ## Exact next action
 
-OBSERVED (SEC-1B): owner post-activation output reports Microsoft-Hyper-V-All Enabled. Get-VMHost failed with CommandNotFoundException. HypervisorPresent value not visible in mixed-format output; running hypervisor and vmms status not established. Management module may be absent or not loaded; exact cause not yet known. No VM creation or runtime changes.
+OBSERVED (SEC-1B): all seven Hyper-V optional features Enabled; HypervisorPresent=False; module discovery returned no result; explicit Get-Service vmms returned NoServiceFoundForGivenName. Current BCD loader output has no explicit hypervisorlaunchtype entry; this does not establish effective inherited policy. LastBootUpTime 2026-11-25 18:38:20, predating Hyper-V enablement on 2026-11-28 using NoRestart. CBS RebootPending query produced no visible result. A full restart has not yet been verified and is the immediate next action; do not infer an installed-component defect before reboot. No VM provisioned; no changes to boot configuration, BIOS or security settings directed.
 
-Await read-only component diagnostic output from elevated PowerShell, using separately formatted queries in [environment procedure](docs/testing/SEC1_WINDOWS_ENVIRONMENT.md). If management PowerShell feature is disabled, review targeted Microsoft-Hyper-V-Management-PowerShell installation; if enabled but unavailable, investigate module discovery and pending restart rather than blindly reinstalling. Do not create VM or modify firmware/boot settings yet. Production publication hold, source and build pin unchanged; Peninsula suspended.
+Owner to save work and execute Restart-Computer, then run post-restart verification in elevated PowerShell. Require new boot timestamp, HypervisorPresent=True, available vmms service and successful Get-VMHost before VM creation. No BCD/registry/firmware changes or reinstall until restart verified. If still blocked, reassess host troubleshooting scope. Publication hold and source/build pin unchanged; Peninsula suspended.
 
 ## Standing decisions and rollback
 
