@@ -1,0 +1,18 @@
+# Development backlog — issue consolidation
+
+Owner requested a clean issue tracker before continuing WCS. Historical tickets retain their original discussion and evidence. Administrative closure is not a claim of resolution; reopen or create a narrowly scoped issue if needed. Current production candidate M11-CX0143, source d9461489; diagnostic source main 1647b75e. WCS first-person only; no camera/keyhole changes.
+
+| Historical issue | Subject | Workstream | Outstanding acceptance |
+| --- | --- | --- | --- |
+| [#2](https://github.com/Hyperbog/NWN-EE-Mods/issues/2) | Angled-wall trapping | WCS | Scenarios 06–07; repeated contact, release, turn away, immediate escape without penetration or camera retreat. No accepted fix. |
+| [#3](https://github.com/Hyperbog/NWN-EE-Mods/issues/3) | Diagonal obstacle movement | WCS | Scenario 08; request unobstructed axis after blocked diagonal; preserve native movement. Automatic sliding not required. No accepted fix. |
+| [#4](https://github.com/Hyperbog/NWN-EE-Mods/issues/4) | Dead NPC/remains obstruction | WCS | Scenario 17; identify actual blocker and intended nonblocking entity, preserve living NPC collision. Unresolved. |
+| [#6](https://github.com/Hyperbog/NWN-EE-Mods/issues/6) | NPC landing/vertical trapping | WCS | Scenario 18; distinguish native ground proxy, creature contact and presentation; no arbitrary NPC support. Unresolved. |
+| [#5](https://github.com/Hyperbog/NWN-EE-Mods/issues/5) | R3 combat synchronization | Regression acceptance | Scoped melee restoration observed previously; broader scenario 11 variants and current candidate acceptance remain pending. No universal PASS. |
+| [#13](https://github.com/Hyperbog/NWN-EE-Mods/issues/13) | Wide FOV/jump framing | Jump regression acceptance | Horizontal FOV conversion accepted in scoped testing, sampled lens stable; residual jump onset/landing motion remains unaccepted. No new camera compensation; review native movement/presentation evidence if reprioritized. |
+| [#12](https://github.com/Hyperbog/NWN-EE-Mods/issues/12) | Death/load cursor lifecycle | Deferred | Native death UI clickable; safe load recapture, no stale input; preserve manual release and modal ownership. Not implemented. |
+| [#11](https://github.com/Hyperbog/NWN-EE-Mods/issues/11) | Mouse-priority combat target tracking | Deferred feature | Only confirmed native target; immediate manual override, deliberate reacquire and lifecycle safeguards. Not implemented; after #12 if reprioritized. |
+
+## Current priority
+
+WCS-1B offline world geometry comparison, per [WCS-1A audit](testing/RESULTS/2026-11-28-WCS-1A.md). Residual NPC contact jitter remains an open WCS acceptance concern (scenario 09). Other checklist scenarios and ShownWhileOn startup self-check triage remain pending as documented; no new test results. Preserve the full [acceptance checklist](testing/CHECKLIST.md), [STATUS](../STATUS.md), historical issue discussions and Codex audit register in #13. CAM-SELECT-0 optional usability task deferred; CBMS proposed later. Release security vendor disposition remains separate, no infrastructure work. No changed release policy.

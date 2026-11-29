@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## [Unreleased]
 
+- Consolidate historical GitHub tickets in [development backlog](docs/DEVELOPMENT_BACKLOG.md); preserve unresolved acceptance criteria. No runtime changes.
+
 - WCS-1A source architecture audit: distinguish native movement, tile and render data, scene queries and material policy; defer camera selection. [Report](docs/testing/RESULTS/2026-11-28-WCS-1A.md). No runtime changes.
 
 - Owner preference: retain stock Driving alongside EFP as an optional fourth visible camera selection if a simple, robust solution is feasible. Otherwise retain the existing opt-in Driving replacement; players decide whether to enable EFP. No extensive native camera rewrite or new development detour. READ: CameraModes.ByMode explicitly has three entries and CameraService.Check rejects native IDs >=3; MouseLookService also has per-native-mode input consumers. The existing driving.enabled master is intended to yield to standard Driving when off (CameraKnobs.cs masterHelp; CameraService.Check Gate.Off); runtime transition completeness remains to be verified. Prefer a CX logical EFP choice backed by native Driving ID 2 and a separate active-profile state, sharing the existing implementation rather than copying camera code. Native fourth menu entry injection is not established; do not claim impossibility or write unsupported ID 3. If native menu integration is costly or unstable, retain existing master toggle. Scope is selection only, no changes to eye/pose/FOV/movement/keyhole behavior. Queue CAM-SELECT-0 as optional bounded feasibility check, not a prerequisite to WCS-1A independent first-person collision architecture. No source/build pin or runtime changes.

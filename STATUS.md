@@ -285,3 +285,7 @@ OBSERVED: NWN:EE 8193.37-17 (M11 session log). READ: installer defaults to the k
 ## Development policy override — 2026-11-26
 
 The product owner explicitly removed branch protection and directed all active work and commits to main. This supersedes the original brief's mandatory work branches, PR merging and branch protection clauses; retain the supplied brief as a historical record. Conventional Commits, issue tracking, diagnose-first, acceptance criteria, evidence levels, no force-push, CI for runtime/build changes, backups and rollback still apply. Optional PR CI remains available, not required. Retain cx-build-base as a historical recovery reference; it is no longer an active CI input. Existing documentation and CI histories are consolidated, not discarded. No gameplay change.
+
+## Issue tracker cleanup checkpoint
+
+Owner requests closing and cleaning remaining GitHub issues before WCS-1B. Administrative consolidation only: preserve original issues/comments, evidence and acceptance requirements in [development backlog](docs/DEVELOPMENT_BACKLOG.md); no gameplay PASS or abandonment inferred. Eight existing issues #2, #3, #4, #5, #6, #11, #12, #13 are designated for closure as not planned for individual tracking, not as completed fixes. WCS-1B remains next; fourth camera selection deferred. Issue closure outcomes recorded in follow-up checkpoint. No source, build pin or runtime changes.

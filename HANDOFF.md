@@ -24,6 +24,8 @@ WCS-1B next: build a bounded, offline/read-only world geometry comparison founda
 
 [WCS-1A report](docs/testing/RESULTS/2026-11-28-WCS-1A.md).
 
+Owner requests closing and cleaning remaining GitHub issues before WCS-1B. Administrative consolidation only: preserve original issues/comments, evidence and acceptance requirements in [development backlog](docs/DEVELOPMENT_BACKLOG.md); no gameplay PASS or abandonment inferred. Eight existing issues #2, #3, #4, #5, #6, #11, #12, #13 are designated for closure as not planned for individual tracking, not as completed fixes. WCS-1B remains next; fourth camera selection deferred. Issue closure outcomes recorded in follow-up checkpoint. No source, build pin or runtime changes.
+
 ## Standing decisions and rollback
 
 Owner direction (2026-11-28): no unintended clipping through solid world geometry, including closed doors. Treat collision/hitbox changes as a separate mod endeavor from EFP camera development. Preserve native intended nonblocking geometry, open door traversal and server/module authority. Do not add camera retreat or globally change surface flags. Earlier acceptance of minor visual wall clipping is superseded as a product target; historical test results are unchanged. See the collision scope. [Scope](docs/WORLD_COLLISION_SCOPE.md).

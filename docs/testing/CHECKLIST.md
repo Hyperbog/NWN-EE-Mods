@@ -49,3 +49,7 @@ For each failure record ID, time/time zone, input order, location/geometry or en
 Stop for crashes, unusable controls or unsafe save behavior. Preserve evidence, exit NWN, and restore only if needed via the reviewed installer and exact recorded previous-runtime backup (including original WorkDir if customized). Do not bypass refusal checks. See [installer guide](../INSTALLER.md).
 
 Link failures to issues: 05–07 [#2](https://github.com/Hyperbog/NWN-EE-Mods/issues/2), 08 [#3](https://github.com/Hyperbog/NWN-EE-Mods/issues/3), 17 [#4](https://github.com/Hyperbog/NWN-EE-Mods/issues/4), 11 [#5](https://github.com/Hyperbog/NWN-EE-Mods/issues/5), 18 [#6](https://github.com/Hyperbog/NWN-EE-Mods/issues/6). Preserve original observations; triage new failures without assuming regression or cause. Report results using the [standardized results template](RESULTS/TEMPLATE.md) and [subsystem log map](LOG_MAP.md). Compilation does not establish gameplay acceptance.
+
+## Issue tracker consolidation
+
+Administrative issue closure does not change scenario criteria or existing PASS/FAIL/NOT TESTED results. See [development backlog](../DEVELOPMENT_BACKLOG.md).
