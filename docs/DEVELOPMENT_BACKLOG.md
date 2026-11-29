@@ -15,8 +15,8 @@ Owner requested a clean issue tracker before continuing WCS. Historical tickets 
 
 ## Current priority
 
-WCS-1B offline world geometry comparison, per [WCS-1A audit](testing/RESULTS/2026-11-28-WCS-1A.md). Residual NPC contact jitter remains an open WCS acceptance concern (scenario 09). Other checklist scenarios and ShownWhileOn startup self-check triage remain pending as documented; no new test results. Preserve the full [acceptance checklist](testing/CHECKLIST.md), [STATUS](../STATUS.md), historical issue discussions and Codex audit register in #13. CAM-SELECT-0 optional usability task deferred; CBMS proposed later. Release security vendor disposition remains separate, no infrastructure work. No changed release policy.
+WCS-1B offline foundation implemented; WCS-1C actual geometry extraction/comparison next. [WCS-1B report](testing/RESULTS/2026-11-28-WCS-1B.md). Residual NPC contact jitter remains an open WCS acceptance concern (scenario 09). Other checklist scenarios and ShownWhileOn startup self-check triage remain pending as documented; no new test results. Preserve the full [acceptance checklist](testing/CHECKLIST.md), [STATUS](../STATUS.md), historical issue discussions and Codex audit register in #13. CAM-SELECT-0 optional usability task deferred; CBMS proposed later. Release security vendor disposition remains separate, no infrastructure work. No changed release policy.
 
 ## Verified closure
 
-Verified issue cleanup: #2, #3, #4, #5, #6, #11, #12, #13 all returned closed/not_planned with individual closure comments; subsequent repository open-issue listing returned 0 issue(s). Administrative archive only, all residual work retained. No new gameplay evidence. WCS-1B remains next.
+Verified issue cleanup: #2, #3, #4, #5, #6, #11, #12, #13 all returned closed/not_planned with individual closure comments; subsequent repository open-issue listing returned 0 issue(s). Administrative archive only, all residual work retained. No new gameplay evidence. WCS-1B subsequently implemented; see current priority.
