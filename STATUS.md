@@ -1,4 +1,4 @@
-# EFP status — WCS-2F diagnostic package preparation
+# EFP status — WCS-3A design checkpoint
 
 ## Current candidate and evidence — 2026-11-28
 
@@ -391,3 +391,7 @@ All 1109 query records space=.3 radius=.3 height=2 creatures=1: 780 keyboard pre
 Owner supplied screenshot showing wall exposure and explicitly reports foot and weapon pass geometry threshold in an additional screenshot. Available mounted image copies are byte-identical (SHA-256 a54d8cfd0a979d702aca88be8fcca8ac9eed43ae33d1fe904c9ea4fc27a2a1ba); visible first-person exposure verified, individual foot/weapon penetration treated as owner-reported observation, not independently localized or measured. No assumption that visible body vertices determine native collision or that entire weapon should block locomotion. Model penetration, actor-center movement, animated eye/near plane, and render visibility are distinct evidence channels. Owner direction: world collision separate from camera; prevent unintended visible clipping while preserving native intended traversal and synchronized combat.
 
 **Current next action:** WCS-3A next: design bounded physical body-contact clearance using verified actual humanoid pose/foot/torso geometry and effective finite wall/closed-door boundary (existing model/animation assets, save, and source first). Distinguish locomotion body envelope from held weapon reach; do not use full weapon or animated AABB as universal movement collider, do not globally inflate personal space, or modify animation/combat/camera/keyhole. Determine local-only inward movement constraint that preserves tangent/away escape, native/server authority and intended nonblocking/open-door traversal; only implement after specific invariant and regression cases established. In parallel conceptually retain capture correction as separate follow-up: original 4096 buffer undersized at observed query volume, need bounded complete-scope capture centered on wall contact and release/escape, no new DLL requested immediately, no security detour. Existing log proves native dimensions and contact restriction but full reverse test and exact effective placement remain unknown. No runtime correction yet. Owner may restore original verified backup with game closed; restoration not observed. Production pin unchanged. No additional game archives requested.
+
+## WCS-3A
+
+WCS-3A design review recorded. Next checkpoint is complete, same-frame body and finite-world contact evidence; behavior approval is pending. [Design and regression fixtures](docs/testing/RESULTS/2026-11-29-WCS-3A.md).

@@ -1,6 +1,6 @@
 # EFP — live development handoff
 
-Last updated: WCS-2F runtime partial evidence acquired; WCS-3A physical body clearance design next.
+WCS-3A design review recorded. Next checkpoint is complete, same-frame body and finite-world contact evidence; behavior approval is pending. [Design and regression fixtures](docs/testing/RESULTS/2026-11-29-WCS-3A.md).
 
 ## Current checkpoint
 

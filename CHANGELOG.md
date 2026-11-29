@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## [Unreleased]
 
+- WCS-3A design review recorded. Next checkpoint is complete, same-frame body and finite-world contact evidence; behavior approval is pending. [Design and regression fixtures](docs/testing/RESULTS/2026-11-29-WCS-3A.md).
+
 - WCS-2F: acquired partial native contact capture; live .30/2.00 arguments verified, wall exposure persists, capture overflow documented. [Report](docs/testing/RESULTS/2026-11-28-WCS-2F-runtime.md). No runtime correction.
 
 - WCS-2F: owner-reported diagnostic installation and baseline backup hash checks passed; gameplay capture pending.
