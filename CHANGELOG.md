@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## [Unreleased]
 
+- WCS-2A: native path dimensions and ownership audited, 34 logged rollbacks verified, conditional Peninsula wall clearance calculated. [Report](docs/testing/RESULTS/2026-11-28-WCS-2A.md). No runtime changes.
+
 - WCS-1D: fix offline vertical boundary omission, verify 33 fixtures and 135 actual tile-local samples. [Report](docs/testing/RESULTS/2026-11-28-WCS-1D.md). No runtime changes.
 
 - WCS-1C actual tile assets inspected; embedded AABB and WOK match in topology/material, survey vertical-boundary omission identified. [Report](docs/testing/RESULTS/2026-11-28-WCS-1C.md). No runtime changes.
