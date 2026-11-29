@@ -15,7 +15,7 @@ Owner requested a clean issue tracker before continuing WCS. Historical tickets 
 
 ## Current priority
 
-WCS-2B save placement and base geometry compared; WCS-2C native contact observer next. [WCS-1B report](testing/RESULTS/2026-11-28-WCS-1B.md). Residual NPC contact jitter remains an open WCS acceptance concern (scenario 09). Other checklist scenarios and ShownWhileOn startup self-check triage remain pending as documented; no new test results. Preserve the full [acceptance checklist](testing/CHECKLIST.md), [STATUS](../STATUS.md), historical issue discussions and Codex audit register in #13. CAM-SELECT-0 optional usability task deferred; CBMS proposed later. Release security vendor disposition remains separate, no infrastructure work. No changed release policy.
+WCS-2C observer committed; WCS-2D exact CI verification next; physical contact diagnosis remains open. [WCS-1B report](testing/RESULTS/2026-11-28-WCS-1B.md). Residual NPC contact jitter remains an open WCS acceptance concern (scenario 09). Other checklist scenarios and ShownWhileOn startup self-check triage remain pending as documented; no new test results. Preserve the full [acceptance checklist](testing/CHECKLIST.md), [STATUS](../STATUS.md), historical issue discussions and Codex audit register in #13. CAM-SELECT-0 optional usability task deferred; CBMS proposed later. Release security vendor disposition remains separate, no infrastructure work. No changed release policy.
 
 ## Verified closure
 
