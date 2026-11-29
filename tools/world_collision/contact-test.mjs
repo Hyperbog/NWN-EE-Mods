@@ -37,6 +37,7 @@ function fixtures(analyze) {
     check("no query explicit",()=>s([...walk().slice(0,5),row("no_post_step_query","walk_prepare")]).queryStatus==="no_query");
     check("outside window",()=>analyze(log(pre()).replace("tick=90071992547409933","tick=90071992547421930")).reason==="outside_capture_window");
     check("desired then actual refusal",()=>{let x=walk(1);x.splice(6,0,query(0,"actual_step"));x[7]=row("rollback","actual_step");return s(x).status==="rollback"&&s(x).postQueryCount===2;});
+    check("missing native preflight query",()=>{let x=pre();x.splice(2,1);return s(x).status==="unknown"&&s(x).queryStatus==="unknown";});
     return out;
 }
 const results=fixtures(analyzeContactLog);

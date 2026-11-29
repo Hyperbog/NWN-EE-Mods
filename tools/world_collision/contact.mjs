@@ -83,7 +83,7 @@ export function analyzeContactLog(log, match=null) {
             rs.filter(x=>expectedTerminal.includes(x.event)).length===1&&rs.every((x,i)=>!i||BigInt(x.tick)>=BigInt(rs[i-1].tick));
         const probe=x=>["query","invalid_probe_no_query"].includes(x.event);
         if(isPre){
-            shape=shape&&rs.every(x=>x.phase==="keyboard_preflight")&&events[1]==="request"&&rs.slice(2,-1).every(probe);
+            shape=shape&&rs.every(x=>x.phase==="keyboard_preflight")&&events[1]==="request"&&rs.slice(2,-1).every(probe)&&rs.length>=4;
         }else{
             const prepared=events.indexOf("prepared"),native=events.indexOf("native_return"),restored=events.indexOf("after_restore");
             shape=shape&&first.phase==="walk_prepare"&&["local_ground","other_path"].includes(events[1])&&prepared>=2&&
