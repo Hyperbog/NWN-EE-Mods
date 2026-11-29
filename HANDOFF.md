@@ -1,6 +1,6 @@
 # EFP — live development handoff
 
-Last updated: 2026-11-28. Installed identity accepted; Group A wall-contact clipping confirmed; separate collision endeavor scoped. Read this file at the start of every new chat/Codex session; then check both live main refs, [STATUS.md](STATUS.md), [BUILD_PLAN.json](src/first-person/BUILD_PLAN.json), [working agreement](docs/PROJECT_BRIEF.md) and [repository standards](docs/REPOSITORY_STANDARDS.md). Do not repeat completed work or trust a stale chat summary over repository evidence.
+Last updated: 2026-11-28 EST. R1 preflight passed; awaiting controlled installation output. Read HANDOFF, STATUS, BUILD_PLAN, project brief and repository standards before changes.
 
 ## Current checkpoint
 
@@ -18,9 +18,9 @@ Last completed action: recovered Codex's remote commits and confirmed successful
 
 ## Exact next action
 
-OBSERVED: Windows preflight attempt 1 failed before script body at parameter line 5: Join-Path Cannot bind argument to parameter 'Path' because it is an empty string (ParameterArgumentValidationErrorEmptyStringNotAllowed). No game writes occurred on this path. READ correction R1: defer archive default to script body, derive script directory from MyInvocation.MyCommand.Path, guard empty path and reuse resolved directory for backup. Exact diagnostic archive/DLL and all swap/hash safeguards unchanged. Corrected script LF SHA-256 49e0de0533741c2d42cb69fa1fa5f669255a999cf6b065990f22d0ef7fca80f5. Windows execution remains pending; no diagnostic installation accepted.
+OBSERVED (2026-11-28 EST): owner executed R1 Verify with explicit archive path; all eight SHA-256 checks matched (six existing runtime files, archive and extracted diagnostic DLL), final marker DIAGNOSTIC_PREFLIGHT_PASS. Original parameter initialization failure resolved on retry. No game writes by Verify. Production baseline d9461489 remains installed as of preflight; diagnostic 1647b75e not yet installed. Install and Restore branches not yet Windows-executed; runtime compatibility and capture remain unverified.
 
-Await the owner's R1 Verify output only (DIAGNOSTIC_PREFLIGHT_PASS); use explicit -Archive path per [procedure](docs/testing/PENINSULA_DIAGNOSTIC.md). Do not install or launch until successful preflight reviewed. If this second attempt fails, stop and reassess per two-attempt rule. Existing production baseline d9461489 remains unchanged; source diagnostic 1647b75e and production BUILD_PLAN unchanged.
+Await owner R1 Install output, using same script and explicit archive path per [procedure](docs/testing/PENINSULA_DIAGNOSTIC.md). Require backup of original version.dll verified against d5e7355ca919a549b58c7e587db484a5b9c4d5e092a0ccfc51af43f3abcef138, diagnostic installed hash 1fb9f936f1d0f2333153e1db60e1793c35b231d5cd22053ba991e76ad6a37e00, all other five files unchanged and DIAGNOSTIC_INSTALLED. Keep game closed until output reviewed. If failure stop and preserve backup. After acceptance, stage one-shot Peninsula capture and exact restore. No production pin, source or issue changes.
 
 ## Standing decisions and rollback
 

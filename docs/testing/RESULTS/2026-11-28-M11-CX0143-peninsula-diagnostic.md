@@ -25,3 +25,20 @@ Owner authorized controlled diagnostic installation. Await Windows preflight out
 OBSERVED: Windows preflight attempt 1 failed before script body at parameter line 5: Join-Path Cannot bind argument to parameter 'Path' because it is an empty string (ParameterArgumentValidationErrorEmptyStringNotAllowed). No game writes occurred on this path. READ correction R1: defer archive default to script body, derive script directory from MyInvocation.MyCommand.Path, guard empty path and reuse resolved directory for backup. Exact diagnostic archive/DLL and all swap/hash safeguards unchanged. Corrected script LF SHA-256 49e0de0533741c2d42cb69fa1fa5f669255a999cf6b065990f22d0ef7fca80f5. Windows execution remains pending; no diagnostic installation accepted.
 
 Await the owner's R1 Verify output only (DIAGNOSTIC_PREFLIGHT_PASS); use explicit -Archive path per [procedure](../PENINSULA_DIAGNOSTIC.md). Do not install or launch until successful preflight reviewed. If this second attempt fails, stop and reassess per two-attempt rule. Existing production baseline d9461489 remains unchanged; source diagnostic 1647b75e and production BUILD_PLAN unchanged.
+
+## R1 Windows preflight acceptance
+
+OBSERVED (2026-11-28 EST): owner executed R1 Verify with explicit archive path; all eight SHA-256 checks matched (six existing runtime files, archive and extracted diagnostic DLL), final marker DIAGNOSTIC_PREFLIGHT_PASS. Original parameter initialization failure resolved on retry. No game writes by Verify. Production baseline d9461489 remains installed as of preflight; diagnostic 1647b75e not yet installed. Install and Restore branches not yet Windows-executed; runtime compatibility and capture remain unverified.
+
+| File | Actual SHA-256 | Result |
+| --- | --- | --- |
+| nwmain.exe | 3b7cb1252e0edb2ce22d7971f333aade027039ae30a45b4bc64732c3e6bec73a | PASS |
+| version.dll (baseline) | d5e7355ca919a549b58c7e587db484a5b9c4d5e092a0ccfc51af43f3abcef138 | PASS |
+| cx_openal.dll | 3963b06e319180700be0bcc0d027336664bb3a4975876b4a5442f10746fab5b4 | PASS |
+| phonon.dll | ca3dbc01dbc24492717011e80f6a51404ca143ae344ca660971d2c983f1e058d | PASS |
+| shaderc_shared.dll | 8e13592eac48b94755e4aa4c41552b210b41ca906d0bfe35b0a6d47a97d0b7c6 | PASS |
+| vma.dll | 504da73d9a8bb5acca40d8b563d8898c536329de07a1638f8cd9dbe1126d661e | PASS |
+| Peninsula-wall-diagnostic.zip | cafe50217c625027b74b9431b54e9399b9720c5c6f436708982cead1af2d6072 | PASS |
+| version.dll (diagnostic) | 1fb9f936f1d0f2333153e1db60e1793c35b231d5cd22053ba991e76ad6a37e00 | PASS |
+
+Await owner R1 Install output, using same script and explicit archive path per [procedure](../PENINSULA_DIAGNOSTIC.md). Require backup of original version.dll verified against d5e7355ca919a549b58c7e587db484a5b9c4d5e092a0ccfc51af43f3abcef138, diagnostic installed hash 1fb9f936f1d0f2333153e1db60e1793c35b231d5cd22053ba991e76ad6a37e00, all other five files unchanged and DIAGNOSTIC_INSTALLED. Keep game closed until output reviewed. If failure stop and preserve backup. After acceptance, stage one-shot Peninsula capture and exact restore. No production pin, source or issue changes.
