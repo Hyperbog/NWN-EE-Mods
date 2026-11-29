@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## [Unreleased]
 
+- WCS-2F: verified runtime acquisition blocker; no retained observer artifact or verified install/rollback route. [Report](docs/testing/RESULTS/2026-11-28-WCS-2F.md). No runtime changes.
+
 - WCS-2E: native contact log analyzer, 30 synthetic checks, strict incomplete-scope handling and opt-in finite candidate clearance. [Report](docs/testing/RESULTS/2026-11-28-WCS-2E.md). No runtime changes.
 
 - WCS-2D: exact observer CI and off-game self-check PASS verified from actual job log; no retained artifacts or gameplay change. [Report](docs/testing/RESULTS/2026-11-28-WCS-2D.md).
