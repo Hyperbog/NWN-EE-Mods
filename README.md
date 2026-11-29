@@ -1,6 +1,6 @@
 # Enhanced First Person (EFP) — Neverwinter Nights: Enhanced Edition
 
-**Current development checkpoint:** WCS-1C tile-local geometry measured; WCS-1D vertical boundary survey correction next. [Report](docs/testing/RESULTS/2026-11-28-WCS-1C.md).
+**Current development checkpoint:** WCS-1D offline survey complete; WCS-2A native contact investigation next. [Report](docs/testing/RESULTS/2026-11-28-WCS-1D.md).
 
 Experimental first-person camera, movement, jumping and combat-reticle modification integrated into [NWNCX:EE](https://github.com/nwncxee/cx). The target is responsive Oblivion/Skyrim-style first-person control: the eye follows the actor's position and mouse orientation, never retreats to avoid wall clipping. Minor wall clipping is acceptable.
 
