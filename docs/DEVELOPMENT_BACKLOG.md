@@ -26,3 +26,5 @@ WCS-3A recovered both observer runs. Recorded retreat worked on the original app
 WCS-3A recorder retains complete contact, release and retreat scopes under load. The next review covers same-frame body, view and finite wall evidence. [Recorder and verification](testing/RESULTS/2026-11-29-WCS-3A-recorder.md).
 
 WCS-3A same-frame observer is prepared for the Peninsula review. Live measurements are pending. [Observer and verification](testing/RESULTS/2026-11-29-WCS-3A-frame-observer.md).
+
+WCS-3A current checkpoint supersedes earlier next-action wording: verified frame diagnostic package; owner capture pending. [Recovery report](testing/RESULTS/2026-11-29-WCS-3A-recovery.md).

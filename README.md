@@ -58,3 +58,5 @@ Development policy: active work is committed directly to `main`; see [repository
 [Development backlog](docs/DEVELOPMENT_BACKLOG.md) — historical issue tracking and remaining acceptance work.
 
 WCS-1C asset checkpoint: matching BIF received, embedded AABB identified and measured.
+
+Current WCS-3A checkpoint: [Codex recovery and verified diagnostic package](docs/testing/RESULTS/2026-11-29-WCS-3A-recovery.md); owner local capture pending.

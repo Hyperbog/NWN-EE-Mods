@@ -20,3 +20,9 @@ Wall issue state is unstaged, staged only, direct command recorded or indirect c
 ## Next
 
 The complete procedure for one approved Windows capture is in [Peninsula frame diagnostic review](../WCS_FRAME_REVIEW.md). It covers exact ZIP and DLL hashes, a verified baseline backup, the 12-second reproduction, which logs to attach and hash-checked restoration.
+
+## Recovery verification
+
+PACKAGED / independently verified: retrieved exact successful job 141267366523 run 46237730245; actual CI log lines 223–224 contact and finite wall self-check PASS, L389 NativeAOT, L511–516 four companion matches and DLL digest/size, L587–590 upload. Downloaded artifact 15300499389 successfully (Codex HTTP403 blocker resolved), 15,022,907 bytes SHA-256 bda2d2bb0de7dba31dd147f68895415201edfe72fc8278ad95b4b2d61eb1c84e. ZIP CRC pass, exact four root entries LICENSES.txt, SHA256SUMS.txt, manifest.json, version.dll. Manifest source 83a03a11cafff6affd2a691c089193c1ff40e1c4 tree 320d7bb9b6e45842c948ed66003e72b1a784c302, CXContactCapture=true, correct run/attempt and production source. DLL 34,109,952 bytes SHA-256 db35887e6562be321cbcca1545860694bcb84dbf7b3e75d9bf200dba1bba9fdc matches manifest, checksum and CI; MZ/PE signature, machine8664, magic20b, all three marker strings present. No antivirus or native ABI/gameplay test performed; current local live DLL hash and restoration unknown. No runtime or production pin changes.
+
+[Recovery report](2026-11-29-WCS-3A-recovery.md).

@@ -213,3 +213,5 @@ COMPILED: Actions run 45849781085. PACKAGED: exact-commit M11 preview release. I
 ## Earlier milestones
 
 See [version register](docs/FIRST_PERSON_VERSIONS.md). Historical source, packages and backup procedures are retained; no retroactive release acceptance is implied.
+
+- WCS-3A recovery: exact frame diagnostic archive independently verified; runtime capture pending. No source changes.
