@@ -1,5 +1,7 @@
 # SEC-1B — dedicated Windows verification environment
 
+**CANCELLED — historical procedure only.** Owner directs immediate return to mod development. Do not continue guest provisioning or purchase licensing. Host Hyper-V is enabled; no VM created. No further host changes requested.
+
 READ (SEC-1B): reviewed Microsoft Hyper-V installation and Windows 11 VM requirements, Windows 11 Enterprise Evaluation Center and GitHub self-hosted runner security guidance. Proposed clean, licensed Windows 11 VM using existing Hyper-V when available; an existing properly licensed isolated VM is equally acceptable. No paid cloud infrastructure, account registration, certificate purchase, Windows feature activation or host changes. Host edition, virtualization, memory and disk availability not yet measured. Do not attach persistent self-hosted runner to public repository. Existing SEC-1A CI evidence remains authoritative; no rerun of unsuitable runner or binary scan. Do not use Windows Sandbox as accepted environment without actual Defender capability evidence.
 
 ## Readiness (first gate)

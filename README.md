@@ -1,6 +1,6 @@
 # Enhanced First Person (EFP) — Neverwinter Nights: Enhanced Edition
 
-**Current release-security checkpoint:** SEC-1B Hyper-V operational after restart; guest ISO and licensing pending. Publication remains held. [Environment procedure](docs/testing/SEC1_WINDOWS_ENVIRONMENT.md).
+**Current development checkpoint:** Peninsula wall clipping investigation resumed. Dedicated VM project cancelled; source development and normal compilation continue. See [HANDOFF.md](HANDOFF.md). Security review remains a separate release concern.
 
 Experimental first-person camera, movement, jumping and combat-reticle modification integrated into [NWNCX:EE](https://github.com/nwncxee/cx). The target is responsive Oblivion/Skyrim-style first-person control: the eye follows the actor's position and mouse orientation, never retreats to avoid wall clipping. Minor wall clipping is acceptable.
 

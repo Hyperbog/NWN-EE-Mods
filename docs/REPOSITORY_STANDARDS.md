@@ -4,7 +4,9 @@
 
 [PROJECT_BRIEF.md](PROJECT_BRIEF.md) defines the working agreement; [STATUS.md](../STATUS.md) tracks current evidence. Product owner override (2026-11-26): develop and commit directly on main. No required work branches or pull requests. Use Conventional Commits, one concern per commit, issue references and CI evidence. Never force-push main. This overrides conflicting branching/merge requirements in the preserved original brief.
 
-## Release security gate (owner direction, 2026-11-28)
+## Release security (owner scope correction, 2026-11-28)
+
+Dedicated Windows VM work cancelled. Security investigations must not block source development or normal compile checks. Retain prior detection and verification evidence; no unresolved flagged public release or bypass of security controls. See live HANDOFF for active EFP work.
 
 Antivirus compatibility is a release-quality requirement. See [RELEASE_SECURITY.md](RELEASE_SECURITY.md) for proposed implementation and acceptance; do not promote a detection-blocked artifact or require users to disable protections. SEC-0 verified the original artifact and inspected embedded signature tables; see [audit](testing/RESULTS/2026-11-28-SEC-0.md). SEC-1A synthetic evidence checks passed; actual runner capability blocked (inactive protection, two configured exclusions, stale intelligence). Publication held; exact-package gate, qualified scanner, vendor clearance and signing credentials remain outstanding. SEC-1B proposes a clean independent Windows VM, not a persistent self-hosted runner for a public repository; [readiness procedure](testing/SEC1_WINDOWS_ENVIRONMENT.md). See [SEC-1](testing/RESULTS/2026-11-28-SEC-1.md).
 
