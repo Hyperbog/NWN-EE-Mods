@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## [Unreleased]
 
+- WCS-1C actual tile assets inspected; embedded AABB and WOK match in topology/material, survey vertical-boundary omission identified. [Report](docs/testing/RESULTS/2026-11-28-WCS-1C.md). No runtime changes.
+
 - WCS-1C: identified Peninsula tile16 model from owner-supplied KEY/BIF; missing matching WOK archive requested. No runtime changes.
 
 - WCS-1B offline geometry survey and 23 synthetic fixtures implemented. No runtime changes; actual Peninsula assets pending. [Report](docs/testing/RESULTS/2026-11-28-WCS-1B.md).
