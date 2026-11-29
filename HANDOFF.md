@@ -24,7 +24,7 @@ WCS-1B next: build a bounded, offline/read-only world geometry comparison founda
 
 [WCS-1A report](docs/testing/RESULTS/2026-11-28-WCS-1A.md).
 
-Owner requests closing and cleaning remaining GitHub issues before WCS-1B. Administrative consolidation only: preserve original issues/comments, evidence and acceptance requirements in [development backlog](docs/DEVELOPMENT_BACKLOG.md); no gameplay PASS or abandonment inferred. Eight existing issues #2, #3, #4, #5, #6, #11, #12, #13 are designated for closure as not planned for individual tracking, not as completed fixes. WCS-1B remains next; fourth camera selection deferred. Issue closure outcomes recorded in follow-up checkpoint. No source, build pin or runtime changes.
+Owner requests closing and cleaning remaining GitHub issues before WCS-1B. Administrative consolidation only: preserve original issues/comments, evidence and acceptance requirements in [development backlog](docs/DEVELOPMENT_BACKLOG.md); no gameplay PASS or abandonment inferred. Eight existing issues #2, #3, #4, #5, #6, #11, #12, #13 are designated for closure as not planned for individual tracking, not as completed fixes. WCS-1B remains next; fourth camera selection deferred. Verified issue cleanup: #2, #3, #4, #5, #6, #11, #12, #13 all returned closed/not_planned with individual closure comments; subsequent repository open-issue listing returned 0 issue(s). Administrative archive only, all residual work retained. No new gameplay evidence. WCS-1B remains next. No source, build pin or runtime changes.
 
 ## Standing decisions and rollback
 
