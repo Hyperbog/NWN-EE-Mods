@@ -69,15 +69,21 @@ export function compareWorldGeometry(input) {
         if(length<=eps){unresolved++;continue;}
         const n=[-delta[1]/length,delta[0]/length,0];
         const side=dot(n,sub(w.vertices[walk.third],a));
-        const other=dot(n,sub(w.vertices[blocked.third],a));
-        if(Math.abs(side)<=eps||Math.abs(other)<=eps||side*other>=0){unresolved++;continue;}
+        const blockedDelta=sub(w.vertices[blocked.third],a);
+        const other=dot(n,blockedDelta);
+        const blockedNormal=cross(delta,blockedDelta);
+        // A vertical adjoining face projects onto the shared XY edge, not its far side.
+        // Require both a vertical plane and near-collinear projection; winding is irrelevant.
+        const vertical=Math.abs(blockedNormal[2])/norm(blockedNormal)<=1e-6 &&
+            Math.abs(other)<=1e-6*Math.max(1,norm(blockedDelta));
+        if(Math.abs(side)<=eps||(!vertical&&(Math.abs(other)<=eps||side*other>=0))){unresolved++;continue;}
         const outward=n.map(x=>side>0?-x:x);
-        boundaryEdges.push({walk,blocked,a,delta,outward});
+        boundaryEdges.push({walk,blocked,a,delta,outward,kind:vertical?"vertical":"opposite_side"});
     }
     if(boundaryEdges.length*samples*heights.length*Math.max(1,triangles.length)>2e6)
         return unknown("comparison_budget");
     const boundaries=[];
-    for(const {walk,blocked,a,delta,outward} of boundaryEdges){
+    for(const {walk,blocked,a,delta,outward,kind} of boundaryEdges){
         const observations=[];
         for(let j=0;j<samples;j++) for(const height of heights){
             const fraction=(j+0.5)/samples;
@@ -102,7 +108,7 @@ export function compareWorldGeometry(input) {
             observations.push({fraction,height,status,hits});
         }
         const matched=observations.filter(x=>x.hits.length>0).length;
-        boundaries.push({edge:[walk.u,walk.v],walkFace:walk.face,nonwalkFace:blocked.face,
+        boundaries.push({edge:[walk.u,walk.v],walkFace:walk.face,nonwalkFace:blocked.face,kind,
             sampledCoverage:matched/observations.length,observations});
     }
     return {status:boundaries.length?"surveyed":"unknown",reason:boundaries.length?null:"no_classified_boundary",

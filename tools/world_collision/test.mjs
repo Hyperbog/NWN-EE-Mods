@@ -36,6 +36,17 @@ function runFixtures(compare) {
     check("unknown exterior edges",()=>survey(fixture()).unresolvedEdges===4);
     check("same-side faces",()=>{let x=fixture();x.walkmesh.vertices[3]=[-0.5,1,0];return survey(x).status==="unknown";});
     check("invalid config",()=>{let x=fixture();x.config={samples:0};return survey(x).reason==="invalid_config";});
+    const verticalFixture=(x=0)=>{const f=fixture(x);f.walkmesh.vertices[3]=[0,1,2];return f;};
+    check("vertical adjacent wall",()=>{const x=verticalFixture();return survey(x).boundaries[0].kind==="vertical"&&obs(x).every(y=>y.status==="aligned");});
+    check("vertical signed inset",()=>obs(verticalFixture(-0.2)).every(y=>y.status==="render_inside_walkable"&&Math.abs(y.hits[0].offset+0.2)<1e-8));
+    check("vertical signed outset",()=>obs(verticalFixture(0.2)).every(y=>y.status==="render_outside_boundary"&&Math.abs(y.hits[0].offset-0.2)<1e-8));
+    check("vertical reversed winding",()=>{const x=verticalFixture(-0.2);x.walkmesh.faces.forEach(f=>f.v.reverse());return obs(x).every(y=>Math.abs(y.hits[0].offset+0.2)<1e-8);});
+    check("vertical sloped walk face",()=>{const x=verticalFixture();x.walkmesh.vertices[1][2]=0.2;x.walkmesh.vertices[2][2]=0.1;return obs(x).every(y=>y.status==="aligned");});
+    check("degenerate adjacent face",()=>{const x=verticalFixture();x.walkmesh.vertices[3]=[0,1,0];return survey(x).reason==="degenerate_walk_face";});
+    check("same-side nonvertical wall",()=>{const x=verticalFixture();x.walkmesh.vertices[3]=[-0.01,1,2];return survey(x).status==="unknown";});
+    check("vertical projected edge undefined",()=>{const x=verticalFixture();x.walkmesh.vertices[1]=[0,0,1];x.walkmesh.vertices[3]=[0,1,2];return survey(x).status==="unknown";});
+    check("vertical unknown material",()=>{const x=verticalFixture();x.walkmesh.faces[1].walkable=null;return survey(x).status==="unknown";});
+    check("vertical finite gap",()=>{const x=verticalFixture();x.render.triangles=wall(0,3,4);return obs(x).every(y=>y.status==="no_sampled_overlap");});
     return results;
 }
 
