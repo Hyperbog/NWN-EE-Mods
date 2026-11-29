@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## [Unreleased]
 
+- WCS-2D: exact observer CI and off-game self-check PASS verified from actual job log; no retained artifacts or gameplay change. [Report](docs/testing/RESULTS/2026-11-28-WCS-2D.md).
+
 - WCS-2C: compile-guarded observer of existing native movement queries and off-game buffer/scope checks committed; exact CI pending. [Report](docs/testing/RESULTS/2026-11-28-WCS-2C.md). No production behavior change.
 
 - WCS-2B: verified save tile and appearance fields; refined local render offset from 6cm maximum to 1cm at recorded XY. [Report](docs/testing/RESULTS/2026-11-28-WCS-2B.md). No runtime changes.
