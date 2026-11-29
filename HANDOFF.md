@@ -1,6 +1,6 @@
 # EFP — live development handoff
 
-Last updated: 2026-11-28 EST. SEC-1B host readiness passed measured criteria; Hyper-V activation pending. Read HANDOFF, STATUS, BUILD_PLAN, project brief and standards before changes.
+Last updated: SEC-1B Hyper-V parent feature enabled; management module unavailable; activation verification incomplete. Read HANDOFF, STATUS, BUILD_PLAN, project brief and standards before changes.
 
 ## Current checkpoint
 
@@ -18,9 +18,9 @@ Last completed action: recovered Codex's remote commits and confirmed successful
 
 ## Exact next action
 
-OBSERVED (SEC-1B): owner R1 direct PowerShell readiness command succeeded. Windows 11 Pro x64 build 26200, 31.7 GB RAM, HypervisorPresent=False, firmware virtualization=True, SLAT=True; fixed volumes C: 280.2 GB free, D: 263.4 GB, F: 47.1 GB, H: 784 GB. Hyper-V-All Disabled. Host meets measured readiness criteria; separate VM monitor mode and hardware DEP checks not reported, final activation/start still unverified. R1 command correction accepted. Proposed VM NWN-SECURITY-QA, Generation 2, 4 vCPU, 8 GB RAM, dynamic disk maximum 100 GB, C:\VMs\NWN-SECURITY-QA provisional to separate game drive. No host changes made by assistant; no VM or license provisioned.
+OBSERVED (SEC-1B): owner post-activation output reports Microsoft-Hyper-V-All Enabled. Get-VMHost failed with CommandNotFoundException. HypervisorPresent value not visible in mixed-format output; running hypervisor and vmms status not established. Management module may be absent or not loaded; exact cause not yet known. No VM creation or runtime changes.
 
-SEC-1B next: owner may enable Hyper-V through elevated PowerShell `Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All -NoRestart`, save work and restart manually if requested, then report `Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All | Select-Object FeatureName,State` and `Get-CimInstance Win32_ComputerSystem | Select-Object HypervisorPresent` plus `Get-VMHost | Select-Object VirtualMachinePath,VirtualHardDiskPath`. Activation can affect third-party virtualization compatibility; owner chooses whether to proceed. Do not change Defender or other protections. Do not create VM until host activation verified and suitable Windows guest licensing/ISO established. No changes to production source/pin/publication hold, diagnostic or runtime. See [environment procedure](docs/testing/SEC1_WINDOWS_ENVIRONMENT.md).
+Await read-only component diagnostic output from elevated PowerShell, using separately formatted queries in [environment procedure](docs/testing/SEC1_WINDOWS_ENVIRONMENT.md). If management PowerShell feature is disabled, review targeted Microsoft-Hyper-V-Management-PowerShell installation; if enabled but unavailable, investigate module discovery and pending restart rather than blindly reinstalling. Do not create VM or modify firmware/boot settings yet. Production publication hold, source and build pin unchanged; Peninsula suspended.
 
 ## Standing decisions and rollback
 

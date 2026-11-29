@@ -76,3 +76,32 @@ OBSERVED (SEC-1B): owner R1 direct PowerShell readiness command succeeded. Windo
 SEC-1B next: owner may enable Hyper-V through elevated PowerShell `Enable-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V -All -NoRestart`, save work and restart manually if requested, then report `Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All | Select-Object FeatureName,State` and `Get-CimInstance Win32_ComputerSystem | Select-Object HypervisorPresent` plus `Get-VMHost | Select-Object VirtualMachinePath,VirtualHardDiskPath`. Activation can affect third-party virtualization compatibility; owner chooses whether to proceed. Do not change Defender or other protections. Do not create VM until host activation verified and suitable Windows guest licensing/ISO established. No changes to production source/pin/publication hold, diagnostic or runtime. See [environment procedure](SEC1_WINDOWS_ENVIRONMENT.md).
 
 Microsoft installation guidance: https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/install-hyper-v and hardware requirements: https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/system-requirements-for-hyper-v-on-windows. Compatibility note: https://learn.microsoft.com/en-us/troubleshoot/windows-client/application-management/virtualization-apps-not-work-with-hyper-v. Use NoRestart to avoid an unsolicited reboot; restart after saving work. Stop on failure. No game or security settings changes are part of activation.
+
+## Hyper-V activation partial verification
+
+OBSERVED (SEC-1B): owner post-activation output reports Microsoft-Hyper-V-All Enabled. Get-VMHost failed with CommandNotFoundException. HypervisorPresent value not visible in mixed-format output; running hypervisor and vmms status not established. Management module may be absent or not loaded; exact cause not yet known. No VM creation or runtime changes.
+
+Run directly in elevated PowerShell:
+
+```powershell
+Get-CimInstance Win32_ComputerSystem |
+    Select-Object HypervisorPresent |
+    Format-List
+
+Get-WindowsOptionalFeature -Online |
+    Where-Object FeatureName -like '*Hyper-V*' |
+    Select-Object FeatureName, State |
+    Format-Table -AutoSize
+
+Get-Module -ListAvailable -Name Hyper-V |
+    Select-Object Name, Version, Path |
+    Format-List
+
+Get-Service -Name vmms -ErrorAction SilentlyContinue |
+    Select-Object Name, Status, StartType |
+    Format-List
+```
+
+Await read-only component diagnostic output from elevated PowerShell, using separately formatted queries in [environment procedure](SEC1_WINDOWS_ENVIRONMENT.md). If management PowerShell feature is disabled, review targeted Microsoft-Hyper-V-Management-PowerShell installation; if enabled but unavailable, investigate module discovery and pending restart rather than blindly reinstalling. Do not create VM or modify firmware/boot settings yet. Production publication hold, source and build pin unchanged; Peninsula suspended.
+
+Microsoft reference: https://learn.microsoft.com/en-us/powershell/windows/module-compatibility and https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/install-hyper-v.
