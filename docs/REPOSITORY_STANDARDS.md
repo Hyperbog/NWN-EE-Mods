@@ -4,6 +4,10 @@
 
 [PROJECT_BRIEF.md](PROJECT_BRIEF.md) defines the working agreement; [STATUS.md](../STATUS.md) tracks current evidence. Product owner override (2026-11-26): develop and commit directly on main. No required work branches or pull requests. Use Conventional Commits, one concern per commit, issue references and CI evidence. Never force-push main. This overrides conflicting branching/merge requirements in the preserved original brief.
 
+## Release security gate (owner direction, 2026-11-28)
+
+Antivirus compatibility is a release-quality requirement. See [RELEASE_SECURITY.md](RELEASE_SECURITY.md) for proposed implementation and acceptance; do not promote a detection-blocked artifact or require users to disable protections. No gate automation or signing credentials are established yet.
+
 ## Label registry
 
 | Label | Meaning | Proposed color |
