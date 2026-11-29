@@ -26,6 +26,10 @@ Next WCS-1C — acquire the actual effective Peninsula geometry and run the surv
 
 Issue tracker administrative cleanup verified: zero open issues; all acceptance requirements retained in [development backlog](docs/DEVELOPMENT_BACKLOG.md).
 
+WCS-1C partial asset acquisition (READ/EXTRACTED): owner supplied animations.zip containing nwn_base.key and eight BIF archives. Parsed KEY V1 and BIFF V1 resource tables; extracted tcn01.set (type 2013, xp2patch.bif, 193803 bytes, SHA-256 5c957f4b2e97fe03d51d4627f8bb148fc5dededfd267994aa0ed446902b61163), surfacemat.2da (type 2017, base_2da.bif, 4353 bytes, SHA-256 dde79c68899fb95b89baa334b30db2b6e29c8a5d30c43910ce28b8bfd1af845f), tcn01_c02_01.mdl (type 2002, xp2patch.bif, 292170 bytes, SHA-256 02d6f622237b2bf591afb27c9eaa5f6110dd8c8b124597bdc6fa5bc9df39633d). SET [TILE16] Model=tcn01_c02_01; WalkMesh=msb01 is the SET field, not the indexed WOK resref. KEY maps tcn01_c02_01.wok (2016) to data/aurora_tcn.bif, absent from upload. Need only that archive or extracted matching WOK first. Effective override/hak precedence and precise placed transform still unverified; model geometry not parsed yet. No proprietary bytes committed. No runtime changes or physical collision verdict.
+
+Next: owner supplies data/aurora_tcn.bif (or extracted tcn01_c02_01.wok). Then validate matching resource, parse MDL/WOK, compare actual placed geometry, and assess adjacent assets if needed. No other system configuration or DLL installation.
+
 ## Standing decisions and rollback
 
 Owner direction (2026-11-28): no unintended clipping through solid world geometry, including closed doors. Treat collision/hitbox changes as a separate mod endeavor from EFP camera development. Preserve native intended nonblocking geometry, open door traversal and server/module authority. Do not add camera retreat or globally change surface flags. Earlier acceptance of minor visual wall clipping is superseded as a product target; historical test results are unchanged. See the collision scope. [Scope](docs/WORLD_COLLISION_SCOPE.md).

@@ -56,3 +56,5 @@ READ: Phase 2.4 direct-source CI pins the equivalent M11 commit/tree in [BUILD_P
 Development policy: active work is committed directly to `main`; see [repository standards](docs/REPOSITORY_STANDARDS.md). Optional PR CI remains available. The original pinned base branch is retained for historical recovery only.
 
 [Development backlog](docs/DEVELOPMENT_BACKLOG.md) — historical issue tracking and remaining acceptance work.
+
+WCS-1C asset checkpoint: tile16 model identified; matching `aurora_tcn.bif` pending.

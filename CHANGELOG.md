@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## [Unreleased]
 
+- WCS-1C: identified Peninsula tile16 model from owner-supplied KEY/BIF; missing matching WOK archive requested. No runtime changes.
+
 - WCS-1B offline geometry survey and 23 synthetic fixtures implemented. No runtime changes; actual Peninsula assets pending. [Report](docs/testing/RESULTS/2026-11-28-WCS-1B.md).
 
 - Consolidate historical GitHub tickets in [development backlog](docs/DEVELOPMENT_BACKLOG.md); preserve unresolved acceptance criteria. No runtime changes.
