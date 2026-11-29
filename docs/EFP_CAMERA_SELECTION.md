@@ -1,0 +1,15 @@
+# EFP camera selection feasibility — READ
+
+Owner scope correction: third-person improvement is out of scope. Existing keyhole effect in other camera modes must remain untouched; WCS is architecturally distinct from EFP but intended for the first-person experience, not a general third-person overhaul. Preserve other modes' behavior and test only for unintended regressions. Owner asks whether EFP can be a separately selectable camera in addition to the existing views while using/replacing Driving behavior.
+
+READ: exact CX source 1647b75e, CameraKnobs.cs defines native IDs 0 Chase, 1 TopDown, 2 Driving (STIFF_CHASE_CAMERA); CameraService.Check reads CClientOptions.CameraMode and rejects unsigned mode >=3 before indexing ByMode. CameraModeKnobs, MouseLook and CameraDriveService contain mode-2-specific EFP gates; Driving panel master off restores standard Driving according to code. DbKeyhole reads native state and has FirstPersonWorldGuard.SuppressKeyhole gate; leave other modes' keyhole semantics untouched. A true fourth native ID is not demonstrated and requires native UI/option validation, persistence, switching, module/engine camera contracts and all direct mode consumers audited. Proposed lower-risk design: separate CX logical EFP selection backed by supported native Driving ID 2, preserve stock Driving as separate selection if owner chooses; no invented native ID writes, no separate camera object or eye/pose algorithm rewrite. CX FreeCam provides precedent for an extra CX-managed selection, not proof a fourth native option is supported. Separate logical mode must handle entry/exit, cursor, input, visibility, dialogue/cutscene, load and settings without affecting other modes.
+
+## Reviewed source
+
+- [CameraKnobs.cs](https://github.com/Hyperbog/cx/blob/1647b75eebac792774d9fe5d8a1d70aa575fa3ed/managed/Services/Camera/CameraKnobs.cs)
+- [CameraService.Check](https://github.com/Hyperbog/cx/blob/1647b75eebac792774d9fe5d8a1d70aa575fa3ed/managed/Services/Camera/CameraService.cs#L872-L893)
+- [CameraDriveService.cs](https://github.com/Hyperbog/cx/blob/1647b75eebac792774d9fe5d8a1d70aa575fa3ed/managed/Services/Camera/CameraDriveService.cs)
+- [DbKeyhole.cs](https://github.com/Hyperbog/cx/blob/1647b75eebac792774d9fe5d8a1d70aa575fa3ed/managed/Alloy/Db/DbKeyhole.cs)
+- [FreeCameraService.cs](https://github.com/Hyperbog/cx/blob/1647b75eebac792774d9fe5d8a1d70aa575fa3ed/managed/Services/Camera/FreeCameraService.cs)
+
+WCS-1A architecture audit remains next; no camera behavior changes for clipping. Separate queued feasibility task CAM-SELECT-0: decide whether owner wants a fourth visible selection retaining original Driving or simply a renamed replacement for Driving. Audit native camera selector, persistence and hotkey paths, and propose explicit logical EFP state mapped to supported Driving backend; investigate native menu injection only if requested/feasible. This is a proposal, not authorization to implement or switch production behavior. Preserve existing animated eye and keyhole of other modes. No new DLL, source or BUILD_PLAN change.
