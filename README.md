@@ -8,7 +8,7 @@ Experimental first-person camera, movement, jumping and combat-reticle modificat
 
 **Diagnostic checkpoint:** Codex's separate Peninsula wall capture has compiled successfully at CX `1647b75e`; the installed EFP and distribution pin remain `d9461489`. [Recovery record](docs/testing/RESULTS/2026-11-28-M11-CX0143-peninsula-diagnostic.md). Do not install the diagnostic as a normal release. Artifact verified; temporary installation only through [controlled procedure](docs/testing/PENINSULA_DIAGNOSTIC.md).
 
-**Current blocker:** the previously verified EFP `version.dll` is missing after a security detection during backup verification. Diagnostic not installed. See [STATUS.md](STATUS.md) and [HANDOFF.md](HANDOFF.md); do not launch or reinstall before security review.
+**Current blocker:** Microsoft Defender records confirm quarantine of the previously verified EFP `version.dll` and rollback copy; security classification pending. Diagnostic not installed. See [STATUS.md](STATUS.md) and [HANDOFF.md](HANDOFF.md); do not launch or reinstall before security review.
 
 ## Installation and rollback
 
