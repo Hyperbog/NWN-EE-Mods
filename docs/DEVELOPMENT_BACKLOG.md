@@ -15,6 +15,8 @@ Owner requested a clean issue tracker before continuing WCS. Historical tickets 
 
 ## Current priority
 
+WCS-3A live capture confirms the near plane and draw eye pass through the Peninsula facade while the actor root stays on the walkable side. Body measurement missed the reflection-enabled draw pass. [Live results](testing/RESULTS/2026-11-29-WCS-3A-first-frame-capture.md)
+
 WCS-3A design review recorded. Next checkpoint is complete, same-frame body and finite-world contact evidence; behavior approval is pending. [Design and regression fixtures](testing/RESULTS/2026-11-29-WCS-3A.md). [WCS-1B report](testing/RESULTS/2026-11-28-WCS-1B.md). Residual NPC contact jitter remains an open WCS acceptance concern (scenario 09). Other checklist scenarios and ShownWhileOn startup self-check triage remain pending as documented; no new test results. Preserve the full [acceptance checklist](testing/CHECKLIST.md), [STATUS](../STATUS.md), historical issue discussions and Codex audit register in #13. CAM-SELECT-0 optional usability task deferred; CBMS proposed later. Release security vendor disposition remains separate, no infrastructure work. No changed release policy.
 
 ## Verified closure
