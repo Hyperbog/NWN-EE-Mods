@@ -131,3 +131,17 @@ Get-VMHost |
 Owner to save work and execute Restart-Computer, then run post-restart verification in elevated PowerShell. Require new boot timestamp, HypervisorPresent=True, available vmms service and successful Get-VMHost before VM creation. No BCD/registry/firmware changes or reinstall until restart verified. If still blocked, reassess host troubleshooting scope. Publication hold and source/build pin unchanged; Peninsula suspended.
 
 Microsoft installation reference: https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/get-started/install-hyper-v.
+
+## Hyper-V activation accepted — guest preparation
+
+OBSERVED (SEC-1B): owner post-restart verification passed. LastBootUpTime 2026-11-28 21:30:36 EST; HypervisorPresent=True; vmms Running, Automatic; Get-VMHost returned valid default VM and virtual hard disk paths. Previous missing module/service issue resolved after restart. Hyper-V operational; no further boot, registry, firmware or component changes indicated. No VM created yet; proposed separate C:\VMs\NWN-SECURITY-QA path remains provisional. Production source and pin unchanged.
+
+SEC-1B.2 next: obtain official x64 Windows 11 installation ISO and establish guest licensing. Microsoft Evaluation Center offers 90-day Enterprise evaluation subject to eligibility/terms, registration and account requirements; use only if eligible, otherwise use official Windows 11 installation media with separate appropriate guest license. Host activation alone does not license a separate guest. Download via https://www.microsoft.com/en-us/evalcenter/evaluate-windows-11-enterprise or https://www.microsoft.com/en-us/software-download/windows11, save in Downloads, do not mount or run setup on host. Owner to report exact ISO path, selected edition/licensing route and SHA-256 from Get-FileHash; compare to corresponding Microsoft published digest when available. No account registration/purchase by assistant. Then provision Generation 2 VM with Secure Boot/vTPM, proposed 4 vCPU, 8 GB RAM, 100 GB dynamic disk. Keep normal security protection; no host shares, persistent runner registration or mod binaries. Guest qualification and vendor review remain pending. Production publication hold unchanged.
+
+Report downloaded ISO identity using direct PowerShell (read-only):
+
+```powershell
+Get-ChildItem -LiteralPath (Join-Path $env:USERPROFILE 'Downloads') -Filter '*.iso' -File |
+    ForEach-Object { Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256 } |
+    Format-List Algorithm, Hash, Path
+```
