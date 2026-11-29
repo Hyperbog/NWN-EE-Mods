@@ -2,9 +2,14 @@
 param(
     [ValidateSet('Verify','Install','Restore')][string]$Action = 'Verify',
     [Parameter(Mandatory=$true)][string]$GamePath,
-    [string]$Archive = (Join-Path $PSScriptRoot 'Peninsula-wall-diagnostic.zip')
+    [string]$Archive
 )
 $ErrorActionPreference = 'Stop'
+$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
+if ([string]::IsNullOrWhiteSpace($scriptDir)) { throw 'Cannot resolve script directory.' }
+if ([string]::IsNullOrWhiteSpace($Archive)) {
+    $Archive = Join-Path $scriptDir 'Peninsula-wall-diagnostic.zip'
+}
 $baseline = [ordered]@{
     'nwmain.exe' = '3b7cb1252e0edb2ce22d7971f333aade027039ae30a45b4bc64732c3e6bec73a'
     'version.dll' = 'd5e7355ca919a549b58c7e587db484a5b9c4d5e092a0ccfc51af43f3abcef138'
@@ -15,7 +20,7 @@ $baseline = [ordered]@{
 }
 $zipHash = 'cafe50217c625027b74b9431b54e9399b9720c5c6f436708982cead1af2d6072'
 $diagHash = '1fb9f936f1d0f2333153e1db60e1793c35b231d5cd22053ba991e76ad6a37e00'
-$backupDir = Join-Path $PSScriptRoot 'Peninsula-rollback-d9461489'
+$backupDir = Join-Path $scriptDir 'Peninsula-rollback-d9461489'
 $backup = Join-Path $backupDir 'version.dll'
 $live = Join-Path $GamePath 'version.dll'
 function Hash([string]$Path) {
