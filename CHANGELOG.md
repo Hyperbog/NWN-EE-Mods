@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## [Unreleased]
 
+- WCS-2F: acquired partial native contact capture; live .30/2.00 arguments verified, wall exposure persists, capture overflow documented. [Report](docs/testing/RESULTS/2026-11-28-WCS-2F-runtime.md). No runtime correction.
+
 - WCS-2F: owner-reported diagnostic installation and baseline backup hash checks passed; gameplay capture pending.
 
 - WCS-2F: retained diagnostic package independently verified; owner local preflight and contact capture pending. [Report](docs/testing/RESULTS/2026-11-28-WCS-2F-package-verification.md). No production changes.
