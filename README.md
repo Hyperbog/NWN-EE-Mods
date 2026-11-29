@@ -1,6 +1,6 @@
 # Enhanced First Person (EFP) — Neverwinter Nights: Enhanced Edition
 
-WCS-3A recovered both observer runs. Recorded retreat worked on the original approach. Same-frame finite facade and body capture is still required before correction approval. [Runtime replay](docs/testing/RESULTS/2026-11-29-WCS-3A-runtime-replay.md).
+WCS-3A recorder retains complete contact, release and retreat scopes under load. The next review covers same-frame body, view and finite wall evidence. [Recorder and verification](docs/testing/RESULTS/2026-11-29-WCS-3A-recorder.md).
 
 Experimental first-person camera, movement, jumping and combat-reticle modification integrated into [NWNCX:EE](https://github.com/nwncxee/cx). The target is responsive Oblivion/Skyrim-style first-person control: the eye follows the actor's position and mouse orientation, never retreats to avoid wall clipping. Minor wall clipping is acceptable.
 

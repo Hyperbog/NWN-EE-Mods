@@ -1,4 +1,4 @@
-// WCS-2E: offline reader of CX 4660ddaf NativeContactTrace; never authorizes movement.
+// Read native contact records and optional retention metadata.
 export function analyzeContactLog(log, match=null) {
     const unknown=reason=>({status:"unknown",reason,scopes:[]});
     if(typeof log!=="string"||log.length>32*1024*1024) return unknown("input_budget");
@@ -26,9 +26,21 @@ export function analyzeContactLog(log, match=null) {
     const phases=["keyboard_preflight","walk_prepare","desired_step","actual_step"];
     const notes=["request","query","invalid_probe_no_query","preflight_allowed","preflight_refused","local_ground","other_path","identity_changed","server_takeover_no_query","no_post_step_query","state_unavailable"];
     const keys="seq tick scope phase event a b space radius height creatures result count cursor_at_start has_path driving server correction".split(" ");
-    let header=null,footer=null,records=[];
+    let header=null,footer=null,window=null,records=[];
     try {
         for(const line of log.split(/\r?\n/)){
+            const windowMarker="[wcs-contact-window]", windowAt=line.indexOf(windowMarker);
+            if(windowAt>=0){
+                if(window||header||footer)throw Error("duplicate_or_late_window");
+                const f=fields(line.slice(windowAt+windowMarker.length),
+                    ["area","contact","release","escape","omitted","rejected","identity_changed"]);
+                if(f.area!=="thepeninsula")throw Error("invalid_window_area");
+                for(const name of ["contact","release","escape"])tick(f[name]);
+                window={area:f.area,contact:f.contact,release:f.release,escape:f.escape,
+                    omitted:integer(f.omitted,0,2147483647),rejected:integer(f.rejected,0,2147483647),
+                    identityChanged:bool(f.identity_changed)};
+                continue;
+            }
             const marker=line.indexOf("[wcs-contact]");
             if(marker<0)continue;
             const text=line.slice(marker+13).trim();
@@ -56,8 +68,19 @@ export function analyzeContactLog(log, match=null) {
         }
     } catch(e){return unknown(e.message);}
     if(!header)return unknown("missing_begin");
-    const frameComplete=!!footer&&header.records===records.length&&footer.records===records.length&&header.dropped===0&&footer.dropped===0;
-    const matched=match?.schema===1&&match.source==="4660ddaff7765d5f91cd122daf5b96abcd883884"&&
+    const framingValid=!!footer&&header.records===records.length&&footer.records===records.length&&header.dropped===footer.dropped;
+    if(window){
+        const start=BigInt(header.start),end=start+12n*BigInt(header.frequency);
+        const contact=BigInt(window.contact),release=BigInt(window.release),escape=BigInt(window.escape);
+        if(window.omitted+window.rejected!==header.dropped ||
+           [contact,release,escape].some(t=>t!==0n&&(t<start||t>=end)) ||
+           [release,escape].some(t=>t!==0n&&(contact===0n||t<contact)) ||
+           records.some((row,i)=>i>0&&BigInt(row.tick)<BigInt(records[i-1].tick)))
+            return unknown("inconsistent_window");
+    }
+    const frameComplete=framingValid&&header.dropped===0&&!window?.identityChanged;
+    const selectedScopes=!!window&&framingValid&&!window.identityChanged;
+    const matched=!window&&match?.schema===1&&match.source==="4660ddaff7765d5f91cd122daf5b96abcd883884"&&
         match.areaResref==="thepeninsula"&&match.area===header.area&&match.player===header.player&&match.start===header.start&&
         match.modelSha256==="02d6f622237b2bf591afb27c9eaa5f6110dd8c8b124597bdc6fa5bc9df39633d"&&
         match.saveSha256==="dec83f6261b4d9a11624116c493c02d25691e6713de6ad3397496e8653d4edb1"&&
@@ -106,11 +129,11 @@ export function analyzeContactLog(log, match=null) {
         const invalid=events.includes("state_unavailable")||events.includes("invalid_probe_no_query")||
             queries.some(q=>!validQuery(q))||rs.some(x=>states.includes(x.event)&&!validState(x))||
             (isPre&&!rs[1]?.a.every(Number.isFinite));
-        const usable=frameComplete&&shape&&!invalid&&!events.includes("identity_changed");
+        const usable=(frameComplete||selectedScopes)&&shape&&!invalid&&!events.includes("identity_changed");
         const request=take("request")[0],start=first.event==="begin"?first:null;
         const requestedDirection=usable&&request&&start?direction(start.a,start.a.map((n,i)=>n+request.a[i])):"unknown";
         scopes.push({id,kind:isPre?"keyboard_preflight":"walk",status:!usable?"unknown":last.event,
-            reason:!frameComplete?"incomplete_capture":!shape?"incomplete_or_invalid_scope":invalid?"invalid_or_unavailable_observation":events.includes("identity_changed")?"identity_changed":null,
+            reason:!(frameComplete||selectedScopes)?"incomplete_capture":!shape?"incomplete_or_invalid_scope":invalid?"invalid_or_unavailable_observation":events.includes("identity_changed")?"identity_changed":null,
             requestedDirection,queryCount:queries.length,postQueryCount:post.length,
             queryStatus:!usable?"unknown":!queries.length?"no_query":"observed",
             observations:rs.map(x=>({...x,guardVerdict:x.event==="query"&&usable?(x.result===1?"accepted_by_guard":"rejected_by_guard"):null,
@@ -119,5 +142,5 @@ export function analyzeContactLog(log, match=null) {
     }
     return {status:frameComplete&&scopes.length&&scopes.every(x=>x.status!=="unknown")?"observed":"unknown",
         reason:!frameComplete?"incomplete_capture":!scopes.length?"empty_capture":scopes.some(x=>x.status==="unknown")?"unknown_scope":null,
-        frameComplete,header,footer,placement:matched?"operator_attested_candidate":"unmatched",scopes};
+        frameComplete,header,footer,...(window?{window}:{}),placement:matched?"operator_attested_candidate":"unmatched",scopes};
 }

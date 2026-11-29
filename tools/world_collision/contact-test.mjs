@@ -38,6 +38,18 @@ function fixtures(analyze) {
     check("outside window",()=>analyze(log(pre()).replace("tick=90071992547409933","tick=90071992547421930")).reason==="outside_capture_window");
     check("desired then actual refusal",()=>{let x=walk(1);x.splice(6,0,query(0,"actual_step"));x[7]=row("rollback","actual_step");return s(x).status==="rollback"&&s(x).postQueryCount===2;});
     check("missing native preflight query",()=>{let x=pre();x.splice(2,1);return s(x).status==="unknown"&&s(x).queryStatus==="unknown";});
+    const selected=(rows,dropped=9)=>"[wcs-contact-window] area=thepeninsula contact=90071992547409930 release=0 escape=90071992547409932 omitted=8 rejected=1 identity_changed=False\n"+log(rows,dropped);
+    check("selected scopes remain readable when the complete capture is unknown",()=>{
+        const result=analyze(selected(pre()));
+        return result.reason==="incomplete_capture"&&result.scopes[0].status==="preflight_allowed"&&
+            result.window.omitted===8&&result.scopes[0].observations[2].guardVerdict==="accepted_by_guard";
+    });
+    check("selected window must account for every missing record",()=>analyze(selected(pre(),8)).reason==="inconsistent_window");
+    check("selected scope quarantined after identity change",()=>analyze(selected(pre()).replace("identity_changed=False","identity_changed=True")).scopes[0].status==="unknown");
+    check("selected scope still requires a terminal event",()=>analyze(selected(pre().slice(0,-1))).scopes[0].status==="unknown");
+    check("selected window requires footer",()=>analyze(selected(pre()).split("\r\n").slice(0,-1).join("\r\n")).scopes[0].status==="unknown");
+    check("selected escape requires an earlier contact",()=>analyze(selected(pre()).replace("contact=90071992547409930 ","contact=0 ")).reason==="inconsistent_window");
+    check("legacy placement cannot attest a selected window",()=>analyze(selected(pre()),match).placement==="unmatched");
     return out;
 }
 const results=fixtures(analyzeContactLog);
