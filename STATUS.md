@@ -4,6 +4,8 @@ WCS-3A live capture confirms the near plane and draw eye pass through the Penins
 
 The corrected WCS-3A capture confirms boot, equipment and view overlap with the Peninsula facade while the native actor root stays on the walkable side. A grounded keyboard clearance prototype is proposed for approval. [Outcome and proposal](docs/testing/RESULTS/2026-11-29-WCS-3A-reflection-capture.md)
 
+The approved WCS-3A Peninsula clearance prototype is built and independently verified. The review now measures the actual native stop, boot and view clearance, and retreat in the original save. [Prototype report](docs/testing/RESULTS/2026-11-29-WCS-3A-clearance-preview.md)
+
 ## Current candidate and evidence — 2026-11-28
 
 READ: M11-CX0143 (packaging revision 5), source `d9461489f66a81c785a257f689b2495e8d0ebbb3`, tree `4942236e949c7ec5066bc671c7d6adce34259b2b`, distribution build pin `a557fac341227509c4306b27a000b65f15fcf715`. Previously verified installed source and distribution build pin matched; source main now contains an opt-in diagnostic commit, not the selected EFP release. COMPILED: [push CI 46192655491](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46192655491), build 141126757117 and publish 141128294023 succeeded, including exact source checkout, archive integrity, installer fixtures and five-DLL verification. PACKAGED: [exact prerelease](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715), ZIP 37,580,239 bytes; GitHub asset digest agrees with CI manifest: `cce92e8eea86a14d9c6c7383632e3265f385f0553a2eccd2fe3021eaba07bbbb`. Production artifact and published ZIP independently rehashed in SEC-0; native executable ABI check remains outstanding.

@@ -1,5 +1,7 @@
 # Enhanced First Person (EFP) — Neverwinter Nights: Enhanced Edition
 
+The approved WCS-3A Peninsula clearance prototype is built and independently verified. The review now measures the actual native stop, boot and view clearance, and retreat in the original save. [Prototype report](docs/testing/RESULTS/2026-11-29-WCS-3A-clearance-preview.md)
+
 The corrected WCS-3A capture confirms boot, equipment and view overlap with the Peninsula facade while the native actor root stays on the walkable side. A grounded keyboard clearance prototype is proposed for approval. [Outcome and proposal](docs/testing/RESULTS/2026-11-29-WCS-3A-reflection-capture.md)
 
 Experimental first-person camera, movement, jumping and combat-reticle modification integrated into [NWNCX:EE](https://github.com/nwncxee/cx). The target is responsive Oblivion/Skyrim-style first-person control: the eye follows the actor's position and mouse orientation, never retreats to avoid wall clipping. Minor wall clipping is acceptable.

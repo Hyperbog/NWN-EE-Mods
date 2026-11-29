@@ -15,6 +15,8 @@ Owner requested a clean issue tracker before continuing WCS. Historical tickets 
 
 ## Current priority
 
+The approved WCS-3A Peninsula clearance prototype is built and independently verified. The review now measures the actual native stop, boot and view clearance, and retreat in the original save. [Prototype report](testing/RESULTS/2026-11-29-WCS-3A-clearance-preview.md)
+
 The corrected WCS-3A capture confirms boot, equipment and view overlap with the Peninsula facade while the native actor root stays on the walkable side. A grounded keyboard clearance prototype is proposed for approval. [Outcome and proposal](testing/RESULTS/2026-11-29-WCS-3A-reflection-capture.md)
 
 WCS-3A live capture confirms the near plane and draw eye pass through the Peninsula facade while the actor root stays on the walkable side. Body measurement missed the reflection-enabled draw pass. [Live results](testing/RESULTS/2026-11-29-WCS-3A-first-frame-capture.md)
