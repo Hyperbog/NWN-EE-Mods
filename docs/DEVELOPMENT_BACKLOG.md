@@ -20,3 +20,5 @@ WCS-3A design review recorded. Next checkpoint is complete, same-frame body and 
 ## Verified closure
 
 Verified issue cleanup: #2, #3, #4, #5, #6, #11, #12, #13 all returned closed/not_planned with individual closure comments; subsequent repository open-issue listing returned 0 issue(s). Administrative archive only, all residual work retained. No new gameplay evidence. WCS-1B subsequently implemented; see current priority.
+
+WCS-3A recovered both observer runs. Recorded retreat worked on the original approach. Same-frame finite facade and body capture is still required before correction approval. [Runtime replay](testing/RESULTS/2026-11-29-WCS-3A-runtime-replay.md).

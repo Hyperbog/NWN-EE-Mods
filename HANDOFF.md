@@ -1,6 +1,6 @@
 # EFP — live development handoff
 
-WCS-3A design review recorded. Next checkpoint is complete, same-frame body and finite-world contact evidence; behavior approval is pending. [Design and regression fixtures](docs/testing/RESULTS/2026-11-29-WCS-3A.md).
+WCS-3A recovered both observer runs. Recorded retreat worked on the original approach. Same-frame finite facade and body capture is still required before correction approval. [Runtime replay](docs/testing/RESULTS/2026-11-29-WCS-3A-runtime-replay.md).
 
 ## Current checkpoint
 
