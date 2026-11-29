@@ -10,6 +10,38 @@ From an elevated Developer Command Prompt run only the following read-only comma
 powershell -NoProfile -Command "$os=Get-CimInstance Win32_OperatingSystem; $cs=Get-CimInstance Win32_ComputerSystem; $os | Select-Object Caption,Version,OSArchitecture; $cs | Select-Object HypervisorPresent,@{N='RAM_GB';E={[math]::Round($_.TotalPhysicalMemory/1GB,1)}}; Get-CimInstance Win32_Processor | Select-Object VirtualizationFirmwareEnabled,SecondLevelAddressTranslationExtensions; Get-Volume | Where-Object DriveType -eq Fixed | Select-Object DriveLetter,@{N='Free_GB';E={[math]::Round($_.SizeRemaining/1GB,1)}}; Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All | Select-Object FeatureName,State"
 ```
 
+## R1 — direct PowerShell readiness command
+
+OBSERVED: first host-readiness command was pasted into a PowerShell prompt instead of CMD; outer double-quoted argument expanded variables before the nested PowerShell process, causing ParserError/EmptyPipeElement and missing expressions. No readiness measurements obtained, no system changes. R1 provides direct PowerShell statements without nested shell or variable interpolation. No VM provisioning, security settings or runtime changes.
+
+Use the following in an elevated PowerShell prompt (do not wrap in powershell -Command):
+
+```powershell
+Get-CimInstance Win32_OperatingSystem |
+    Select-Object Caption, Version, OSArchitecture |
+    Format-List
+
+Get-CimInstance Win32_ComputerSystem |
+    Select-Object HypervisorPresent,
+        @{N='RAM_GB';E={[math]::Round($_.TotalPhysicalMemory/1GB,1)}} |
+    Format-List
+
+Get-CimInstance Win32_Processor |
+    Select-Object VirtualizationFirmwareEnabled,
+        SecondLevelAddressTranslationExtensions |
+    Format-List
+
+Get-Volume |
+    Where-Object DriveType -eq Fixed |
+    Select-Object DriveLetter,
+        @{N='Free_GB';E={[math]::Round($_.SizeRemaining/1GB,1)}} |
+    Format-Table
+
+Get-WindowsOptionalFeature -Online -FeatureName Microsoft-Hyper-V-All |
+    Select-Object FeatureName, State |
+    Format-List
+```
+
 ## Proposed configuration (not provisioned)
 
 - Generation 2 x64 Windows 11 VM, Secure Boot and virtual TPM enabled. Microsoft minimum two virtual CPUs, 4 GB RAM, 64 GB disk. Proposed four vCPUs, 8 GB RAM, 100 GB dynamically expanding disk if host capacity permits.

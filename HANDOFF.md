@@ -1,6 +1,6 @@
 # EFP — live development handoff
 
-Last updated: 2026-11-28 EST. SEC-1B environment design recorded; host readiness evidence required. Production held. Read HANDOFF, STATUS, BUILD_PLAN, project brief and standards before changes.
+Last updated: 2026-11-28 EST. SEC-1B readiness command R1 supplied for direct PowerShell; measurements pending. Read HANDOFF, STATUS, BUILD_PLAN, project brief and standards before changes.
 
 ## Current checkpoint
 
@@ -18,9 +18,9 @@ Last completed action: recovered Codex's remote commits and confirmed successful
 
 ## Exact next action
 
-READ (SEC-1B): reviewed Microsoft Hyper-V installation and Windows 11 VM requirements, Windows 11 Enterprise Evaluation Center and GitHub self-hosted runner security guidance. Proposed clean, licensed Windows 11 VM using existing Hyper-V when available; an existing properly licensed isolated VM is equally acceptable. No paid cloud infrastructure, account registration, certificate purchase, Windows feature activation or host changes. Host edition, virtualization, memory and disk availability not yet measured. Do not attach persistent self-hosted runner to public repository. Existing SEC-1A CI evidence remains authoritative; no rerun of unsuitable runner or binary scan. Do not use Windows Sandbox as accepted environment without actual Defender capability evidence.
+OBSERVED: first host-readiness command was pasted into a PowerShell prompt instead of CMD; outer double-quoted argument expanded variables before the nested PowerShell process, causing ParserError/EmptyPipeElement and missing expressions. No readiness measurements obtained, no system changes. R1 provides direct PowerShell statements without nested shell or variable interpolation. No VM provisioning, security settings or runtime changes.
 
-SEC-1B readiness gate: owner to run the single read-only host readiness command in an elevated Developer Command Prompt, or identify an existing isolated licensed Windows 11 VM. Review host edition, hypervisor present, CPU virtualization/SLAT flags, RAM/free disk and Hyper-V feature state before proposing setup. See [environment procedure](docs/testing/SEC1_WINDOWS_ENVIRONMENT.md). No activation or provisioning authorized yet. After ready VM exists, run unchanged harmless probe at e8d60624 (no mod DLLs) and inspect result; only then design exact-package release verification. Vendor review remains independently pending; production hold, source/pin and Peninsula suspension unchanged.
+Await R1 read-only host-readiness output (OS edition/architecture, hypervisor/RAM, CPU virtualization flags, fixed-volume free space, Hyper-V optional feature state). Run directly in elevated PowerShell as documented in [environment procedure](docs/testing/SEC1_WINDOWS_ENVIRONMENT.md). No host feature activation or VM provisioning until reviewed. Production publication hold and baseline source pin unchanged; Peninsula suspended.
 
 ## Standing decisions and rollback
 
