@@ -1,6 +1,6 @@
 # EFP — live development handoff
 
-Last updated: 2026-11-28 EST. SEC-1A benign Defender capability probe staged; CI evidence pending; publication held. Read HANDOFF, STATUS, BUILD_PLAN, project brief and standards before changes.
+Last updated: 2026-11-28 EST. SEC-1A benign Defender capability probe staged; CI run 46212550788 dispatched; publication held. Read HANDOFF, STATUS, BUILD_PLAN, project brief and standards before changes.
 
 ## Current checkpoint
 
@@ -17,6 +17,8 @@ Last completed action: recovered Codex's remote commits and confirmed successful
 - Current residual symptom: NPC contact jitter. Log shows animation IDs 0/4 alternating 38 times across 39 sampled records (L11469–11518); held input and near-zero positional progress (L11474–11520). Obstruction identity and initiating call unproven. See [sanitized results](docs/testing/RESULTS/2026-11-28-M11-CX0143.md). Do not introduce another movement controller or camera smoothing as a workaround.
 
 ## Exact next action
+
+CI checkpoint: source commit e8d60624ed9585ccef9db362a0036cc944e0f3df; [isolated probe 46212550788](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46212550788), status completed, conclusion failure, Windows job 141189269268. Set up job: completed/success; Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: completed/success; Test fail-closed evidence checks: completed/success; Check Defender using harmless fixture only: completed/failure; Retain capability evidence: completed/success; Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1: completed/success; Complete job: completed/success. [Production workflow 46212550837](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46212550837) completed skipped, so no production rebuild or publication was triggered. Probe result must be reviewed from completed logs and evidence artifact; no security approval inferred from queued or running CI.
 
 READ (SEC-1A): staged isolated Windows Defender capability workflow, harmless text fixture and fail-closed evidence validator with 18 synthetic cases (one positive, 17 negative). No mod binary scanned or executed. Require active protection, intelligence within 24 hours, no configured path/process/extension exclusions, matched scan-start and completion events, no detection or selected security failure events, unchanged fixture hash, accessible detection history and event continuity. Only ordinary security intelligence update; no protection configuration changes. JSON evidence retained even on failure when available. Windows tests and runner probe pending; no clean verdict inferred.
 
