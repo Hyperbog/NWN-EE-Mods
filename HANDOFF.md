@@ -1,5 +1,7 @@
 # EFP — live development handoff
 
+The owner approved the WCS-3A single-player host prototype. The clearance rule passed off-game tests. The Windows executable export is needed to verify the native movement and recovery paths before a runtime build. [Checkpoint](docs/testing/RESULTS/2026-11-29-WCS-3A-embedded-host-preflight.md) · [Windows steps](docs/testing/WCS_EMBEDDED_HOST_TRACE.md)
+
 WCS-3A Codex recovery: same-frame diagnostic archive independently verified; local preflight and capture pending. [Observer and verification](docs/testing/RESULTS/2026-11-29-WCS-3A-frame-observer.md).
 
 For a fresh chat, start with the [WCS-3A continuation handoff](docs/testing/WCS_3A_CONTINUATION.md). It covers the Windows capture, log interpretation and the decision before a behavior patch.
@@ -16,7 +18,7 @@ The WCS-3A preview blocked Forward at about 0.60 m, and an already-issued native
 
 WCS-3A verified the native drive message writer. The initial export captured only the opening unwind fragments of the destination-producing routines. The revised read-only collection covers their observed branch targets. [Native export review](docs/testing/RESULTS/2026-11-29-WCS-3A-native-drive-export.md)
 
-WCS-3A verified that ordinary DriveControl sends the current actor coordinates and movement intent. Client prediction and authoritative path creation have separate destinations. The proposed single-player host prototype is ready for a scope decision. [Native path and proposed scope](docs/testing/RESULTS/2026-11-29-WCS-3A-native-path-authority.md)
+WCS-3A verified that ordinary DriveControl sends the current actor coordinates and movement intent. Client prediction and authoritative path creation have separate destinations. That finding led to the approved single-player host scope. [Native path and proposed scope](docs/testing/RESULTS/2026-11-29-WCS-3A-native-path-authority.md)
 
 ## Current checkpoint
 

@@ -1,5 +1,7 @@
 # Resume WCS-3A · Peninsula wall exposure in Enhanced First Person
 
+**Current task.** The owner approved the single-player host prototype. Start with the [embedded host preflight](RESULTS/2026-11-29-WCS-3A-embedded-host-preflight.md) and [Windows collection instructions](WCS_EMBEDDED_HOST_TRACE.md). The diagnostic installation below records an earlier checkpoint.
+
 **Checkpoint on November 29, 2026.** The owner can walk against the plaster beside the lit window, release movement, and look through the wall. The downward view also shows a boot and held equipment projecting past the masonry. The owner wants the physical cause established and corrected as cleanly as NWN:EE permits. The strongest current lead is insufficient clearance between where native movement stops and where the posed character or view reaches. The decisive missing observation is which of those actually crosses the finite wall in the same rendered frame. A signed, finite measurement of a rendered body part also needs a separate check against the effective movement hull before it justifies changing native movement.
 
 **Current decision.** WCS-3A verified that ordinary DriveControl sends the current actor coordinates and movement intent. Client prediction and authoritative path creation have separate destinations. The proposed single-player host prototype is ready for a scope decision. The second client export has been reviewed, so the old Windows collection and trial steps below are historical. [Native path and proposed scope](RESULTS/2026-11-29-WCS-3A-native-path-authority.md)

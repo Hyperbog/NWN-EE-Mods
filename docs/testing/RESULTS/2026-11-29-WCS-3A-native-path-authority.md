@@ -1,5 +1,7 @@
 # WCS-3A — native destination and path authority
 
+The owner approved the single-player scope. See the [embedded host preflight](2026-11-29-WCS-3A-embedded-host-preflight.md) for the current implementation checkpoint and Windows steps.
+
 The failed Peninsula trial constrained keyboard input after the engine had already made an inward path. The supplied client code and the matching official dedicated-server build now establish why. Ordinary DriveControl reports the client's current position plus movement intent. The client predicts a destination locally, and the server builds its own drive path. The native abort suppresses future legs while the active leg can still finish. Advancing the keyboard cutoff or changing the coordinates on the DriveControl message is unsuitable for this work.
 
 ## Provenance

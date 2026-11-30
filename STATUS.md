@@ -1,5 +1,7 @@
 # EFP status — WCS-3A frame observer checkpoint
 
+The owner approved the WCS-3A single-player host prototype. The clearance rule passed off-game tests. The Windows executable export is needed to verify the native movement and recovery paths before a runtime build. [Checkpoint](docs/testing/RESULTS/2026-11-29-WCS-3A-embedded-host-preflight.md) · [Windows steps](docs/testing/WCS_EMBEDDED_HOST_TRACE.md)
+
 WCS-3A live capture confirms the near plane and draw eye pass through the Peninsula facade while the actor root stays on the walkable side. Body measurement missed the reflection-enabled draw pass. [Live results](docs/testing/RESULTS/2026-11-29-WCS-3A-first-frame-capture.md)
 
 The corrected WCS-3A capture confirms boot, equipment and view overlap with the Peninsula facade while the native actor root stays on the walkable side. A grounded keyboard clearance prototype is proposed for approval. [Outcome and proposal](docs/testing/RESULTS/2026-11-29-WCS-3A-reflection-capture.md)
@@ -10,7 +12,7 @@ The WCS-3A preview blocked Forward at about 0.60 m, and an already-issued native
 
 WCS-3A verified the native drive message writer. The initial export captured only the opening unwind fragments of the destination-producing routines. The revised read-only collection covers their observed branch targets. [Native export review](docs/testing/RESULTS/2026-11-29-WCS-3A-native-drive-export.md)
 
-WCS-3A verified that ordinary DriveControl sends the current actor coordinates and movement intent. Client prediction and authoritative path creation have separate destinations. The proposed single-player host prototype is ready for a scope decision. [Native path and proposed scope](docs/testing/RESULTS/2026-11-29-WCS-3A-native-path-authority.md)
+WCS-3A verified that ordinary DriveControl sends the current actor coordinates and movement intent. Client prediction and authoritative path creation have separate destinations. That finding led to the approved single-player host scope. [Native path and proposed scope](docs/testing/RESULTS/2026-11-29-WCS-3A-native-path-authority.md)
 
 ## Current candidate and evidence — 2026-11-28
 
