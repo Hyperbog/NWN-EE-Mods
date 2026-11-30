@@ -1,5 +1,7 @@
 # WCS-3A — collect the Windows single-player host code
 
+The Windows export was received and analyzed. The [embedded host audit](RESULTS/2026-11-30-WCS-3A-embedded-host.md) records the current checkpoint.
+
 Use this once on the Windows PC where you ran the Peninsula test. The collector checks the SHA-256 of your installed `nwmain.exe` and reads selected executable sections. It writes a small ZIP on your Desktop.
 
 1. Open [Export-PeninsulaHostTrace.ps1](../../tools/diagnostics/Export-PeninsulaHostTrace.ps1) on GitHub and use **Download raw file** to save it to **Downloads**. Keep the filename `Export-PeninsulaHostTrace.ps1`.

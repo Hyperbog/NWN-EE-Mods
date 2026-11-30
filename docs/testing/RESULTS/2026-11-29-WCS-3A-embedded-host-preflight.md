@@ -1,5 +1,7 @@
 # WCS-3A — approved single-player host prototype preflight
 
+The Windows export was received and analyzed. The [embedded host audit](2026-11-30-WCS-3A-embedded-host.md) records the current checkpoint.
+
 The owner approved the Peninsula single-player host prototype. The clearance rule passed off-game fixtures. The exact embedded host is the remaining dependency before the runtime implementation can be bound and tested. [Windows collection instructions](../WCS_EMBEDDED_HOST_TRACE.md)
 
 ## What the Windows server reference proves

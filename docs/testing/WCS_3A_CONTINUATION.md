@@ -1,5 +1,7 @@
 # Resume WCS-3A · Peninsula wall exposure in Enhanced First Person
 
+The Windows game export confirmed distinct host recovery, path generation and active-leg commits. The WCS-3A review build records those paths and the local prediction for one Peninsula replay. [Embedded host audit](RESULTS/2026-11-30-WCS-3A-embedded-host.md) · [Windows review steps](WCS_EMBEDDED_HOST_REVIEW.md)
+
 **Current task.** The owner approved the single-player host prototype. Start with the [embedded host preflight](RESULTS/2026-11-29-WCS-3A-embedded-host-preflight.md) and [Windows collection instructions](WCS_EMBEDDED_HOST_TRACE.md). The diagnostic installation below records an earlier checkpoint.
 
 **Checkpoint on November 29, 2026.** The owner can walk against the plaster beside the lit window, release movement, and look through the wall. The downward view also shows a boot and held equipment projecting past the masonry. The owner wants the physical cause established and corrected as cleanly as NWN:EE permits. The strongest current lead is insufficient clearance between where native movement stops and where the posed character or view reaches. The decisive missing observation is which of those actually crosses the finite wall in the same rendered frame. A signed, finite measurement of a rendered body part also needs a separate check against the effective movement hull before it justifies changing native movement.

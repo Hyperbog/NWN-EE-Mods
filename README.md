@@ -1,5 +1,7 @@
 # Enhanced First Person (EFP) — Neverwinter Nights: Enhanced Edition
 
+The Windows game export confirmed distinct host recovery, path generation and active-leg commits. The WCS-3A review build records those paths and the local prediction for one Peninsula replay. [Embedded host audit](docs/testing/RESULTS/2026-11-30-WCS-3A-embedded-host.md) · [Windows review steps](docs/testing/WCS_EMBEDDED_HOST_REVIEW.md)
+
 The owner approved the WCS-3A single-player host prototype. The clearance rule passed off-game tests. The Windows executable export is needed to verify the native movement and recovery paths before a runtime build. [Checkpoint](docs/testing/RESULTS/2026-11-29-WCS-3A-embedded-host-preflight.md) · [Windows steps](docs/testing/WCS_EMBEDDED_HOST_TRACE.md)
 
 WCS-3A verified that ordinary DriveControl sends the current actor coordinates and movement intent. Client prediction and authoritative path creation have separate destinations. That finding led to the approved single-player host scope. [Native path and proposed scope](docs/testing/RESULTS/2026-11-29-WCS-3A-native-path-authority.md)

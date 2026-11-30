@@ -1,5 +1,7 @@
 # EFP — live development handoff
 
+The Windows game export confirmed distinct host recovery, path generation and active-leg commits. The WCS-3A review build records those paths and the local prediction for one Peninsula replay. [Embedded host audit](docs/testing/RESULTS/2026-11-30-WCS-3A-embedded-host.md) · [Windows review steps](docs/testing/WCS_EMBEDDED_HOST_REVIEW.md)
+
 The owner approved the WCS-3A single-player host prototype. The clearance rule passed off-game tests. The Windows executable export is needed to verify the native movement and recovery paths before a runtime build. [Checkpoint](docs/testing/RESULTS/2026-11-29-WCS-3A-embedded-host-preflight.md) · [Windows steps](docs/testing/WCS_EMBEDDED_HOST_TRACE.md)
 
 WCS-3A Codex recovery: same-frame diagnostic archive independently verified; local preflight and capture pending. [Observer and verification](docs/testing/RESULTS/2026-11-29-WCS-3A-frame-observer.md).
