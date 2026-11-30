@@ -15,6 +15,8 @@ Owner requested a clean issue tracker before continuing WCS. Historical tickets 
 
 ## Current priority
 
+WCS-3A verified the native drive message writer. The initial export captured only the opening unwind fragments of the destination-producing routines. The revised read-only collection covers their observed branch targets. [Native export review](testing/RESULTS/2026-11-29-WCS-3A-native-drive-export.md)
+
 The WCS-3A preview blocked Forward at about 0.60 m, and an already-issued native drive then traveled another 0.49 m. The trial failed at the native path handoff. The next step is read-only examination of the drive destination. [Live results](testing/RESULTS/2026-11-29-WCS-3A-clearance-live.md)
 
 The approved WCS-3A Peninsula clearance prototype is built and independently verified. The review now measures the actual native stop, boot and view clearance, and retreat in the original save. [Prototype report](testing/RESULTS/2026-11-29-WCS-3A-clearance-preview.md)
