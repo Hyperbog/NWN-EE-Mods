@@ -15,6 +15,8 @@ Owner requested a clean issue tracker before continuing WCS. Historical tickets 
 
 ## Current priority
 
+WCS-3A verified that ordinary DriveControl sends the current actor coordinates and movement intent. Client prediction and authoritative path creation have separate destinations. The proposed single-player host prototype is ready for a scope decision. [Native path and proposed scope](testing/RESULTS/2026-11-29-WCS-3A-native-path-authority.md)
+
 WCS-3A verified the native drive message writer. The initial export captured only the opening unwind fragments of the destination-producing routines. The revised read-only collection covers their observed branch targets. [Native export review](testing/RESULTS/2026-11-29-WCS-3A-native-drive-export.md)
 
 The WCS-3A preview blocked Forward at about 0.60 m, and an already-issued native drive then traveled another 0.49 m. The trial failed at the native path handoff. The next step is read-only examination of the drive destination. [Live results](testing/RESULTS/2026-11-29-WCS-3A-clearance-live.md)

@@ -1,5 +1,7 @@
 # WCS-3A · collect the native destination code
 
+**Collection complete.** The revised ZIP was analyzed alongside the official dedicated builds. Use the [native path report](RESULTS/2026-11-29-WCS-3A-native-path-authority.md) for the current decision. The commands below record how the client evidence was obtained.
+
 The first ZIP identified the exact game build and included the movement message writer and the walk routine. Windows divides parts of the destination-producing functions into separate unwind ranges. The first collector stopped before those functions calculated the destination. This revised block collects bounded code windows which include the observed branch targets.
 
 1. Open PowerShell on the same Windows machine. Leave the production DLL in place.
