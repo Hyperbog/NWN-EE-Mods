@@ -1,5 +1,7 @@
 # Resume WCS-3A · Peninsula wall exposure in Enhanced First Person
 
+The Peninsula replay confirmed unsafe client prediction and revealed that the observer compared tagged and untagged area IDs. The new single-player review build corrects the comparison and applies the 0.51 m clearance to native drive. [Findings and verification](RESULTS/2026-11-30-WCS-3A-host-clearance-candidate.md) · [Windows replay](WCS_HOST_CLEARANCE_REVIEW.md)
+
 The Windows game export confirmed distinct host recovery, path generation and active-leg commits. The WCS-3A review build records those paths and the local prediction for one Peninsula replay. [Embedded host audit](RESULTS/2026-11-30-WCS-3A-embedded-host.md) · [Windows review steps](WCS_EMBEDDED_HOST_REVIEW.md)
 
 **Current task.** The owner approved the single-player host prototype. Start with the [embedded host preflight](RESULTS/2026-11-29-WCS-3A-embedded-host-preflight.md) and [Windows collection instructions](WCS_EMBEDDED_HOST_TRACE.md). The diagnostic installation below records an earlier checkpoint.

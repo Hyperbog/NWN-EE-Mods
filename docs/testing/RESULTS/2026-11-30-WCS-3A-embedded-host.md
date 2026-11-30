@@ -1,5 +1,7 @@
 # WCS-3A — embedded single-player drive verified
 
+The observation replay is complete. See the [single-player clearance candidate](2026-11-30-WCS-3A-host-clearance-candidate.md) for the area-ID correction and the current test.
+
 The exact Windows game export confirms how the host builds and advances a drive path and how the client selects its own prediction endpoint. The approved runtime prototype still needs correlated host and client measurements from the Peninsula save. The review build records those measurements with native movement decisions intact.
 
 ## Evidence identity
