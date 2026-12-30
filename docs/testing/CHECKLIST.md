@@ -1,5 +1,13 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 12 · reticle targeting and camera transitions
+
+- [ ] Aim at a known locked chest. Confirm name, highlight and locked status. Right-click without Alt and compare available object actions with free cursor selection. Repeat with an unlocked container, door, NPC, hostile and ground item.
+- [ ] Move the dot between adjacent objects and off onto empty ground. Test an intervening wall, a doorway and a weapon near the eye. Verify prompts clear and no through-wall actions occur.
+- [ ] Compare primary actions, spell targeting and the right-click menu with the visible target. Verify normal UI control during Alt, dialogue, inventory and menus.
+- [ ] Enter a new area without touching the mouse. Open Options and CX settings several times. Check camera continuity, cursor use, walking, combat, clipping and ordinary Driving.
+- [ ] Jump three times from rest, then while moving. Compare [efp-jtime] pose minima with visible movement. Close the game and preserve cx.log before relaunching.
+
 ## Menu, cursor and standing jumps · revision 11
 
 - [ ] Repeat the e8f640ae route with the same character. Check open walking, walls, doors and combat for pulse and clipping.

@@ -4,6 +4,9 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## M11-CX0191 development candidate
 
+- Add an object name, action prompt and highlight to center aiming. Use the first-person sight line for native world feedback and secondary interactions.
+- Acquire the validated area camera independently of mouse capture and preserve the lens across CX settings handoff. Trace takeoff pose without changing jump physics.
+
 - Hold the local first-person view in Options and release the pointer for interactive UI. Ignore HUD hover and slot drags during captured aiming.
 - Restore an outlined dot and four alternative EFP reticles. Record per-attempt timing from accepted Space through the world draw pass for standing and moving jumps.
 

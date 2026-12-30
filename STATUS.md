@@ -6,6 +6,22 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 **Windows x64 test candidate.** The desktop has revision 11 (`6950be6a`). Keep `e8f640ae` as the immediate rollback. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
+### Revision 12 · reticle interaction and camera continuity
+
+A second short 6950be6a session captured five stationary launches with no movement intent. All landed. Accepted Space to launch was 0.45–0.76 ms and draw-camera rise was 7.62–9.42 ms. Keep the jump motor. The earlier knee-bend observation remains relevant. New diagnostics add input routing, foot lift and minimum relative head, pelvis and absolute eye height changes during the first 150 ms.
+
+Captured EFP aiming uses a center ray for the prompt, a temporary Alloy highlight and native world feedback. Local body and attachment filtering is independent of the eye collision filter. Native world picks retain engine reach, ignores, material mask and action rules. Compare [efp-focus] with [radial] on the same object. Check Alt, menus, quickbar, spells and ordinary Driving. First-person entry can precede capture in a validated new area. Settings visibility and zero-time unpause frames now participate in the camera handoff. Keep 6950be6a as the immediate private rollback.
+
+**Next action** — Verify native Windows CI and all package identities before switching the desktop. Gameplay verification pending.
+
+### Revision 11 playtest review · 2026-12-30
+
+Desktop 6950be6a and all companions matched the manifest. Preserved the closed session and profile privately. Five moving jumps landed. Accepted Space to launch took 0.40–1.02 ms and first 1 cm of draw-camera rise took 7.32–9.78 ms. The owner clarified that the knees appear to bend before standing takeoff. No stationary launch was separately identifiable in the timing log. There is no deliberate crouch timer in the EFP jump motor. A visible dip and input latency remain distinguishable only with further measurements. The five near-stationary e8f640ae flights lack key timing. The one detailed 5ce489f2 jump was moving. Keep the motor unchanged. All 240 selected wall corrections were zero before the area transfer.
+
+The new area took 759 ms from UI release to animated eye activation. Separate initial eye acquisition from pointer capture after new scene validation. CX resumes NWN on gear release. Six holds ended within 5–11 ms of that release, with 45° / 20.2 units sampled during one fallback. Preserve the same-area view until a fresh solve succeeds. Two centered radial opens returned plain ground menus. A 5ce489f2 example returned a placeable with Use, Examine and Bash. No radial samples in e8f640ae. Trace center hit, hovered ID, cursor and radial target together before changing picking. Aim for a name and action prompt sharing a visible target with primary and secondary actions. This review changed no runtime files. Keep e8f640ae as rollback.
+
+**Review recommendation** — Prioritize consistent center targeting for visible objects, hover prompts and object-specific radial actions. Then address CX panel and area camera continuity. Preserve collision behavior and jump physics. Trace Space before input checks, rejected presses, pelvis, ankles and head relative to the player and minimum eye height during takeoff.
+
 ### Menu, cursor and jump timing candidate · 2026-12-30
 
 Revision 11 preserves the e8f640ae eye probes, collision filter and motion. Options and pause may hold the completed local view for the same installation, actor and area. Dialogue visibility, native dialogue, UI capture, pause and CX's creature death signal can release the pointer. Check the death screen in game. Captured aiming bypasses HUD pointer events and quickbar hover and drag. The default EFP mark is an outlined dot.
@@ -14,7 +30,7 @@ Jump timing starts at an accepted Space edge. Each [efp-jtime] summary compares 
 
 [Windows CI 52798083526](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52798083526) passed 21 targeted Rust tests and 37 managed checks for 6950be6a441f791cda9d257b221bafa8af3735b3. The official CX v0.19.1 commit was efe18f7a5d2a11bf99b9db765f6d7d1ed532223f and the applied tree was a7e1cfefaa013aa5009bc86c77bd1196f3ae9713. Verified archive SHA-256 9537ea15a588ca312bd72ad9637b6f4c7578061f1622d3ea07c5060af1fefcc4, inner package 4a3439b675b0e4041e3edd119bed1b86419cbe72c2ebcec4c9cf310b4eb593ba and all five x64 DLLs. Only version.dll was replaced, with installed SHA-256 b4a492b2193ece7bce2c29c54ee9593f35f8246bf9a4c7678f191a44ef4de8be. The private e8f640ae archive covers the previous five DLLs, configuration, override, two logs and 97 save files. All backed-up profile hashes matched after installation.
 
-**Next action** — Owner playtest using the [revision 11 checklist](docs/testing/CHECKLIST.md). Preserve the matching log before restarting. Verify menu hold, dialogue and death choices, quickbar, reticle, three standing and three moving jumps, then compare walking and wall behavior with e8f640ae. No gameplay acceptance yet.
+**Original test plan** — Owner playtest using the [revision 11 checklist](docs/testing/CHECKLIST.md). Preserve the matching log before restarting. Verify menu hold, dialogue and death choices, quickbar, reticle, three standing and three moving jumps, then compare walking and wall behavior with e8f640ae. No gameplay acceptance yet.
 
 ### Camera playtest review · 2026-12-30
 

@@ -580,10 +580,31 @@ index 8206219b8f4735745ce079ad30c0d7b22354debb..d51454e2c946ade4f1be9d8891b4aade
                       "a camera with a viewport of its own renders into it, not into the draw rect");
          // The engine's ortho box is (0, aspect*h*0.01, 0, h*0.01) with h the viewport height.
 diff --git a/managed/Alloy/Db/HitTest.SelfCheck.cs b/managed/Alloy/Db/HitTest.SelfCheck.cs
-index 0ce37b2fad189d012c467d0822a1017d57054f43..ddf015ab8289716b66fffdcf068262f9b221cf7e 100644
+index 0ce37b2fad189d012c467d0822a1017d57054f43..20e00a151f32c532c7f74b126bb94b8ed91ac11d 100644
 --- a/managed/Alloy/Db/HitTest.SelfCheck.cs
 +++ b/managed/Alloy/Db/HitTest.SelfCheck.cs
-@@ -602,6 +602,15 @@ public static unsafe partial class HitTestCheck
+@@ -567,6 +567,20 @@ public static unsafe partial class HitTestCheck
+         else if (r.Kind != HitKind.Object) ok = Fail(log, $"the pick reported kind {r.Kind}, want Object");
+         else if (r.Point.X > -9f) ok = Fail(log, $"the hit point {r.Point} is not on the near box's -x face");
+ 
++        // Local first-person picking must search past body and equipment in
++        // the same query without rejecting other actors or changing normal picks.
++        q.PickOwner = world.Near;
++        if (!HitTest.Cast(q, out r) || r.Obj != world.Mid) ok = Fail(log, "focus failed to skip local body");
++        var parentBefore = SceneDb.ObjAttachTo[world.Mid.Index];
++        SceneDb.ObjAttachTo[world.Mid.Index] = world.Near;
++        try
++        {
++            if (!HitTest.Cast(q, out r) || r.Obj != world.Far) ok = Fail(log, "focus blocked by equipment");
++        }
++        finally { SceneDb.ObjAttachTo[world.Mid.Index] = parentBefore; }
++        q.PickOwner = default;
++        if (!HitTest.Cast(q, out r) || r.Obj != world.Near) ok = Fail(log, "ordinary pick leaked focus filter");
++
+         // ...and from +x it must take the other end, which is the same test run backwards.
+         q.From = new Vector3(20, 0, 0.5f); q.To = new Vector3(-50, 0, 0.5f);
+         if (!HitTest.Cast(q, out r) || r.Obj != world.Far) ok = Fail(log, "the reversed pick did not take the far box");
+@@ -602,6 +616,19 @@ public static unsafe partial class HitTestCheck
          // A character is hit unless the caller said to skip characters.
          q = HitQuery.Pick(world.Scene, new Vector3(50, -50, 0.5f), new Vector3(50, 50, 0.5f));
          if (!HitTest.Cast(q, out r) || r.Obj != world.Creature) ok = Fail(log, "a creature was not hit");
@@ -594,12 +615,16 @@ index 0ce37b2fad189d012c467d0822a1017d57054f43..ddf015ab8289716b66fffdcf068262f9
 +            ok = Fail(log, "the eye missed a solid placeable with a character model");
 +        SceneDb.ObjFlags[world.Creature.Index] = ObjFlag.Creature;
 +        if (HitTest.Cast(q, out r)) ok = Fail(log, "an eye ray hit a creature");
++        q.EyeOwner = default;
++        q.PickOwner = world.Mid;
++        if (!HitTest.Cast(q, out r) || r.Obj != world.Creature) ok = Fail(log, "focus missed another creature");
++        q.PickOwner = default;
 +        SceneDb.ObjFlags[world.Creature.Index] = savedKind;
 +        q.EyeOwner = default;
          q.SkipCharacters = true;
          if (HitTest.Cast(q, out r)) ok = Fail(log, "a creature was hit with SkipCharacters set");
  
-@@ -710,6 +719,12 @@ public static unsafe partial class HitTestCheck
+@@ -710,6 +737,12 @@ public static unsafe partial class HitTestCheck
          if (!HitTest.Cast(q, out r) || r.Obj != world.Mid || MathF.Abs(r.Point.X + 10.5f) > 0.6f)
              ok = Fail(log, "a hit on a grafted piece did not report its creature at the piece's own point");
          SceneDb.ObjSeamFlags[world.Near.Index] &= ~(uint)SeamFlag.Composed;
@@ -613,19 +638,22 @@ index 0ce37b2fad189d012c467d0822a1017d57054f43..ddf015ab8289716b66fffdcf068262f9
  
          // A miss leaves the record cleared, kind None -- never a stale hit from the cast before.
 diff --git a/managed/Alloy/Db/HitTest.cs b/managed/Alloy/Db/HitTest.cs
-index 1837dec86a793c2a805fab711d29809c0d0a33ef..e69d7ee7fcdc7562f02ed8e2e73eec05ce57738d 100644
+index 1837dec86a793c2a805fab711d29809c0d0a33ef..c5640e69536a181cb16954c0f83aad3e4bf41864 100644
 --- a/managed/Alloy/Db/HitTest.cs
 +++ b/managed/Alloy/Db/HitTest.cs
-@@ -57,6 +57,8 @@ public struct HitQuery
+@@ -57,6 +57,11 @@ public struct HitQuery
      /// <summary>Skip characters, the engine's <c>CHitInfo+0x7c</c> gate on classification 4. Nothing in the
      /// shipped client ever sets it, so the gate is dormant there and implemented here for the seam's sake.</summary>
      public bool SkipCharacters;
 +    // Local Alloy camera queries only. Zero for all ordinary gameplay and picking rays.
 +    internal DbId EyeOwner;
++    // A reticle pick excludes only the owner and its attachments. Unlike eye
++    // collision probes it must still admit other creatures.
++    internal DbId PickOwner;
      /// <summary>Honour the door fade, the engine's <c>CHitInfo+0x7d</c> (set by <c>Reset</c>): a door whose
      /// fade alpha is at or below <see cref="MinDoorAlpha"/> is not hit-tested at all.</summary>
      public bool DoorAlpha;
-@@ -168,6 +170,7 @@ public static class HitTest
+@@ -168,6 +173,7 @@ public static class HitTest
      /// <summary>Casts since boot and what they walked, on the pick report's line. <c>FaceTests</c> is faces
      /// actually plane-tested (<see cref="MeshBvh"/> counts them), one unit on every arm.</summary>
      public static long Casts, CellVisits, ObjTests, PartTests;
@@ -633,7 +661,7 @@ index 1837dec86a793c2a805fab711d29809c0d0a33ef..e69d7ee7fcdc7562f02ed8e2e73eec05
      /// <inheritdoc cref="Casts"/>
      public static long FaceTests => MeshBvh.FacesTested;
  
-@@ -206,6 +209,11 @@ public static class HitTest
+@@ -206,6 +212,11 @@ public static class HitTest
  
          if (r.Kind != HitKind.None) r.Point = to;
          else if (IsFloorProbe(q)) NoFloor(q);
@@ -645,10 +673,19 @@ index 1837dec86a793c2a805fab711d29809c0d0a33ef..e69d7ee7fcdc7562f02ed8e2e73eec05
          if (IsFloorProbe(q)) Floor(q, in r);
          FrameZones.Add(FrameZones.Zone.Pick, t0);
          return r.Kind != HitKind.None;
-@@ -1206,6 +1214,29 @@ public static class HitTest
+@@ -1206,6 +1217,38 @@ public static class HitTest
          byte cls = SceneDb.HitObjClass[o];
          if ((cls & ClassEffect) != 0) return false;
          if (q.SkipCharacters && (cls & ClassCharacter) != 0) return false;
++        if (!q.PickOwner.IsNull)
++        {
++            DbId node = SceneDb.Objects.IdAt(o);
++            for (int depth = 0; depth <= 12 && SceneDb.Objects.Valid(node); depth++)
++            {
++                if (node == q.PickOwner) return false;
++                node = SceneDb.ObjAttachTo[node.Index];
++            }
++        }
 +        if (!q.EyeOwner.IsNull)
 +        {
 +            // GraftRoot already covers composed parts. Loose equipment can be
@@ -675,6 +712,46 @@ index 1837dec86a793c2a805fab711d29809c0d0a33ef..e69d7ee7fcdc7562f02ed8e2e73eec05
          // Scene::HitCheckGob @0x45f860: an object at or below zero alpha is not in the pick at all.
          if (SceneDb.HitObjAlpha[o] <= 0f) return false;
          if (q.DoorAlpha && (cls & ClassDoor) != 0 && SceneDb.HitObjFadeAlpha[o] <= MinDoorAlpha) return false;
+diff --git a/managed/Alloy/Db/SceneFeed.cs b/managed/Alloy/Db/SceneFeed.cs
+index 252f47e100b151c60aacde4b8faeb0b6c0b184b3..d6b375ea5e93681945f19641055f415877fb0cd4 100644
+--- a/managed/Alloy/Db/SceneFeed.cs
++++ b/managed/Alloy/Db/SceneFeed.cs
+@@ -28,13 +28,34 @@ public static class SceneFeed
+     public static DbId BlindLights => SceneDb.BlindLights;
+     public static string HighlightTexture(DbId s) => Ok(s) ? SceneDb.SceneHighlightTex[s.Index] : "";
+ 
+-    public static int HighlightCount(DbId s) => Ok(s) ? SceneDb.SceneHighlights[s.Index]?.Count ?? 0 : 0;
++    // Virtual final entry for the local colour pass. Never mutate the engine list.
++    private static DbId ExtraFocus(DbId s, DbList? list)
++    {
++        if (CX.Services.Camera.FirstPersonVisibility.ColorBody == 0) return default;
++        DbId focus = CX.Services.Camera.EfpFocus.Highlight(s);
++        if (focus.IsNull || list == null) return focus;
++        for (int i = 0; i < list.Count; i++) if (list[i] == focus) return default;
++        return focus;
++    }
++
++    public static int HighlightCount(DbId s)
++    {
++        if (!Ok(s)) return 0;
++        DbList? list = SceneDb.SceneHighlights[s.Index];
++        return (list?.Count ?? 0) + (ExtraFocus(s, list).IsNull ? 0 : 1);
++    }
+ 
+     /// <summary>Highlight entry <paramref name="k"/>: the object and its colour.</summary>
+     public static bool HighlightAt(DbId s, int k, out DbId obj, out Vector3 colour)
+     {
+         obj = default; colour = Vector3.One;
+         DbList? hl = Ok(s) ? SceneDb.SceneHighlights[s.Index] : null;
++        if (k == (hl?.Count ?? 0) && Ok(s))
++        {
++            obj = ExtraFocus(s, hl);
++            colour = new Vector3(1f, .78f, .34f);
++            return !obj.IsNull;
++        }
+         if (hl == null || (uint)k >= (uint)hl.Count) return false;
+         obj = hl[k];
+         Vector4 a = hl.Aux(k);
 diff --git a/managed/Alloy/Scene/AlloyRenderer.DbPass.cs b/managed/Alloy/Scene/AlloyRenderer.DbPass.cs
 index 20035ceda161a299dc4022e29259028649b9f39f..145c75f43dc5f479bb60af9c40726ebc68a30f4a 100644
 --- a/managed/Alloy/Scene/AlloyRenderer.DbPass.cs
@@ -1491,8 +1568,30 @@ index 8f92432c275e65f675b990ea07815fe123dc7e5b..880674759792583cc007056debf135e3
          return shell;
      }
  
+diff --git a/managed/Alloy/Seam/SeamHit.cs b/managed/Alloy/Seam/SeamHit.cs
+index 59b3edd61facf629a78208d4a0b5c2156ca33a54..09c24005229ef743164be8d3337cfcdc5248514c 100644
+--- a/managed/Alloy/Seam/SeamHit.cs
++++ b/managed/Alloy/Seam/SeamHit.cs
+@@ -62,7 +62,8 @@ internal static unsafe class SeamHit
+ 
+             SeamHitState st = _state;
+             int effIgnore = q.Objects && ignoreCount > 0 && ignoreList != null ? ignoreCount : 0;
+-            bool canMemo = RustHost.P17SmHitMemoCanUse(depth, effIgnore);
++            bool centered = depth == 0 && CX.Services.Camera.EfpFocus.Center(ref q);
++            bool canMemo = !centered && RustHost.P17SmHitMemoCanUse(depth, effIgnore);
+             WorldStamp stamp = default;
+             ulong ignoreHash = 0;
+             if (canMemo)
+@@ -92,6 +93,7 @@ internal static unsafe class SeamHit
+             try { hit = HitTest.Cast(in q, out r); }
+             finally { if (setCount > 0) ClearIgnore(_ignore[depth], st.IgnoreSet[depth], setCount); }
+ 
++            if (centered) CX.Services.Camera.EfpFocus.Record(hit, in r);
+             if (canMemo) SaveMemo(st, in stamp, in q, ignoreList, effIgnore, ignoreHash, hit, in r);
+ 
+             if (!hit) return HitKind.None;
 diff --git a/managed/Framework/RustHost.Camera.cs b/managed/Framework/RustHost.Camera.cs
-index 0f7490e098c17be19007997a122a86f6f5ecb60e..c2f4908c144006cb6311409e667e339ce9fa21af 100644
+index 0f7490e098c17be19007997a122a86f6f5ecb60e..b8c9f8a13b26ddf9d75b396dcad6bcdddeafc660 100644
 --- a/managed/Framework/RustHost.Camera.cs
 +++ b/managed/Framework/RustHost.Camera.cs
 @@ -19,6 +19,8 @@ internal struct RustCameraUiBridgeConfig
@@ -1500,7 +1599,7 @@ index 0f7490e098c17be19007997a122a86f6f5ecb60e..c2f4908c144006cb6311409e667e339c
      public nuint FreeSpeedSyncCb;
      public nuint DbStandingHeadCb;
 +    public nuint DbEyeCb;
-+    public nuint EyePublishCb, JumpKeyCb, JumpTickCb, JumpDriveCb, JumpWalkCb;
++    public nuint EyePublishCb, JumpKeyCb, JumpTickCb, JumpDriveCb, JumpWalkCb, FocusCb;
      public byte AlloyOn;
  }
  
@@ -1552,10 +1651,10 @@ index b293abc9fcf6be35cbd6fc4f2dfae4a2348d00eb..33fbed955c69de0c5f7eb50247187d41
          if (_values.Count > 0) log?.Info($"settings: {_values.Count} key(s) from {_path}");
          // On-device only: off-device the path is the real user's, and the demo never writes it.
 diff --git a/managed/Services/Anim/PoseService.cs b/managed/Services/Anim/PoseService.cs
-index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..045fdc947d083dec35905922433a8aa03eaac092 100644
+index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..a1d99bb55fe76c304b924affa0b8d7de0344717f 100644
 --- a/managed/Services/Anim/PoseService.cs
 +++ b/managed/Services/Anim/PoseService.cs
-@@ -563,6 +563,100 @@ public sealed unsafe class PoseService : IExtenderService
+@@ -563,6 +563,109 @@ public sealed unsafe class PoseService : IExtenderService
      internal static void Kick(IntPtr gob, Vector3 push, float peak) => RustHost.AnimPoseKick(gob, push, peak);
  
      /// <summary>A creature's Gob, through the engine's own accessor: <c>GetModel(0xff, 1)</c>.</summary>
@@ -1585,6 +1684,7 @@ index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..045fdc947d083dec35905922433a8aa0
 +    {
 +        internal IntPtr Root;
 +        internal Vector3 TorsoLocal, TorsoUp, HeadLocal, HeadWorld;
++        internal Vector3 JumpBones;
 +        internal Quaternion RootRotation;
 +        internal bool HasHead;
 +    }
@@ -1624,6 +1724,14 @@ index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..045fdc947d083dec35905922433a8aa0
 +                && float.IsFinite(rootWorld.X) && float.IsFinite(rootWorld.Y) && float.IsFinite(rootWorld.Z))
 +            {
 +                sample.HeadWorld = headWorld;
++                static float BoneZ(nint bone)
++                {
++                    if (bone == 0) return float.NaN;
++                    PoseRig.World(bone, out var p, out _);
++                    return p.Z;
++                }
++                if (CX.Services.Camera.JumpTimingTrace.Accepting && CX.Services.Camera.CameraModes.EyeJump)
++                    sample.JumpBones = new Vector3(BoneZ(bones.Pelvis), BoneZ(bones.LFoot), BoneZ(bones.RFoot));
 +                sample.HeadLocal = Vector3.Transform(headWorld - rootWorld, Quaternion.Inverse(rootRot));
 +                sample.HasHead = float.IsFinite(sample.HeadLocal.X) &&
 +                                 float.IsFinite(sample.HeadLocal.Y) && float.IsFinite(sample.HeadLocal.Z);
@@ -2115,7 +2223,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..d750e73517a4412aea08a2aa7126f89c
      internal static Knob<bool> Right => M.Right;
      internal static Knob<bool> Invert => M.Invert;
 diff --git a/managed/Services/Camera/CameraService.cs b/managed/Services/Camera/CameraService.cs
-index b5ea54378867a601405b88156c238efe018df147..2165f7350455fa1de55090b5fbadf5530d904952 100644
+index b5ea54378867a601405b88156c238efe018df147..101ba3fa45701adea2e84352ce4082f97832df72 100644
 --- a/managed/Services/Camera/CameraService.cs
 +++ b/managed/Services/Camera/CameraService.cs
 @@ -47,6 +47,7 @@ internal static unsafe class CameraBridge
@@ -2126,7 +2234,7 @@ index b5ea54378867a601405b88156c238efe018df147..2165f7350455fa1de55090b5fbadf553
          if (outPos3 != null)
          {
              Vector3 p = DbCamera.PosOf(db);
-@@ -71,6 +72,106 @@ internal static unsafe class CameraBridge
+@@ -71,6 +72,108 @@ internal static unsafe class CameraBridge
      [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
      private static void FreeSpeedSync(float speed) => PhotoMode.Speed.Set(speed);
  
@@ -2173,6 +2281,7 @@ index b5ea54378867a601405b88156c238efe018df147..2165f7350455fa1de55090b5fbadf553
 +        {
 +            if (player == 0 || player != CameraService.PlayerCreature())
 +            {
++                EfpFocus.Reset();
 +                FirstPersonVisibility.Publish(0);
 +                DrivingEyeEvaluator.ResetAnimatedEye();
 +                DrivingEyeEvaluator.ResetJumpEye();
@@ -2182,6 +2291,7 @@ index b5ea54378867a601405b88156c238efe018df147..2165f7350455fa1de55090b5fbadf553
 +            JumpTimingTrace.Mark("eye_publish", *eye);
 +            var shift = UniversalEyeClearance.Apply(player, *eye, *rotation, *correction, out bool core);
 +            FirstPersonVisibility.PublishEyeCollision(player, shift, core);
++            EfpFocus.Update(player, *eye, *rotation);
 +        }
 +        catch (Exception) { FirstPersonVisibility.Publish(0); }
 +    }
@@ -2233,7 +2343,7 @@ index b5ea54378867a601405b88156c238efe018df147..2165f7350455fa1de55090b5fbadf553
      internal static void Configure()
      {
          var cfg = new RustCameraUiBridgeConfig
-@@ -87,6 +188,12 @@ internal static unsafe class CameraBridge
+@@ -87,6 +190,13 @@ internal static unsafe class CameraBridge
              DbSetFovCb = (nuint)(delegate* unmanaged[Cdecl]<uint, float, void>)&DbSetFov,
              FreeSpeedSyncCb = (nuint)(delegate* unmanaged[Cdecl]<float, void>)&FreeSpeedSync,
              DbStandingHeadCb = (nuint)(delegate* unmanaged[Cdecl]<nint, int, float>)&StandingHead.Of,
@@ -2242,15 +2352,17 @@ index b5ea54378867a601405b88156c238efe018df147..2165f7350455fa1de55090b5fbadf553
 +            JumpKeyCb = (nuint)(delegate* unmanaged[Cdecl]<byte, byte>)&JumpKey,
 +            JumpTickCb = (nuint)(delegate* unmanaged[Cdecl]<nint, float, byte, byte>)&JumpTick,
 +            JumpDriveCb = (nuint)(delegate* unmanaged[Cdecl]<nint, float, float, int, void>)&JumpDrive,
++            FocusCb = (nuint)(delegate* unmanaged[Cdecl]<byte, uint, byte>)&EfpFocus.Event,
 +            JumpWalkCb = (nuint)(delegate* unmanaged[Cdecl]<nint, byte, Vector3*, byte>)&JumpWalk,
              AlloyOn = Renderer.On ? (byte)1 : (byte)0,
          };
          RustHost.CameraBridgeConfigure(in cfg);
-@@ -113,6 +220,20 @@ public sealed unsafe class CameraService : IExtenderService
+@@ -113,6 +223,21 @@ public sealed unsafe class CameraService : IExtenderService
      {
          CameraKnobs.Declare();
          CameraBridge.Configure();
 +#if WINDOWS
++        EfpFocus.Attach(log);
 +        FirstPersonModelProbe.Attach(log);
 +        UniversalEyeClearance.Configure(log);
 +        if (EngineLayout.Require(log, "EFP jump", "CNWCCreature", "CNWCObject", "CPathfindInformation",
@@ -2267,7 +2379,7 @@ index b5ea54378867a601405b88156c238efe018df147..2165f7350455fa1de55090b5fbadf553
          StandingHead.Init(log);
          SelfCheckGuard.Run("CameraService", log, () =>
          {
-@@ -123,8 +244,12 @@ public sealed unsafe class CameraService : IExtenderService
+@@ -123,8 +248,12 @@ public sealed unsafe class CameraService : IExtenderService
          if (kind == 0) return;
          if (kind == 2)
          {
@@ -2280,7 +2392,7 @@ index b5ea54378867a601405b88156c238efe018df147..2165f7350455fa1de55090b5fbadf553
          }
          KnobSurface.Note(Report);
      }
-@@ -139,6 +264,15 @@ public sealed unsafe class CameraService : IExtenderService
+@@ -139,6 +268,15 @@ public sealed unsafe class CameraService : IExtenderService
      internal static IntPtr App() => RustHost.CameraApp();
      internal static void Rendered(out Vector3 pos, out float yaw, out float pitch, out float fov)
          => RustHost.CameraRendered(out pos, out yaw, out pitch, out fov);
@@ -2296,7 +2408,7 @@ index b5ea54378867a601405b88156c238efe018df147..2165f7350455fa1de55090b5fbadf553
      internal static int Mode => RustHost.CameraMode();
      internal static IntPtr Module() => RustHost.CameraModule();
      internal static int AreaCreatures() => RustHost.CameraAreaCreatures();
-@@ -192,7 +326,7 @@ public sealed unsafe class CameraService : IExtenderService
+@@ -192,7 +330,7 @@ public sealed unsafe class CameraService : IExtenderService
      private static string Report(int mode, bool offsetOn, in RustCameraReportStats r)
      {
          _ = offsetOn;
@@ -2421,6 +2533,271 @@ index 0000000000000000000000000000000000000000..303470a5e9c10fcb934e3b5bccf3c3e7
 +            SetJumpEyeHeight(camera, player, root.Z, JumpPositionService.AirborneFor(player), dt, tracked, ref eye);
 +        else ResetJumpEye();
 +        return tracked;
++    }
++}
+diff --git a/managed/Services/Camera/EfpFocus.cs b/managed/Services/Camera/EfpFocus.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..0b30a22bcda893275862c827bfefa6f01f467ed9
+--- /dev/null
++++ b/managed/Services/Camera/EfpFocus.cs
+@@ -0,0 +1,237 @@
++using System;
++using System.Numerics;
++using System.Runtime.CompilerServices;
++using System.Runtime.InteropServices;
++using CX.Alloy.Db;
++using CX.Alloy.Seam;
++using CX.Engine;
++using CX.Framework;
++using CX.Services.Interact;
++using CX.Services.Nameplate;
++using CX.Ui;
++
++namespace CX.Services.Camera;
++
++// All access is on the synchronous game / Alloy callbacks. Keep only generation-checked
++// scene IDs, numeric client IDs and values. Never cache a borrowed engine pointer.
++internal static unsafe class EfpFocus
++{
++    private static ExtenderLog? _log;
++    private static DbId _scene, _owner, _root;
++    private static Vector3 _eye, _forward;
++    private static uint _id = TabTargetCore.ObjectInvalid;
++    private static string _name = "", _verb = "";
++    private static int _budget = 96;
++    private static DbId _lookupRoot;
++    private static uint _lookupId = TabTargetCore.ObjectInvalid;
++    private static long _retryAfter;
++    [ThreadStatic] private static int _depth;
++    [ThreadStatic] private static bool _button;
++
++    internal static void Attach(ExtenderLog log) => _log = log;
++
++    internal static void Reset()
++    {
++        _owner = _scene = _lookupRoot = default;
++        _lookupId = TabTargetCore.ObjectInvalid;
++        Clear();
++    }
++
++    private static void Clear()
++    {
++        _root = default;
++        _id = TabTargetCore.ObjectInvalid;
++        _name = _verb = "";
++    }
++
++    private static bool Live(DbId scene) =>
++        !_owner.IsNull && _scene == scene && SceneDb.Scenes.Valid(scene)
++        && SceneDb.SceneIsWorld[scene.Index] && SceneDb.Objects.Valid(_owner)
++        && SceneDb.ObjScene[_owner.Index] == scene && FirstPersonVisibility.TrackedBody == _owner
++        && MouseLookService.EyeAiming && !KnobPanelService.IsOpen;
++
++    internal static DbId Highlight(DbId scene) =>
++        !_root.IsNull && Live(scene) && SceneDb.Objects.Valid(_root)
++        && SceneDb.ObjScene[_root.Index] == scene ? _root : default;
++
++    internal static uint Target => !Highlight(_scene).IsNull ? _id : TabTargetCore.ObjectInvalid;
++
++    [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
++    internal static byte Event(byte kind, uint value)
++    {
++        try
++        {
++            switch (kind)
++            {
++                case 0: return KnobPanelService.IsOpen ? (byte)1 : (byte)0;
++                case 1:
++                    if (!Live(_scene)) return 0;
++                    if (value != 0 && _budget > 0)
++                    {
++                        nint player = CameraService.PlayerCreature();
++                        uint hovered = player == 0 ? TabTargetCore.ObjectInvalid : new CNWCCreature(player).HoveredOid;
++                        _budget--;
++                        _log?.Info($"[efp-focus] button={value} center=0x{_id:x} hover=0x{hovered:x} cursor={AimAssist.CursorId()} root={_root.Value}");
++                    }
++                    if (_depth == 0) _button = value != 0;
++                    _depth++;
++                    return 1;
++                case 3: JumpTimingTrace.SpaceDown(); break;
++                case 2:
++                    if (_depth > 0 && --_depth == 0) _button = false;
++                    break;
++            }
++        }
++        catch (Exception) { /* Never propagate to the native input chain. */ }
++        return 0;
++    }
++
++    // Both screen and direct world feedback calls reach SeamHit. Preserve the
++    // native segment length, material mask, ignore list, door fades and verdict.
++    internal static bool Center(ref HitQuery q)
++    {
++        if (_depth <= 0 || !q.BoxOnly || !q.Objects || !Live(q.Scene)) return false;
++        float reach = Vector3.Distance(q.From, q.To);
++        if (!EfpInteraction.TryRay(_eye, _forward, reach, out var end)) return false;
++        q.From = _eye;
++        q.To = end;
++        q.PickOwner = _owner;
++        q.BoxExpand = Vector3.Zero;
++        return true;
++    }
++
++    internal static void Record(bool hit, in HitResult result)
++    {
++        if (!_button || _budget <= 0) return;
++        _budget--;
++        try { _log?.Info($"[efp-focus] pick hit={hit} kind={result.Kind} object={result.Obj.Value} prompt={_root.Value}"); }
++        catch (Exception) { }
++    }
++
++    internal static void Update(nint player, Vector3 eye, Quaternion rotation)
++    {
++        try
++        {
++            DbId body = FirstPersonVisibility.TrackedBody;
++            DbId scene = DbScene.World();
++            if (_scene != scene || _owner != body) Clear();
++            _owner = body;
++            _scene = scene;
++            if (!Live(scene)) { Reset(); return; }
++            _eye = eye;
++            _forward = Vector3.Transform(-Vector3.UnitZ, rotation);
++            if (!EfpInteraction.TryRay(eye, _forward, 30f, out Vector3 end)) { Reset(); return; }
++
++            HitQuery q = HitQuery.Pick(scene, eye, end);
++            q.PickOwner = body;
++            q.Ground = false;
++            if (!HitTest.Cast(in q, out HitResult result) || result.Kind != HitKind.Object
++                || !Resolve(result.Obj, player)) Clear();
++        }
++        catch (Exception ex)
++        {
++            Reset();
++            if (_budget > 0)
++            {
++                _budget--;
++                try { _log?.Info("[efp-focus] query unavailable: " + ex.GetType().Name); }
++                catch (Exception) { }
++            }
++        }
++    }
++
++    private static bool Resolve(DbId hit, nint player)
++    {
++        DbId root = hit;
++        for (int i = 0; i < 12 && SceneDb.Objects.Valid(root); i++)
++        {
++            if (root == _owner || SceneDb.ObjScene[root.Index] != _scene) return false;
++            if (FacadeParts.ExternalData(root) != 0) break;
++            root = SceneDb.ObjAttachTo[root.Index];
++        }
++        if (!SceneDb.Objects.Valid(root) || root == _owner) return false;
++        nint external = FacadeParts.ExternalData(root);
++        if (external == 0 || external == player) return false;
++
++        nint app = CameraService.App(), module = CameraService.Module();
++        if (app == 0 || module == 0) return false;
++        var area = new CNWCModule(module).CurrentArea;
++        if (area.IsNull || new CNWCObject(player).AreaPtr != area.Ptr) return false;
++        var exo = new CClientExoApp(app);
++        uint id = _lookupId;
++        // Compare the shell identity against live, typed objects. Do not
++        // dereference external data or walk the area on every frame.
++        if (_lookupRoot != root || id == TabTargetCore.ObjectInvalid)
++        {
++            long now = Environment.TickCount64;
++            if (_lookupRoot == root && now < _retryAfter) return false;
++            _lookupRoot = root;
++            _lookupId = TabTargetCore.ObjectInvalid;
++            _retryAfter = now + 150;
++            uint* ids = (uint*)area.ObjectIds;
++            int count = area.ObjectCount;
++            if (count <= 0 || ids == null) return false;
++            id = TabTargetCore.ObjectInvalid;
++            for (int i = 0; i < count; i++)
++            {
++                if (ids[i] == TabTargetCore.ObjectInvalid) continue;
++                var candidate = exo.GetGameObject(ids[i]);
++                if (!candidate.IsNull && candidate.AsNWCObject().Ptr == external)
++                { id = ids[i]; break; }
++            }
++        }
++        if (id == TabTargetCore.ObjectInvalid) return false;
++        _lookupId = id;
++        CGameObject go = exo.GetGameObject(id);
++        if (go.IsNull) { _lookupId = TabTargetCore.ObjectInvalid; return false; }
++        CNWCObject obj = go.AsNWCObject();
++        if (obj.IsNull || obj.Ptr != external || obj.AreaPtr != area.Ptr || obj.Id != id)
++        { _lookupId = TabTargetCore.ObjectInvalid; return false; }
++        if (obj.Visible == 0) return false;
++        byte type = obj.Type;
++        if (type != TabTargetCore.TypePlaceable && type != TabTargetCore.TypeDoor
++            && type != TabTargetCore.TypeCreature && type != TabTargetCore.TypeItem) return false;
++        if (type != TabTargetCore.TypePlaceable && obj.Highlightable == 0) return false;
++        if (InteractEngineWorld.Read(go, obj, id, new CNWCObject(player).Id) is not Thing t) return false;
++        string verb = t.Kind switch
++        {
++            ThingKind.Door when !t.Destroyed => EfpInteraction.Door(t.Locked, t.Open, t.LeadsAway),
++            ThingKind.Placeable when t.Usable => t.Locked ? "Locked" : "Use",
++            ThingKind.BodyBag when t.Usable => "Loot",
++            ThingKind.Item when !t.Pending => "Pick up",
++            ThingKind.Creature when t.Dead => t.Lootable ? "Loot" : "",
++            ThingKind.Creature => t.Attitude == Attitude.Hostile ? "Attack" : "Talk",
++            _ => ""
++        };
++        if (verb.Length == 0) return false;
++        if (_root != root || _id != id || _verb != verb)
++        {
++            string name = PlateLayout.StripColours(PlateTable.RawName(obj.Ptr, type, id, Native.ObjectName), out _);
++            name = name.Replace('\r', ' ').Replace('\n', ' ').Trim();
++            if (name.Length > 56) name = name[..(char.IsHighSurrogate(name[52]) ? 52 : 53)] + "...";
++            _name = name.Length == 0 || name == "Bad Strref" ? t.Kind.ToString() : name;
++            _verb = verb;
++            _root = root;
++            _id = id;
++            if (_budget > 0)
++            {
++                _budget--;
++                _log?.Info($"[efp-focus] target=0x{id:x} kind={t.Kind} action={verb} object={root.Value} hit={hit.Value}");
++            }
++        }
++        return true;
++    }
++
++    internal static void Draw(VertexBatch b, GlyphAtlas atlas, float x, float y, float scale)
++    {
++        if (Highlight(_scene).IsNull || _name.Length == 0) return;
++        float step = MathF.Max(atlas.LineHeight, 16f * scale);
++        float top = y + 27f * scale;
++        float half = MathF.Max(UiText.Measure(atlas, _name), UiText.Measure(atlas, _verb)) * .5f + 14f * scale;
++        b.Rect(x - half, top, x + half, top + step * 2 + 8f * scale, .03f, .024f, .016f, .65f);
++        b.Rect(x - half, top, x + half, top + scale, .87f, .72f, .39f, .9f);
++        float baseline = top + atlas.Ascent + 3f * scale;
++        UiText.Draw(b, atlas, _name, x - UiText.Measure(atlas, _name) * .5f, baseline, 0xfff4d8u, x + half);
++        UiText.Draw(b, atlas, _verb, x - UiText.Measure(atlas, _verb) * .5f, baseline + step, 0xf3c56au, x + half);
++    }
++}
+diff --git a/managed/Services/Camera/EfpInteraction.cs b/managed/Services/Camera/EfpInteraction.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..4ba8c6901ba69c6e98c46442a99a43134d7a1e5e
+--- /dev/null
++++ b/managed/Services/Camera/EfpInteraction.cs
+@@ -0,0 +1,16 @@
++using System.Numerics;
++
++namespace CX.Services.Camera;
++
++internal static class EfpInteraction
++{
++    internal static string Door(bool locked, bool open, bool transition) =>
++        open ? (transition ? "Enter" : "Close") : locked ? "Locked" : "Open";
++
++    internal static bool TryRay(Vector3 eye, Vector3 direction, float reach, out Vector3 end)
++    {
++        end = eye + direction * reach;
++        float length = direction.LengthSquared();
++        return length >= .99f && length <= 1.01f && reach > 0f && float.IsFinite(end.LengthSquared());
 +    }
 +}
 diff --git a/managed/Services/Camera/EfpSettings.cs b/managed/Services/Camera/EfpSettings.cs
@@ -2613,10 +2990,10 @@ index 0000000000000000000000000000000000000000..b8a405af3b5d5ab63f60f97ae097b131
 +}
 diff --git a/managed/Services/Camera/FirstPersonVisibility.cs b/managed/Services/Camera/FirstPersonVisibility.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..98ec47f8ce12fe893e32b01cdbe16cd326739922
+index 0000000000000000000000000000000000000000..f1c0b68d9b0f3d74bd1257e1ecebe85bf9be25ce
 --- /dev/null
 +++ b/managed/Services/Camera/FirstPersonVisibility.cs
-@@ -0,0 +1,261 @@
+@@ -0,0 +1,259 @@
 +using System;
 +using System.Diagnostics;
 +using System.Numerics;
@@ -2714,9 +3091,7 @@ index 0000000000000000000000000000000000000000..98ec47f8ce12fe893e32b01cdbe16cd3
 +
 +    // The run-root generation-checked handle groups the body with its
 +    // attachment models (helm, cloak, weapon); do not touch other actors.
-+#if CX_CONTACT_CAPTURE
 +    internal static DbId TrackedBody => new(Volatile.Read(ref _body));
-+#endif
 +
 +    internal static uint ColorBody => _colorBody;
 +    internal static bool CurrentEye => Volatile.Read(ref _body) != 0
@@ -2880,10 +3255,10 @@ index 0000000000000000000000000000000000000000..98ec47f8ce12fe893e32b01cdbe16cd3
 +}
 diff --git a/managed/Services/Camera/HeadBoneCamera.cs b/managed/Services/Camera/HeadBoneCamera.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..262e2ff725b94c3d6eea03ef3d42f64e47bb7374
+index 0000000000000000000000000000000000000000..f52299eef806f81b265890651b1fac204737cabe
 --- /dev/null
 +++ b/managed/Services/Camera/HeadBoneCamera.cs
-@@ -0,0 +1,314 @@
+@@ -0,0 +1,315 @@
 +using System;
 +using System.Numerics;
 +using CX.Engine;
@@ -3022,6 +3397,7 @@ index 0000000000000000000000000000000000000000..262e2ff725b94c3d6eea03ef3d42f64e
 +            Vector3 rootWorld = rig.HeadWorld - Vector3.Transform(rig.HeadLocal, rig.RootRotation);
 +            Vector3 torsoWorld = rootWorld + Vector3.Transform(rig.TorsoLocal, rig.RootRotation);
 +            JumpTimingTrace.Mark("rig", rootWorld, torsoWorld, rig.HeadWorld, x: mode);
++            JumpTimingTrace.Mark("bones", rig.JumpBones, rootWorld, rig.HeadWorld);
 +        }
 +        _samples++;
 +        Vector3 correction;
@@ -4585,10 +4961,10 @@ index 0000000000000000000000000000000000000000..07ec8d495c99e93ba7fb9cea6ae21400
 +}
 diff --git a/managed/Services/Camera/JumpPhysics/JumpTimingTrace.cs b/managed/Services/Camera/JumpPhysics/JumpTimingTrace.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..63d7f04d89c4404a4ea1f35e3eb683c117fe3e1a
+index 0000000000000000000000000000000000000000..6af24f02d006ff14b8eb6128e53b96290f88f0df
 --- /dev/null
 +++ b/managed/Services/Camera/JumpPhysics/JumpTimingTrace.cs
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,145 @@
 +using System;
 +using System.Diagnostics;
 +using System.Numerics;
@@ -4607,12 +4983,18 @@ index 0000000000000000000000000000000000000000..63d7f04d89c4404a4ea1f35e3eb683c1
 +    private static Attempt _a;
 +    private static (long Tick, float Z) _eye, _draw, _rig;
 +    private const float Rise = .01f;
++    private static (long Tick, Vector3 Bones, float Head) _bones;
++    private static long _space;
++    internal static void SpaceDown() => _space = Stopwatch.GetTimestamp();
 +
 +    private struct Attempt
 +    {
 +        public int Id, Frames, Skipped, Extra, ModelLag;
 +        public long Start, Take, Launch, Write, Actor, Sync, Rig, Eye, Draw, End;
 +        public float Dt, Carry, Wish, Floor, RigBase, EyeBase, DrawBase;
++        public long Space, Left, Right;
++        public Vector3 Bones;
++        public float Head, LowPelvis, LowHead, LowEye;
 +        public string? Outcome;
 +    }
 +
@@ -4633,6 +5015,11 @@ index 0000000000000000000000000000000000000000..63d7f04d89c4404a4ea1f35e3eb683c1
 +            int extra = _active ? _a.Extra + 1 : 0;
 +            _a = new Attempt { Id = ++_serial, Start = tick, Extra = extra, Carry = float.NaN,
 +                Wish = float.NaN, RigBase = Recent(_rig, tick), EyeBase = Recent(_eye, tick), DrawBase = Recent(_draw, tick) };
++            _a.Space = _space > 0 && tick >= _space && tick - _space < Stopwatch.Frequency ? _space : 0;
++            _space = 0;
++            _a.Bones = tick - _bones.Tick <= Stopwatch.Frequency / 5 ? _bones.Bones : new Vector3(float.NaN);
++            _a.Head = Recent((_bones.Tick, _bones.Head), tick);
++            _a.LowPelvis = _a.LowHead = _a.LowEye = float.NaN;
 +            _active = true;
 +        }
 +    }
@@ -4640,14 +5027,27 @@ index 0000000000000000000000000000000000000000..63d7f04d89c4404a4ea1f35e3eb683c1
 +    internal static void Mark(string kind, Vector3 a = default, Vector3 b = default,
 +                              Vector3 c = default, float x = 0, float y = 0, float z = 0, long frame = -1)
 +    {
-+        if (!Accepting || (!_active && kind != "eye_publish" && kind != "render" && kind != "rig")) return;
++        if (!Accepting || (!_active && kind != "eye_publish" && kind != "render" && kind != "rig" && kind != "bones")) return;
 +        lock (Gate)
 +        {
 +            long now = Stopwatch.GetTimestamp();
 +            if (kind == "eye_publish") _eye = (now, a.Z);
 +            if (kind == "rig") _rig = (now, a.Z);
 +            if (kind == "render") _draw = (now, a.Z);
++            if (kind == "bones") _bones = (now, new Vector3(a.X - b.Z, a.Y, a.Z), c.Z - b.Z);
 +            if (!_active || _a.End != 0) return;
++            if (now - _a.Start <= Stopwatch.Frequency * 15 / 100)
++            {
++                static float Low(float previous, float value) => float.IsNaN(previous) ? value : MathF.Min(previous, value);
++                if (kind == "bones")
++                {
++                    _a.LowPelvis = Low(_a.LowPelvis, _bones.Bones.X - _a.Bones.X);
++                    _a.LowHead = Low(_a.LowHead, _bones.Head - _a.Head);
++                    if (_a.Left == 0 && a.Y >= _a.Bones.Y + Rise) _a.Left = now;
++                    if (_a.Right == 0 && a.Z >= _a.Bones.Z + Rise) _a.Right = now;
++                }
++                if (kind == "eye_publish") _a.LowEye = Low(_a.LowEye, a.Z - _a.EyeBase);
++            }
 +            switch (kind)
 +            {
 +                case "raw_dt": _a.Frames++; break;
@@ -4705,7 +5105,7 @@ index 0000000000000000000000000000000000000000..63d7f04d89c4404a4ea1f35e3eb683c1
 +        {
 +            double Ms(long t) => t == 0 ? -1 : (t - s.Start) * 1000d / Stopwatch.Frequency;
 +            string move = float.IsNaN(s.Carry) ? "unknown" : s.Carry < .3f && s.Wish < .1f ? "standing" : "moving";
-+            _log?.Info(FormattableString.Invariant($"[efp-jtime] id={s.Id} {move} carry={s.Carry:F3} wish={s.Wish:F3} take_ms={Ms(s.Take):F2} dt_ms={s.Dt*1000:F2} launch_ms={Ms(s.Launch):F2} write_ms={Ms(s.Write):F2} actor10_ms={Ms(s.Actor):F2} db10_ms={Ms(s.Sync):F2} rig10_ms={Ms(s.Rig):F2} eye10_ms={Ms(s.Eye):F2} draw10_ms={Ms(s.Draw):F2} end_ms={Ms(s.End):F2} outcome={s.Outcome} frames={s.Frames} invalid={s.Skipped} model_lag={s.ModelLag} extra={s.Extra}"));
++            _log?.Info(FormattableString.Invariant($"[efp-jtime] id={s.Id} {move} carry={s.Carry:F3} wish={s.Wish:F3} take_ms={Ms(s.Take):F2} dt_ms={s.Dt*1000:F2} launch_ms={Ms(s.Launch):F2} write_ms={Ms(s.Write):F2} actor10_ms={Ms(s.Actor):F2} db10_ms={Ms(s.Sync):F2} rig10_ms={Ms(s.Rig):F2} eye10_ms={Ms(s.Eye):F2} draw10_ms={Ms(s.Draw):F2} end_ms={Ms(s.End):F2} outcome={s.Outcome} frames={s.Frames} invalid={s.Skipped} model_lag={s.ModelLag} extra={s.Extra} route_ms={(s.Space == 0 ? -1d : -Ms(s.Space)):F2} pelvis_min_mm={1000*s.LowPelvis:F1} head_min_mm={1000*s.LowHead:F1} eye_min_mm={1000*s.LowEye:F1} left10_ms={Ms(s.Left):F2} right10_ms={Ms(s.Right):F2}"));
 +        }
 +        catch (Exception) { /* Diagnostics never cancel movement. */ }
 +    }
@@ -4744,7 +5144,7 @@ index 0000000000000000000000000000000000000000..16f4c96cf06722e2e83c2c92f95050b0
 +        float.IsFinite(Speed)&&Speed>0f&&Speed<=AirMomentumMotor.MaxSpeed;
 +}
 diff --git a/managed/Services/Camera/MouseLookService.cs b/managed/Services/Camera/MouseLookService.cs
-index 709f6776a1d3b79d588668d7ef563ebccf4c8f4a..131e4424fb9f9a0f42392f05316700beced649c4 100644
+index 709f6776a1d3b79d588668d7ef563ebccf4c8f4a..5d367e3a6249367d554be7a91950c0cd72e4bcb5 100644
 --- a/managed/Services/Camera/MouseLookService.cs
 +++ b/managed/Services/Camera/MouseLookService.cs
 @@ -20,6 +20,8 @@ public sealed unsafe partial class MouseLookService : IExtenderService
@@ -4765,7 +5165,7 @@ index 709f6776a1d3b79d588668d7ef563ebccf4c8f4a..131e4424fb9f9a0f42392f05316700be
              if (name.Trim().Equals("Alt", StringComparison.OrdinalIgnoreCase))
                  RustHost.MouseLookSetCursorKeys(i, (int)SdlkLAlt, (int)SdlkRAlt);
              else
-@@ -152,17 +154,49 @@ internal static class Crosshair
+@@ -152,17 +154,50 @@ internal static class Crosshair
          if (sheet == null) return;
          int id = AimAssist.CursorId();
          byte fam = (uint)id < (uint)Family.Length ? Family[id] : FamPlain;
@@ -4817,6 +5217,7 @@ index 709f6776a1d3b79d588668d7ef563ebccf4c8f4a..131e4424fb9f9a0f42392f05316700be
 +        }
 +        if (!minimal && AimAssist.AssistTarget != 0) Corners(b, cx, cy, Bracket * s, BracketTick * s, t, r, gr, bl, 0.75f);
 +        ActionFeedback.Draw(b, cx, cy, s, t, minimal);
++        if (eye) EfpFocus.Draw(b, sheet, cx, cy, s);
          TextRig.DrawBatch(b.AsSpan(), b.VertexCount);
      }
  
@@ -5158,6 +5559,27 @@ index 0000000000000000000000000000000000000000..2de6a23ae962c4b85ef9bcca3551afea
 +        $"lastNeed={_lastNeed:F3} lastExtra={_lastExtra:F3} scale={_lastScale:F2} " +
 +        "(no animation cap; only validated animated core; limbs/weapons unrestricted)";
 +}
+diff --git a/managed/Services/Interact/InteractService.cs b/managed/Services/Interact/InteractService.cs
+index bbc79421c1c4d0add1dc28e90bd12a5acc0bfb6d..e2af72dba6d01c75ee9e74f14ce0cfef8fffc264 100644
+--- a/managed/Services/Interact/InteractService.cs
++++ b/managed/Services/Interact/InteractService.cs
+@@ -68,6 +68,7 @@ internal sealed unsafe class InteractEngineWorld : IInteractWorld
+         {
+             IntPtr me = CameraService.PlayerCreature();
+             if (!MouseLookService.ActionHeld || me == IntPtr.Zero) return TypingSignal.ObjectInvalid;
++            if (MouseLookService.EyeAiming) return EfpFocus.Target;
+             uint id = new CNWCCreature(me).HoveredOid;
+             return id == 0 ? TypingSignal.ObjectInvalid : id;
+         }
+@@ -235,7 +236,7 @@ internal sealed unsafe class InteractEngineWorld : IInteractWorld
+         t.Destroyed = state == DoorDestroyed;
+     }
+ 
+-    private static Thing? Read(CGameObject go, CNWCObject obj, uint id, uint playerId)
++    internal static Thing? Read(CGameObject go, CNWCObject obj, uint id, uint playerId)
+     {
+         var t = new Thing { Id = id, Pos = obj.Position };
+         switch (obj.Type)
 diff --git a/managed/Services/Quickbar/QuickbarService.Cx.cs b/managed/Services/Quickbar/QuickbarService.Cx.cs
 index 145a31cd6f24662c03e713b820b5e77911988f2b..0c888722161cb4d0f34e40137fe7c46c26c3e273 100644
 --- a/managed/Services/Quickbar/QuickbarService.Cx.cs
@@ -5693,10 +6115,10 @@ index 250c058f809ab074a3f84f0b4b82f7ef1e4a7461..ed6e37db16696695708b9766b8462410
  pub extern "C" fn cxrs_mouse_look_action_held() -> u8 {
      u8::from(mouse_look::action_held())
 diff --git a/rust/cx_host/src/services/camera/bridge.rs b/rust/cx_host/src/services/camera/bridge.rs
-index dcc27d5a9364c371ce0de5b0b59794d56b4b9128..842ac914a70201beacc199e7bc89e7252593289a 100644
+index dcc27d5a9364c371ce0de5b0b59794d56b4b9128..fbbd144848280ff43a3b8797f87a82ea631929db 100644
 --- a/rust/cx_host/src/services/camera/bridge.rs
 +++ b/rust/cx_host/src/services/camera/bridge.rs
-@@ -16,6 +16,32 @@ pub type FreeCamSpeedSyncCb = unsafe extern "C" fn(speed: f32);
+@@ -16,6 +16,42 @@ pub type FreeCamSpeedSyncCb = unsafe extern "C" fn(speed: f32);
  /// The standing head height of a scene-database body, its scale included; 0 when it has none.
  pub type DbStandingHeadCb = unsafe extern "C" fn(gob: isize, appearance: i32) -> f32;
  
@@ -5726,10 +6148,20 @@ index dcc27d5a9364c371ce0de5b0b59794d56b4b9128..842ac914a70201beacc199e7bc89e725
 +static JUMP_DRIVE_CB: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
 +type JumpWalkCb = unsafe extern "C" fn(isize, u8, *mut f32) -> u8;
 +static JUMP_WALK_CB: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
++type FocusCb = unsafe extern "C" fn(u8, u32) -> u8;
++static FOCUS_CB: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
++
++// Synchronous notifications. Only scalar data crosses this boundary.
++pub(super) fn focus_event(event: u8, value: u32) -> bool {
++    unsafe { crate::services::read_trampoline::<FocusCb>(&FOCUS_CB) }
++        .is_some_and(|f| unsafe { f(event, value) } != 0)
++}
++
++pub(super) fn settings_open() -> bool { focus_event(0, 0) }
  static HIT_TEST_CB: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
  static ANY_KB_OWNER_CB: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
  static ANY_SUPPRESS_CB: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
-@@ -45,6 +71,12 @@ pub struct CameraUiBridgeConfig {
+@@ -45,6 +81,13 @@ pub struct CameraUiBridgeConfig {
      pub db_set_fov_cb: usize,
      pub free_speed_sync_cb: usize,
      pub db_standing_head_cb: usize,
@@ -5739,10 +6171,11 @@ index dcc27d5a9364c371ce0de5b0b59794d56b4b9128..842ac914a70201beacc199e7bc89e725
 +    pub jump_tick_cb: usize,
 +    pub jump_drive_cb: usize,
 +    pub jump_walk_cb: usize,
++    pub focus_cb: usize,
      pub alloy_on: u8,
  }
  
-@@ -80,9 +112,56 @@ pub unsafe fn configure(cfg: &CameraUiBridgeConfig) {
+@@ -80,9 +123,57 @@ pub unsafe fn configure(cfg: &CameraUiBridgeConfig) {
          &DB_STANDING_HEAD_CB,
          unsafe { opt_fn::<DbStandingHeadCb>(cfg.db_standing_head_cb) },
      );
@@ -5751,6 +6184,7 @@ index dcc27d5a9364c371ce0de5b0b59794d56b4b9128..842ac914a70201beacc199e7bc89e725
 +    crate::services::store_opt_fn(&JUMP_KEY_CB, unsafe { opt_fn::<JumpKeyCb>(cfg.jump_key_cb) });
 +    crate::services::store_opt_fn(&JUMP_TICK_CB, unsafe { opt_fn::<JumpTickCb>(cfg.jump_tick_cb) });
 +    crate::services::store_opt_fn(&JUMP_DRIVE_CB, unsafe { opt_fn::<JumpDriveCb>(cfg.jump_drive_cb) });
++    crate::services::store_opt_fn(&FOCUS_CB, unsafe { opt_fn::<FocusCb>(cfg.focus_cb) });
 +    crate::services::store_opt_fn(&JUMP_WALK_CB, unsafe { opt_fn::<JumpWalkCb>(cfg.jump_walk_cb) });
      ALLOY_ON.store(cfg.alloy_on != 0, Ordering::Release);
  }
@@ -5799,7 +6233,7 @@ index dcc27d5a9364c371ce0de5b0b59794d56b4b9128..842ac914a70201beacc199e7bc89e725
  pub fn set_alloy_on(on: bool) {
      ALLOY_ON.store(on, Ordering::Release);
  }
-@@ -199,6 +278,12 @@ pub fn clear_for_test() {
+@@ -199,6 +290,13 @@ pub fn clear_for_test() {
      DB_PLACE_CB.store(core::ptr::null_mut(), Ordering::Release);
      DB_SET_FOV_CB.store(core::ptr::null_mut(), Ordering::Release);
      FREE_SPEED_SYNC_CB.store(core::ptr::null_mut(), Ordering::Release);
@@ -5807,6 +6241,7 @@ index dcc27d5a9364c371ce0de5b0b59794d56b4b9128..842ac914a70201beacc199e7bc89e725
 +    JUMP_KEY_CB.store(core::ptr::null_mut(), Ordering::Release);
 +    JUMP_TICK_CB.store(core::ptr::null_mut(), Ordering::Release);
 +    JUMP_DRIVE_CB.store(core::ptr::null_mut(), Ordering::Release);
++    FOCUS_CB.store(core::ptr::null_mut(), Ordering::Release);
 +    JUMP_WALK_CB.store(core::ptr::null_mut(), Ordering::Release);
 +    DB_EYE_CB.store(core::ptr::null_mut(), Ordering::Release);
      DB_STANDING_HEAD_CB.store(core::ptr::null_mut(), Ordering::Release);
@@ -6024,10 +6459,10 @@ index c3f6c557b2f5dd3898c9ae6aa1ac7ff1c0cc2204..b6b6e90647b8a1fb26e864cdb6c99337
          *keys_ptr.add(TURN_R) = 0;
 diff --git a/rust/cx_host/src/services/camera/efp.rs b/rust/cx_host/src/services/camera/efp.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..9b1167b506a74b9d20a5813370d948f32507b9e4
+index 0000000000000000000000000000000000000000..ad57e2843e9bc9422059da190aea28af6c216422
 --- /dev/null
 +++ b/rust/cx_host/src/services/camera/efp.rs
-@@ -0,0 +1,407 @@
+@@ -0,0 +1,419 @@
 +//! Single-player, Windows Alloy animated eye. The normal camera owns all input and publication.
 +//! The menu hold retains only the validated output and numeric owner IDs, never engine pointers.
 +
@@ -6191,7 +6626,13 @@ index 0000000000000000000000000000000000000000..9b1167b506a74b9d20a5813370d948f3
 +    if super::free_cam::active() { return Err(Status::Photo); }
 +    use crate::runtime::game_gate;
 +    let live = local_actor(manager, behavior);
-+    let menu = game_gate::options_open() || !game_gate::in_world();
++    // CX resumes Options while the settings window is still visible. Advance
++    // the live eye under an unpaused panel, retaining the lens on zero-time
++    // handoff frames. All normal actor and camera lifetime checks still apply.
++    let panel = bridge::settings_open();
++    let handoff = previous.is_some_and(|v| v.held) && dt == 0.0;
++    let menu = game_gate::options_open() || !game_gate::in_world() || handoff
++        || (panel && (dt <= 0.0 || !mouse_look::driving_view_allowed()));
 +    if previous.is_some() && (menu || live == Err(Status::Paused))
 +        && game_gate::in_module() && !game_gate::screen_fade()
 +        && !crate::platform::sdl::cutscene_mode()
@@ -6309,13 +6750,19 @@ index 0000000000000000000000000000000000000000..9b1167b506a74b9d20a5813370d948f3
 +    }
 +
 +    #[test]
++    fn area_entry_does_not_wait_for_mouse_capture() {
++        use mouse_look::view_permission;
++        assert!(view_permission(true, true, true, false));
++        assert!(!view_permission(false, true, true, false));
++        assert!(!view_permission(true, false, true, false));
++    }
++
++    #[test]
 +    fn cursor_release_or_touchpad_recapture_preserves_only_an_eligible_view() {
 +        use mouse_look::view_permission;
 +        assert!(!view_permission(true, true, false, false));
-+        let mut active = false;
 +        for captured in [true, false, true, false, false, true] {
-+            active = view_permission(true, true, active, captured);
-+            assert!(active);
++            assert!(view_permission(true, true, true, captured));
 +        }
 +        assert!(!view_permission(false, true, true, true));
 +        assert!(!view_permission(true, false, true, true));
@@ -6448,10 +6895,10 @@ index ca074fd1596f82575324764f8370e4fc67b008f9..f682379d12754d194738f0a91d7b4b45
  pub mod ghost_guard;
  pub mod head_track;
 diff --git a/rust/cx_host/src/services/camera/mouse_look.rs b/rust/cx_host/src/services/camera/mouse_look.rs
-index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..61cc28452610218c9ddbef5287bf0bd9bc2029a3 100644
+index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..bf081030e4751f42d2fcd714fc2bd9b7354c5412 100644
 --- a/rust/cx_host/src/services/camera/mouse_look.rs
 +++ b/rust/cx_host/src/services/camera/mouse_look.rs
-@@ -318,9 +318,26 @@ const fn action_gate_open_for(
+@@ -318,9 +318,27 @@ const fn action_gate_open_for(
          && keyboard_free
  }
  
@@ -6460,6 +6907,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..61cc28452610218c9ddbef5287bf0bd9
 +    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
 +    {
 +        super::service::eye_selected(mode()) && (game_gate::options_open() || !game_gate::in_world()
++            || super::bridge::settings_open()
 +            || super::service::eye_ui() || crate::platform::sdl::native_dialog_open()
 +            || crate::services::hud::dialog::visible() || super::service::dialog_active()
 +            || !keyboard_free())
@@ -6479,7 +6927,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..61cc28452610218c9ddbef5287bf0bd9
          mode_action_allowed(mode()),
          game_gate::in_game(),
          game_gate::in_world(),
-@@ -396,7 +413,7 @@ pub(crate) const fn hud_cursor_hidden_for(
+@@ -396,7 +414,7 @@ pub(crate) const fn hud_cursor_hidden_for(
  #[inline]
  pub fn hud_cursor_hidden() -> bool {
      // the photo mode toolset needs its pointer, whatever hid the HUD
@@ -6488,7 +6936,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..61cc28452610218c9ddbef5287bf0bd9
          && hud_cursor_hidden_for(
              HIDE_HUD_CURSOR.bool_or(true),
              UI_HIDE_HUD_CURSOR.bool_or(false) || crate::services::camera::free_cam::pointer_off(),
-@@ -417,7 +434,29 @@ pub fn sync_hud_cursor() {
+@@ -417,7 +435,29 @@ pub fn sync_hud_cursor() {
  }
  
  unsafe extern "C" fn on_hud_cursor_tick(_ctx: usize) {
@@ -6519,27 +6967,27 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..61cc28452610218c9ddbef5287bf0bd9
  }
  
  pub fn cursor_freed(m: i32) -> bool {
-@@ -432,6 +471,33 @@ fn action_wanted() -> bool {
+@@ -432,6 +472,33 @@ fn action_wanted() -> bool {
      action_gate_open() && !cursor_freed(mode())
  }
  
 +#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
 +pub(super) fn driving_view_allowed() -> bool {
-+    // Initial entry requires real capture. A cursor release or touchpad capture transition
-+    // can stop steering while the camera continues sampling the current pose.
++    // EFP validates the live local actor, current model, installation, pose and scene
++    // separately. A valid first frame must not wait for the next mouse event.
 +    let focused = crate::services::ui::ui_input::app_focused();
 +    view_permission(
 +        focused,
 +        mode_action_allowed(mode()) && mode_mouse_look(mode()) && game_gate::in_world()
 +            && !gate_up() && !free_cam::active() && !crate::platform::sdl::cutscene_mode(),
-+        super::service::first_person_active(),
++        super::service::eye_selected(mode()) && game_gate::in_module(),
 +        driving_input_owned(),
 +    )
 +}
 +
 +#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
-+pub(super) fn view_permission(focused: bool, allowed: bool, active: bool, captured: bool) -> bool {
-+    focused && allowed && (active || captured)
++pub(super) fn view_permission(focused: bool, allowed: bool, local: bool, captured: bool) -> bool {
++    focused && allowed && (local || captured)
 +}
 +
 +#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
@@ -6553,7 +7001,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..61cc28452610218c9ddbef5287bf0bd9
  pub fn feed_cursor_event(ev: isize, gate_open: bool, m: i32) -> bool {
      let raw = SdlRawEvent::new(ev);
      let ty = unsafe { raw.ev_type() };
-@@ -521,6 +587,11 @@ fn set_action(on: bool) {
+@@ -521,6 +588,11 @@ fn set_action(on: bool) {
  
  pub fn sync_action() {
      let m = mode();
@@ -6565,7 +7013,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..61cc28452610218c9ddbef5287bf0bd9
      if action_held() && (!mode_mouse_look(m) || !action_wanted()) {
          reset_cursor_keys();
          set_action(false);
-@@ -607,6 +678,15 @@ pub fn aim_assist_point() -> Option<(i32, i32)> {
+@@ -607,8 +679,18 @@ pub fn aim_assist_point() -> Option<(i32, i32)> {
  }
  
  fn on_action_event(ev: isize) -> i32 {
@@ -6579,9 +7027,55 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..61cc28452610218c9ddbef5287bf0bd9
 +        }
 +    }
      let (cx, cy) = centre();
-     let (ax, ay) = aim_assist_point_internal().unwrap_or((cx, cy));
+-    let (ax, ay) = aim_assist_point_internal().unwrap_or((cx, cy));
++    let focus = eye_aiming() && !target_fire_in_flight();
++    let (ax, ay) = if focus { (cx, cy) } else { aim_assist_point_internal().unwrap_or((cx, cy)) };
      let raw = SdlRawEvent::new(ev);
-@@ -666,12 +746,19 @@ pub unsafe extern "C" fn on_win_message(ev: isize) -> i32 {
+     match unsafe { raw.ev_type() } {
+         SDL_MOUSEMOTION => {
+@@ -632,14 +714,41 @@ fn on_action_event(ev: isize) -> i32 {
+         }
+         _ => {}
+     }
++    let ty = unsafe { raw.ev_type() };
++    if focus && (ty == SDL_MOUSEBUTTONDOWN || ty == SDL_MOUSEBUTTONUP) {
++        let button = if ty == SDL_MOUSEBUTTONDOWN { u32::from(unsafe { raw.button() }) } else { 0 };
++        let _scope = FeedbackScope::enter(button);
++        return unsafe { forward_win(ev) };
++    }
+     unsafe { forward_win(ev) }
+ }
+ 
++// Only native world feedback and captured mouse buttons may redirect a pick.
++// Keep nested engine calls balanced and leave spell targeting and UI alone.
++struct FeedbackScope(bool);
++
++impl FeedbackScope {
++    fn enter(button: u32) -> Self {
++        Self(eye_aiming() && !target_fire_in_flight() && super::bridge::focus_event(1, button))
++    }
++}
++
++impl Drop for FeedbackScope {
++    fn drop(&mut self) {
++        if self.0 { super::bridge::focus_event(2, 0); }
++    }
++}
++
+ pub unsafe extern "C" fn on_win_message(ev: isize) -> i32 {
+     if ev == 0 {
+         return unsafe { forward_win(ev) };
+     }
+     let raw_pre = SdlRawEvent::new(ev);
++    if unsafe { raw_pre.ev_type() == SDL_KEYDOWN && raw_pre.sym() == 32 && raw_pre.repeat() == 0 }
++        && super::service::first_person_active() && action_held()
++    {
++        super::bridge::focus_event(3, 0);
++    }
+     let lost_focus = unsafe { raw_pre.ev_type() } == SDL_WINDOWEVENT
+         && unsafe { raw_pre.window_kind() } == SDL_WINDOW_FOCUS_LOST;
+     if lost_focus {
+@@ -666,12 +775,19 @@ pub unsafe extern "C" fn on_win_message(ev: isize) -> i32 {
      if want != action_held() {
          set_action(want);
      }
@@ -6602,6 +7096,31 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..61cc28452610218c9ddbef5287bf0bd9
      let raw = SdlRawEvent::new(ev);
      let ty = unsafe { raw.ev_type() };
      let (cur_state, cur_btn, ox, oy) = {
+@@ -848,6 +964,7 @@ unsafe extern "C" fn on_pick_hostile(
+     if unsafe { override_pick(obj, point, &mut v) } {
+         return v;
+     }
++    let _scope = FeedbackScope::enter(0);
+     let r = if let Some(orig) =
+         unsafe { read_slot::<fns::FeedbackHitCheckHostileFn>(&PICK_HOSTILE_ORIG) }
+     {
+@@ -869,6 +986,7 @@ unsafe extern "C" fn on_pick_non_hostile(
+     if unsafe { override_pick(obj, point, &mut v) } {
+         return v;
+     }
++    let _scope = FeedbackScope::enter(0);
+     let r = if let Some(orig) =
+         unsafe { read_slot::<fns::FeedbackHitCheckNonHostileFn>(&PICK_NON_HOSTILE_ORIG) }
+     {
+@@ -1099,7 +1217,7 @@ fn clear_assist() {
+ unsafe extern "C" fn on_aim_assist_tick(_ctx: usize) {
+     let m = mode();
+     let px = mode_assist_px(m);
+-    if !ASSIST_READY.load(Ordering::Acquire) || !action_held() || !mode_assist(m) || px <= 0 {
++    if eye_aiming() || !ASSIST_READY.load(Ordering::Acquire) || !action_held() || !mode_assist(m) || px <= 0 {
+         clear_assist();
+         return;
+     }
 diff --git a/rust/cx_host/src/services/camera/scene_ray.rs b/rust/cx_host/src/services/camera/scene_ray.rs
 index 31368c0926372228c031f1f27008cc3c05d9b5be..244ad234451cd8bfbb3252c9cb9995604ab59c0c 100644
 --- a/rust/cx_host/src/services/camera/scene_ray.rs
@@ -6753,10 +7272,10 @@ index 31368c0926372228c031f1f27008cc3c05d9b5be..244ad234451cd8bfbb3252c9cb999560
      fn floor_cache_hits_and_respects_eps_and_ttl() {
          let mut c = FloorRayCache::new();
 diff --git a/rust/cx_host/src/services/camera/service.rs b/rust/cx_host/src/services/camera/service.rs
-index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f8786de2d 100644
+index f63b2c96d2efc84b08061b905d62d03af375a042..8e2696cc05d3619cc9ceaa7ca93d5c406a77497e 100644
 --- a/rust/cx_host/src/services/camera/service.rs
 +++ b/rust/cx_host/src/services/camera/service.rs
-@@ -143,9 +143,66 @@ static MODES: [ModeKnobs; MODE_COUNT] = [
+@@ -143,9 +143,74 @@ static MODES: [ModeKnobs; MODE_COUNT] = [
      mode_knobs!("driving"),
  ];
  
@@ -6789,6 +7308,9 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
 +        || !super::mouse_look::driving_input_owned()
 +        || gate_up() || mode() != 2 || super::bridge::chat_wants_key()
 +    {
++        if !repeat && eye_selected(mode()) && efp::JUMP.bool_or(false) && !super::bridge::chat_wants_key() {
++            crate::runtime::log::global_info("EFP: jump waiting for movement probe or input ownership");
++        }
 +        return false;
 +    }
 +    let now = crate::platform::clock::monotonic_ms();
@@ -6796,7 +7318,12 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
 +        state.installation.is_some() && state.eye_status == efp::Status::Active
 +            && now.saturating_sub(state.eye_at) <= 150
 +    });
-+    eligible && super::bridge::jump_key(repeat)
++    let accepted = eligible && super::bridge::jump_key(repeat);
++    if !repeat && !accepted {
++        crate::runtime::log::global_info(if eligible { "EFP: jump refused by managed input" }
++            else { "EFP: jump without a fresh local eye" });
++    }
++    accepted
 +}
 +
  struct CameraState {
@@ -6823,7 +7350,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
      gate: u8,
      mode: i32,
      yaw: f32,
-@@ -199,6 +256,26 @@ struct CameraState {
+@@ -199,6 +264,26 @@ struct CameraState {
  impl CameraState {
      const fn new() -> Self {
          Self {
@@ -6850,7 +7377,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
              gate: GATE_NO_MODULE,
              mode: -1,
              yaw: 0.0,
-@@ -255,6 +332,43 @@ static APP_MGR_SYM: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
+@@ -255,6 +340,43 @@ static APP_MGR_SYM: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
  static NEXT_CONTROL: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
  static TURN_ORIG: AtomicPtr<c_void> = AtomicPtr::new(core::ptr::null_mut());
  static CALLS_IN_FRAME: AtomicI32 = AtomicI32::new(0);
@@ -6894,7 +7421,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
  static LIVE_ATOMIC: AtomicBool = AtomicBool::new(false);
  static PROBE_OK_ATOMIC: AtomicBool = AtomicBool::new(false);
  static GATE_ATOMIC: AtomicI32 = AtomicI32::new(GATE_NO_MODULE as i32);
-@@ -308,6 +422,8 @@ pub fn modes_slice() -> &'static [ModeKnobs; MODE_COUNT] {
+@@ -308,6 +430,8 @@ pub fn modes_slice() -> &'static [ModeKnobs; MODE_COUNT] {
  
  #[inline]
  pub fn mode_ref(mode: i32) -> Option<&'static ModeKnobs> {
@@ -6903,7 +7430,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
      if (0..MODE_COUNT as i32).contains(&mode) {
          Some(&MODES[mode as usize])
      } else {
-@@ -347,12 +463,14 @@ pub fn mode_threshold(mode: i32) -> i32 {
+@@ -347,12 +471,14 @@ pub fn mode_threshold(mode: i32) -> i32 {
  
  #[inline]
  pub fn mode_action(mode: i32) -> bool {
@@ -6919,7 +7446,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
  }
  
  #[inline]
-@@ -622,6 +740,10 @@ fn check_gate(self_ptr: isize, cam: isize) -> (u8, i32) {
+@@ -622,6 +748,10 @@ fn check_gate(self_ptr: isize, cam: isize) -> (u8, i32) {
      if mod_ptr == 0 {
          return (GATE_NO_MODULE, -1);
      }
@@ -6930,7 +7457,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
      let mod_view = CNWCModule::new(mod_ptr);
      let a = app();
      let intern = if a != 0 {
-@@ -638,6 +760,8 @@ fn check_gate(self_ptr: isize, cam: isize) -> (u8, i32) {
+@@ -638,6 +768,8 @@ fn check_gate(self_ptr: isize, cam: isize) -> (u8, i32) {
      }
      let world_cam = unsafe { mod_view.camera().ptr == cam };
      let dialog = unsafe { mod_view.dialog_camera() != 0 };
@@ -6939,7 +7466,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
      let cutscene = unsafe { mod_view.cutscene_rate() != 0.0 };
      let clear_view = unsafe { mod_view.find_clear_view() != 0 };
      let attached_match = !intern.is_null()
-@@ -701,6 +825,12 @@ fn pursue_pitch(self_ptr: isize, target_pitch: f32) -> bool {
+@@ -701,6 +833,12 @@ fn pursue_pitch(self_ptr: isize, target_pitch: f32) -> bool {
      false
  }
  
@@ -6952,7 +7479,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
  fn recenter(self_ptr: isize, dt: f32) {
      let b = CAurBehaviorCameraFollow::new(self_ptr);
      let (g, mode) = check_gate(self_ptr, behavior_owner_camera(self_ptr));
-@@ -718,6 +848,34 @@ fn recenter(self_ptr: isize, dt: f32) {
+@@ -718,6 +856,34 @@ fn recenter(self_ptr: isize, dt: f32) {
      let Some(mk) = mode_ref(mode) else {
          return;
      };
@@ -6987,7 +7514,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
      let pin_yaw = mk.pin_yaw.f32_or(-1.0);
      let pin_pitch = mk.pin_pitch.f32_or(-1.0);
      let pin_dist = mk.pin_dist.f32_or(-1.0);
-@@ -741,17 +899,24 @@ fn recenter(self_ptr: isize, dt: f32) {
+@@ -741,17 +907,24 @@ fn recenter(self_ptr: isize, dt: f32) {
      if aim.is_none() {
          STATE.lock().aim_base = f32::NAN;
      }
@@ -7015,7 +7542,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
              unsafe {
                  mod_view.set_chase_suppressed(1);
                  mod_view.set_chase_was_idle(0);
-@@ -873,6 +1038,7 @@ fn adjust(self_ptr: isize, dt: f32) {
+@@ -873,6 +1046,7 @@ fn adjust(self_ptr: isize, dt: f32) {
      let cam = behavior_owner_camera(self_ptr);
      let sink = CamSink::of(cam);
      if !sink.ok() {
@@ -7023,7 +7550,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
          let say = {
              let mut s = STATE.lock();
              if s.no_sink_said {
-@@ -912,6 +1078,7 @@ fn adjust(self_ptr: isize, dt: f32) {
+@@ -912,6 +1086,7 @@ fn adjust(self_ptr: isize, dt: f32) {
      crate::services::camera::mouse_look::sync_action();
  
      if crate::services::camera::free_cam::active() {
@@ -7031,7 +7558,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
          crate::services::camera::free_cam::frame(&sink, g, dt);
          if crate::services::camera::free_cam::active() {
              let mut s = STATE.lock();
-@@ -923,10 +1090,13 @@ fn adjust(self_ptr: isize, dt: f32) {
+@@ -923,10 +1098,13 @@ fn adjust(self_ptr: isize, dt: f32) {
      }
  
      if g != GATE_ACTIVE {
@@ -7046,7 +7573,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
                      let v = s.fov_first;
                      s.fov_written = f32::NAN;
                      Some(v)
-@@ -989,6 +1159,9 @@ fn adjust(self_ptr: isize, dt: f32) {
+@@ -989,6 +1167,9 @@ fn adjust(self_ptr: isize, dt: f32) {
          let mut s = STATE.lock();
          if !s.fov_written.is_nan() && s.fov_read != s.fov_written {
              s.fov_rewrites += 1;
@@ -7056,7 +7583,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
          }
          if s.fov_first.is_nan() {
              s.fov_first = s.fov_read;
-@@ -1066,6 +1239,69 @@ fn adjust(self_ptr: isize, dt: f32) {
+@@ -1066,6 +1247,69 @@ fn adjust(self_ptr: isize, dt: f32) {
          (pos, q, did_snap)
      };
  
@@ -7126,7 +7653,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
      if notify_cut {
          crate::services::camera::bridge::notify_camera_cut();
      }
-@@ -1075,7 +1311,8 @@ fn adjust(self_ptr: isize, dt: f32) {
+@@ -1075,7 +1319,8 @@ fn adjust(self_ptr: isize, dt: f32) {
  
  /// Settle `CAMERA_FLAG_DISABLE_COLLISION` on `CNWCModule`.
  pub fn settle_collision(mod_ptr: isize) {
@@ -7136,7 +7663,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
          return;
      }
      let m = CNWCModule::new(mod_ptr);
-@@ -1093,7 +1330,7 @@ pub fn settle_collision(mod_ptr: isize) {
+@@ -1093,7 +1338,7 @@ pub fn settle_collision(mod_ptr: isize) {
  }
  
  fn clear_predicted(mod_ptr: isize) {
@@ -7145,7 +7672,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
          return;
      }
      let m = CNWCModule::new(mod_ptr);
-@@ -1139,9 +1376,161 @@ fn record_pull_in(b: &CAurBehaviorCameraFollow) {
+@@ -1139,9 +1384,161 @@ fn record_pull_in(b: &CAurBehaviorCameraFollow) {
      }
  }
  
@@ -7307,7 +7834,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
      if self_ptr == 0 {
          return;
      }
-@@ -1158,13 +1547,19 @@ pub fn db_before(self_ptr: isize, dt: f32) {
+@@ -1158,13 +1555,19 @@ pub fn db_before(self_ptr: isize, dt: f32) {
  
  /// Post-solve edge called by `DbAnimCamera` when Alloy DB mode drives camera follow.
  pub fn db_after(self_ptr: isize, dt: f32) {
@@ -7327,7 +7854,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
          STATE.lock().dist_after = f32::NAN;
          return;
      }
-@@ -1173,9 +1568,12 @@ pub fn db_after(self_ptr: isize, dt: f32) {
+@@ -1173,9 +1576,12 @@ pub fn db_after(self_ptr: isize, dt: f32) {
          return;
      }
      adjust(self_ptr, dt);
@@ -7343,7 +7870,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
  }
  
  unsafe extern "C" fn on_control(self_ptr: isize, dt: f32) -> i32 {
-@@ -1254,9 +1652,13 @@ fn tick_period_line() -> Option<String> {
+@@ -1254,9 +1660,13 @@ fn tick_period_line() -> Option<String> {
          (ps, off_on, s.lift, s.head)
      };
      let _ = off_on;
@@ -7358,7 +7885,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
          stats.calls_min,
          stats.calls_max,
          stats.frames,
-@@ -1362,6 +1764,12 @@ pub fn init(ctx: &mut HostContext<'_>) -> u8 {
+@@ -1362,6 +1772,12 @@ pub fn init(ctx: &mut HostContext<'_>) -> u8 {
  
      crate::services::camera::stature::init(ctx);
      let alloy = crate::services::camera::bridge::alloy_on();
@@ -7371,7 +7898,7 @@ index f63b2c96d2efc84b08061b905d62d03af375a042..1bc454d74a62d2a3a068fd71a85ae10f
      if alloy {
          ctx.log
              .info("CameraService: layered on the scene database's own camera-follow solve (CX-120)");
-@@ -1379,7 +1787,10 @@ pub fn init(ctx: &mut HostContext<'_>) -> u8 {
+@@ -1379,7 +1795,10 @@ pub fn init(ctx: &mut HostContext<'_>) -> u8 {
          ctx.log.info("CameraService: chained on CAurBehaviorCameraFollow::Control");
      }
  
@@ -7660,10 +8187,10 @@ index 22cfb67347446dce8d044103baf1d6b476cfa7fc..12fcbcca26c44347a1d7777370c3542b
      let prev = PREV_OVER_UI.swap(over_ui, Ordering::AcqRel);
 diff --git a/tools/efp-gameplay-check/Program.cs b/tools/efp-gameplay-check/Program.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..442f1005e415d557aa55a3e3a759035d9e349895
+index 0000000000000000000000000000000000000000..973b02d9a5abed5e91889d69dd8ed5ab33162e43
 --- /dev/null
 +++ b/tools/efp-gameplay-check/Program.cs
-@@ -0,0 +1,107 @@
+@@ -0,0 +1,118 @@
 +using System;
 +using System.Numerics;
 +using CX.Services.Camera;
@@ -7722,9 +8249,19 @@ index 0000000000000000000000000000000000000000..442f1005e415d557aa55a3e3a759035d
 +EfpSettings.Upgrade(cfg);
 +test.Expect(cfg["efp.enabled"] == "0" && cfg["driving.offsety"] == "2"
 +    && cfg["driving.pindist"] == "0.08", "prefer explicit selection and keep custom third-person tuning");
++test.Expect(EfpInteraction.Door(true, false, false) == "Locked" &&
++    EfpInteraction.Door(false, false, false) == "Open" && EfpInteraction.Door(false, true, false) == "Close"
++    && EfpInteraction.Door(false, true, true) == "Enter", "door interaction states");
++test.Expect(EfpInteraction.TryRay(Vector3.UnitZ, Vector3.UnitX, 10, out var end)
++    && end == new Vector3(10, 0, 1), "center ray preserves reach");
++test.Expect(!EfpInteraction.TryRay(Vector3.Zero, Vector3.Zero, 10, out _)
++    && !EfpInteraction.TryRay(Vector3.Zero, Vector3.UnitX, -1, out _)
++    && !EfpInteraction.TryRay(Vector3.Zero, Vector3.UnitX, float.NaN, out _), "invalid focus rays");
 +JumpTimingTrace.Configure(log);
 +foreach (int speed in new[] { 0, 2 })
 +{
++    JumpTimingTrace.Mark("bones", Vector3.Zero, default, Vector3.UnitZ);
++    JumpTimingTrace.SpaceDown();
 +    JumpTimingTrace.Mark("rig", Vector3.UnitZ);
 +    JumpTimingTrace.Mark("eye_publish", Vector3.UnitZ);
 +    JumpTimingTrace.Mark("render", Vector3.UnitZ);
@@ -7735,6 +8272,7 @@ index 0000000000000000000000000000000000000000..442f1005e415d557aa55a3e3a759035d
 +    JumpTimingTrace.Mark("accepted", Vector3.UnitZ * .005f);
 +    JumpTimingTrace.Mark("accepted", Vector3.UnitZ * .02f);
 +    JumpTimingTrace.Mark("sync_after", c: Vector3.UnitZ * .02f);
++    JumpTimingTrace.Mark("bones", new Vector3(-.01f, .02f, .02f), default, Vector3.UnitZ);
 +    JumpTimingTrace.Mark("rig", Vector3.UnitZ * 1.02f);
 +    JumpTimingTrace.Mark("eye_publish", Vector3.UnitZ * 1.02f);
 +    JumpTimingTrace.Mark("render", Vector3.UnitZ * 1.02f);
@@ -7742,7 +8280,7 @@ index 0000000000000000000000000000000000000000..442f1005e415d557aa55a3e3a759035d
 +    JumpTimingTrace.Mark("land_on_ground");
 +    JumpTimingTrace.Pump();
 +    test.Expect(!JumpTimingTrace.Active && log.Last.Contains(speed == 0 ? "id=1 standing" : "id=2 moving")
-+        && !log.Last.Contains("_ms=-") && log.Last.Contains("extra=1"), "repeatable jump timing and in-flight press");
++        && log.Last.Contains("pelvis_min_mm=-10.0") && !log.Last.Contains("_ms=-1.") && log.Last.Contains("extra=1"), "repeatable jump timing and in-flight press");
 +}
 +JumpTimingTrace.Key(System.Diagnostics.Stopwatch.GetTimestamp());
 +JumpTimingTrace.Mark("terrain_relaunch_deferred");
@@ -7773,10 +8311,10 @@ index 0000000000000000000000000000000000000000..442f1005e415d557aa55a3e3a759035d
 +}
 diff --git a/tools/efp-gameplay-check/efp-gameplay-check.csproj b/tools/efp-gameplay-check/efp-gameplay-check.csproj
 new file mode 100644
-index 0000000000000000000000000000000000000000..e278867732d1cacef9b2f9c34de64333cb3bccd4
+index 0000000000000000000000000000000000000000..9e72c7fd11222310f0749f7c8d98ad519f3f3539
 --- /dev/null
 +++ b/tools/efp-gameplay-check/efp-gameplay-check.csproj
-@@ -0,0 +1,20 @@
+@@ -0,0 +1,21 @@
 +<Project Sdk="Microsoft.NET.Sdk">
 +  <PropertyGroup>
 +    <OutputType>Exe</OutputType>
@@ -7787,6 +8325,7 @@ index 0000000000000000000000000000000000000000..e278867732d1cacef9b2f9c34de64333
 +  <ItemGroup>
 +    <Compile Include="$(Camera)/RigEyeMath.cs" />
 +    <Compile Include="$(Camera)/EfpSettings.cs" />
++    <Compile Include="$(Camera)/EfpInteraction.cs" />
 +    <Compile Include="$(Camera)/JumpPhysics/AirMomentumMotor.cs" />
 +    <Compile Include="$(Camera)/JumpPhysics/NativeAirProfile.cs" />
 +    <Compile Include="$(Camera)/JumpPhysics/JumpBallistics.cs" />
