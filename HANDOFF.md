@@ -1,12 +1,18 @@
 # EFP — live development handoff
 
-Desktop comparison started with the verified ARCH5 runtime. Preserve the original desktop snapshot and save. After normal exit, collect the final log and player feedback, then compare 5ce489f2 and the 35d48a2c Windows package on the same save. See STATUS.md for the baseline.
+Desktop comparison started with the verified ARCH5 runtime. Preserve the original desktop snapshot and save. After normal exit, collect the final log and player feedback, use 5ce489f2 as the reference and prioritize v0.19.1. Keep 35d48a2c for isolating regressions. See STATUS.md for the baseline.
 
 [AGENTS.md](AGENTS.md) records the main-only development rules and session checklist. The permanent desktop checkout is configured. No runtime files changed during setup. The next gameplay step remains an owner-directed comparison on the same save.
 
-Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.0](https://github.com/nwncxee/cx/tree/ac785c52853ff69c65b41ffd1566eaa62cc24055). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
+Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
 **Windows x64 test candidate.** Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+
+### Official CX v0.19.1 migration
+
+The player reported that ARCH5 was generally good. Diagonal slides jittered slightly, Shift-run had a small delay and changed the hotbar, and some geometry still clipped. Keep hotbar reassignment deferred. The owner reports a previous laptop regression. The exact failing build and cause remain unverified.
+
+The v0.19.1 candidate retains the v0.19.0 gameplay changes. Alloy now refreshes fading shadow casters using the original world transform, while the EFP offset stays in the local colour pass. Managed and Rust stage layouts both describe 223 entries. Verify Windows CI before a same-save desktop test. Preserve ARCH5 as rollback. No gameplay acceptance yet.
 
 ### Source consolidation · 2026-12-29
 
@@ -22,7 +28,7 @@ The 65 changed files under managed, rust, tools and docs reproduce the correspon
 
 The original Git histories are archived separately. Prior compatibility and Gate B/C experiments are historical. Use the approved reference to check race, class and effect scaling and local host stop behavior before changing movement. The current jump impulse is fixed. The next live test is a controlled comparison on the same save once the owner chooses to install a candidate. Preserve rollback files and keep game data, configs and logs outside Git.
 
-### Windows build evidence
+### Previous Windows build evidence on v0.19.0
 
 [Windows CI 52673728605](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52673728605) passed for `35d48a2c7684ea24bd8d0af7f74d06010904ab87`. It verified the official checkout and staged tree, passed 17 targeted Rust tests and 28 managed checks, built the native x64 package and checked all five DLLs. The CI manifest matches the plan. The [separate Defender probe](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52673728561) stopped before scanning because the runner lacked active protection or had exclusions. Public release and gameplay acceptance remain pending.
 

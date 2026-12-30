@@ -1,12 +1,12 @@
 {
-  "version": "M11-CX0190",
-  "packaging_revision": 6,
+  "version": "M11-CX0191",
+  "packaging_revision": 7,
   "upstream": {
     "repository": "nwncxee/cx",
-    "tag": "v0.19.0",
-    "commit": "ac785c52853ff69c65b41ffd1566eaa62cc24055",
-    "tree": "36b096c374a27287ba05013d7e36424fc4277b55"
+    "tag": "v0.19.1",
+    "commit": "efe18f7a5d2a11bf99b9db765f6d7d1ed532223f",
+    "tree": "986413e2eb9d992b41b67f740a2d19683aba76ea"
   },
-  "efp_patch_sha256": "8956551a2c02fed398cf4255f5ff7deabf5304999cd4e01d9ac857862bb019c4",
-  "efp_tree": "5de1ce288069ee9685ddb0db32717721ea53f554"
+  "efp_patch_sha256": "dc439bce1b58467a22a90e001d3a732ea68667eb5191253c035bd99b8e0d8be1",
+  "efp_tree": "fc8ebd31797ccecaf083b3edf965536308345cdc"
 }

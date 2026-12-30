@@ -1,8 +1,8 @@
 diff --git a/docs/owned-resource-lifetimes.md b/docs/owned-resource-lifetimes.md
-index 0bdacc20fa84438c3ecfc0b2ab4e4884511ba47b..a5c4209ad45ea61c6f0a1cb1598a5d61bf390dce 100644
+index 6bade84a724cb6991e4a76547273693ae71e5261..701f2f2d7bda37246e96fa0ebd002d83bf95b5fb 100644
 --- a/docs/owned-resource-lifetimes.md
 +++ b/docs/owned-resource-lifetimes.md
-@@ -338,7 +338,10 @@ adds one knows the shape:
+@@ -339,7 +339,10 @@ adds one knows the shape:
  - **The interned native name table.** One copy per distinct node/model name, never freed; tens of kilobytes for
    the session against a lifetime problem with no other cheap answer.
  - **`TextMarkup.Stack`**, a faithful port of the engine's own process-wide colour-stack leak.
@@ -15,7 +15,7 @@ index 0bdacc20fa84438c3ecfc0b2ab4e4884511ba47b..a5c4209ad45ea61c6f0a1cb1598a5d61
    and boot-time native blocks; `Facade.DropTables` and `SeamShell.DropAll` exist and are self-check-only,
    because `IExtenderService` has no shutdown hook.
 diff --git a/managed/Alloy/AlloyRenderer.Batches.cs b/managed/Alloy/AlloyRenderer.Batches.cs
-index 8de3b201561b2a7ffca856a7c5b3528ebec60c5c..addfac63249b379e8345644701b4e43aa5ec76d4 100644
+index 53753d5295d7a7935ff35c5de767f461ab6f75b4..300675a9dd9029767b7a969e5694e54407879c8e 100644
 --- a/managed/Alloy/AlloyRenderer.Batches.cs
 +++ b/managed/Alloy/AlloyRenderer.Batches.cs
 @@ -1,3 +1,4 @@
@@ -32,14 +32,14 @@ index 8de3b201561b2a7ffca856a7c5b3528ebec60c5c..addfac63249b379e8345644701b4e43a
          ulong[] falls = !_capturing && FluidWater.Active && FluidWater.HasCapturedWaterfalls ? FluidWater.State.CapturedWaterfallMask : [];
          ulong[] fluid = FluidWater.FluidOwnedCount == 0 ? [] : FluidWater.State.FluidOwnedMask;
          fixed (ulong* captured = falls, owned = fluid)
-@@ -582,6 +583,7 @@ public sealed unsafe partial class AlloyRenderer
+@@ -579,6 +580,7 @@ public sealed unsafe partial class AlloyRenderer
              PartClock = SceneDb.Parts.MarkClock, ObjClock = SceneDb.Objects.MarkClock,
              UnseenOpacity = Unseen.Dress.Opacity, UnseenGlow = Unseen.Dress.Glow, OutlineOnly = Renderer.Highlight.V == Renderer.HighlightOutlineOnly,
              Leaves = Lod.Leaves.V, Track = StaleAuditOn,
 +            LocalBody = FirstPersonVisibility.ColorBody, EyeShift = FirstPersonVisibility.ColorShift,
              Routed = routed, Slots = MaxOwned, Objects = SceneDb.MaxObjects, Epoch = _recEpoch, Frame = _frameSeq,
              TexSerial = _stageTexSerial, LodEpoch = MeshArena.LodEpoch,
-             AnyWet = FluidWater.HasAnyWet, AnyBob = FluidWater.HasAnyBob, Lighting = lightingOn,
+             AnyWet = FluidWater.HasAnyWord, AnyBob = FluidWater.HasAnyBob, Lighting = lightingOn,
 diff --git a/managed/Alloy/Db/DbAnim.Behavior.cs b/managed/Alloy/Db/DbAnim.Behavior.cs
 index 04561018f8a276570927c64911687073881b327c..f57b1a735a04876c27062470ea916b390bf8ab20 100644
 --- a/managed/Alloy/Db/DbAnim.Behavior.cs
@@ -580,7 +580,7 @@ index 8206219b8f4735745ce079ad30c0d7b22354debb..d51454e2c946ade4f1be9d8891b4aade
                       "a camera with a viewport of its own renders into it, not into the draw rect");
          // The engine's ortho box is (0, aspect*h*0.01, 0, h*0.01) with h the viewport height.
 diff --git a/managed/Alloy/Scene/AlloyRenderer.DbPass.cs b/managed/Alloy/Scene/AlloyRenderer.DbPass.cs
-index d2abfcaa5783f85a469b4719f9aa4b0d2e6565fc..30210b9ae5dfc0adc4998ba9d6942446364c62f2 100644
+index 20035ceda161a299dc4022e29259028649b9f39f..65b87aebf8f7f7d9ec4e34abd6b1c2f8f519ef0d 100644
 --- a/managed/Alloy/Scene/AlloyRenderer.DbPass.cs
 +++ b/managed/Alloy/Scene/AlloyRenderer.DbPass.cs
 @@ -1,3 +1,4 @@
@@ -588,7 +588,7 @@ index d2abfcaa5783f85a469b4719f9aa4b0d2e6565fc..30210b9ae5dfc0adc4998ba9d6942446
  using System.Numerics;
  using System;
  using CX.Alloy.Db;
-@@ -283,8 +284,16 @@ public sealed unsafe partial class AlloyRenderer
+@@ -284,8 +285,16 @@ public sealed unsafe partial class AlloyRenderer
          _dbPassScene = scene;
          bool prev = _inColourPass;
          _inColourPass = true;
@@ -608,7 +608,7 @@ index d2abfcaa5783f85a469b4719f9aa4b0d2e6565fc..30210b9ae5dfc0adc4998ba9d6942446
  
      private sealed class DbPassSeamTimingState
 diff --git a/managed/Alloy/Scene/AlloyRenderer.DbStage.cs b/managed/Alloy/Scene/AlloyRenderer.DbStage.cs
-index 5b6586e45e175f7b347917a502d8c3577400b64f..3e79680b9e647f2fa95c4bf1c1cce77ccf2c2b45 100644
+index 252e621e9f4acf6ab1b378c9a8757335fc3f8797..0db2384c752163c03b71101a59649238054a131e 100644
 --- a/managed/Alloy/Scene/AlloyRenderer.DbStage.cs
 +++ b/managed/Alloy/Scene/AlloyRenderer.DbStage.cs
 @@ -1,3 +1,4 @@
@@ -616,7 +616,7 @@ index 5b6586e45e175f7b347917a502d8c3577400b64f..3e79680b9e647f2fa95c4bf1c1cce77c
  using CX.Engine;
  using System;
  using System.Numerics;
-@@ -183,6 +184,12 @@ public sealed unsafe partial class AlloyRenderer
+@@ -190,6 +191,12 @@ public sealed unsafe partial class AlloyRenderer
          int part = _oDbPart[i], recipe = _oDbRecipe[i];
          if (StaleAuditArmed(i)) _saEnter[i] = _frameSeq;
          if (part < 0 || recipe < 0) return Skipped;
@@ -630,7 +630,7 @@ index 5b6586e45e175f7b347917a502d8c3577400b64f..3e79680b9e647f2fa95c4bf1c1cce77c
          if (cls == (int)AlloyClass.Water && !_waterArmed) return Skipped;
          bool lit = _oLit[i];
 diff --git a/managed/Alloy/Scene/StageTable.cs b/managed/Alloy/Scene/StageTable.cs
-index 37cec3d013c751e30dcd9c8280a5a6642d17c7fc..b5bf9ab3bfed07f86ffda30a0e7538ee2f4f7a57 100644
+index af983aa0e3b3e326dacef69bb81b1c52bc3de29d..cf6571b587943fde4ae63b5883671db9f8812359 100644
 --- a/managed/Alloy/Scene/StageTable.cs
 +++ b/managed/Alloy/Scene/StageTable.cs
 @@ -107,6 +107,8 @@ internal static unsafe class StageTable
@@ -4689,10 +4689,10 @@ index 0000000000000000000000000000000000000000..c3406fe89e75e2550f19442c1df4729f
 +        "(no animation cap; only validated animated core; limbs/weapons unrestricted)";
 +}
 diff --git a/managed/Services/Quickbar/QuickbarService.Cx.cs b/managed/Services/Quickbar/QuickbarService.Cx.cs
-index 52c0ebdf85033c30e89b56f9c933c4a2d3950d8c..6362444e1c6dfddfa09b3f89ed8645124a682d8e 100644
+index 145a31cd6f24662c03e713b820b5e77911988f2b..c3857820f10f80e4ede3845fa933c906dda8e2d9 100644
 --- a/managed/Services/Quickbar/QuickbarService.Cx.cs
 +++ b/managed/Services/Quickbar/QuickbarService.Cx.cs
-@@ -436,7 +436,7 @@ public sealed unsafe partial class QuickbarService
+@@ -437,7 +437,7 @@ public sealed unsafe partial class QuickbarService
          public void Fire(uint key, int sdlMods)
          {
              if (!CxActive || !GameGate.InGame) return;
@@ -4701,7 +4701,7 @@ index 52c0ebdf85033c30e89b56f9c933c4a2d3950d8c..6362444e1c6dfddfa09b3f89ed864512
              if (b >= 0) QuickbarNative.Press(b);
          }
  
-@@ -464,7 +464,7 @@ public sealed unsafe partial class QuickbarService
+@@ -465,7 +465,7 @@ public sealed unsafe partial class QuickbarService
      /// <summary>The held modifier's set as the stock bar picks it (<c>UpdateQuickBarAppearance</c>): Shift, else Ctrl, else plain.</summary>
      private static int HeldSet()
      {
@@ -4711,10 +4711,10 @@ index 52c0ebdf85033c30e89b56f9c933c4a2d3950d8c..6362444e1c6dfddfa09b3f89ed864512
      }
  
 diff --git a/rust/cx_core/src/alloy/db/stage.rs b/rust/cx_core/src/alloy/db/stage.rs
-index e4455a3062a2edba3dd9daacb3b82717709d0ca8..00f1fa1a466e34d6cb567f75b7cace95c2b814a9 100644
+index af6337f0340c3c2f54d159fbdbfe8192ff109c4b..2d1aaaee2e41d5a3fb70d6aa1ffa40ccb261fdd4 100644
 --- a/rust/cx_core/src/alloy/db/stage.rs
 +++ b/rust/cx_core/src/alloy/db/stage.rs
-@@ -243,6 +243,9 @@ pub struct Pass {
+@@ -245,6 +245,9 @@ pub struct Pass {
      /// The pass has lights; without them a lit part is not drawn.
      pub lighting: u8,
      pub levels: Levels,
@@ -4724,7 +4724,7 @@ index e4455a3062a2edba3dd9daacb3b82717709d0ca8..00f1fa1a466e34d6cb567f75b7cace95
  }
  
  /// A bone palette, whose words are only compared.
-@@ -329,6 +332,17 @@ pub struct Scene {
+@@ -331,6 +334,17 @@ pub struct Scene {
  }
  
  impl Scene {
@@ -4742,7 +4742,7 @@ index e4455a3062a2edba3dd9daacb3b82717709d0ca8..00f1fa1a466e34d6cb567f75b7cace95
      /// Whom object `o` rides, itself for one that rides nobody.
      ///
      /// # Safety
-@@ -516,7 +530,7 @@ impl Stage {
+@@ -518,7 +532,7 @@ impl Stage {
              if o >= self.scene.object_count || o >= p.objects as usize || lit && p.lighting == 0 {
                  return false;
              }
@@ -4765,10 +4765,10 @@ index a0eaedc01b95c33369b2657eeaf5c7a60022aa36..b37b9fbba5027f1618a4a9622b9874e4
      }
  
 diff --git a/rust/cx_core/src/alloy/db/stage/write.rs b/rust/cx_core/src/alloy/db/stage/write.rs
-index 2e6606da0efb2a3e751402ba1c118a28714ce81e..2860d878f9ec3b3ba3ef84475d973fd8b975b53c 100644
+index 7709dbbc0d48151a933a9a43aaa08fb6416694f2..bb39ce26c27d9ac16f06c31dde00629008654e30 100644
 --- a/rust/cx_core/src/alloy/db/stage/write.rs
 +++ b/rust/cx_core/src/alloy/db/stage/write.rs
-@@ -290,8 +290,17 @@ impl Stage {
+@@ -293,8 +293,17 @@ impl Stage {
              let dissolves = if cls <= BLENDED { p.dissolves.add(at.rank).read() != 0 } else { has(facts::DISSOLVES) };
              out.did.dissolve += i32::from(dissolves);
              let bare = if cls == BLENDED && has(facts::BARE) { NO_SHADOW_BIT } else { 0 };
@@ -4788,8 +4788,8 @@ index 2e6606da0efb2a3e751402ba1c118a28714ce81e..2860d878f9ec3b3ba3ef84475d973fd8
              let gate = &*self.seats.gate.add(i);
              let enroll = gate.enroll.load(Relaxed);
              let enrolled = gate.rec_enroll.load(Relaxed) != enroll;
-@@ -332,11 +341,11 @@ impl Stage {
-             todo.why = if told { reasons } else { 0 };
+@@ -336,11 +345,11 @@ impl Stage {
+             let fades = caster_fades(c.fading.add(i).read() != 0, self.scene.part_fade.add(at.part).read(), r.alpha, f.alpha);
              let written = write_frame(r, &f, roll, stale || teleported, moved) | stale | reveal | wet | has(facts::RESTATED);
              if written {
 -                let still_box = self.write_box(p, c, at, &f.model, out);
@@ -4798,12 +4798,12 @@ index 2e6606da0efb2a3e751402ba1c118a28714ce81e..2860d878f9ec3b3ba3ef84475d973fd8
 +                self.write_bounds(p, c, at, todo, &world, out);
                  out.touch(i, if still_box { touch::STILL_BOX } else { 0 });
                  out.send(i);
--                stamp_caster(p, c, i, &f.model, caster_moved || enrolled, moved);
-+                stamp_caster(p, c, i, &world, caster_moved || enrolled, moved);
+-                stamp_caster(p, c, i, &f.model, caster_moved || enrolled || fades, moved);
++                stamp_caster(p, c, i, &world, caster_moved || enrolled || fades, moved);
                  if moved {
                      c.moved_at.add(i).write(p.frame);
                      out.did.moved += 1;
-@@ -828,7 +837,7 @@ impl Stage {
+@@ -847,7 +856,7 @@ impl Stage {
          // SAFETY: as [`Self::frame`].
          unsafe {
              let s = &mut *self.settled[at.slot].get();
@@ -4813,10 +4813,10 @@ index 2e6606da0efb2a3e751402ba1c118a28714ce81e..2860d878f9ec3b3ba3ef84475d973fd8
              let rests = || (*p.record.add(at.slot)).prev == (*p.record.add(at.slot)).model;
              if changes || p.textures.add(at.slot).read() != p.texture_serial || !rests() {
 diff --git a/rust/cx_core/src/alloy/db/stage/write/tests.rs b/rust/cx_core/src/alloy/db/stage/write/tests.rs
-index 70d90db0f1aa8fcffb11499f3256c26b4fea1475..061b61fa1affb6447a58d1665326fc750b0e69d7 100644
+index ff96a4a778a205900cbcae9404a5078509d6c4e4..ef647d11b70611919fea74e58ab1024424bcaf4c 100644
 --- a/rust/cx_core/src/alloy/db/stage/write/tests.rs
 +++ b/rust/cx_core/src/alloy/db/stage/write/tests.rs
-@@ -241,6 +241,25 @@ fn who_has_a_step_to_forget_does_not_settle() {
+@@ -242,6 +242,28 @@ fn who_has_a_step_to_forget_does_not_settle() {
      assert_eq!((go(&mut w, &mut stage, 4, |_| ()).stable, kept(&stage)), (1, 1));
  }
  
@@ -4826,6 +4826,8 @@ index 70d90db0f1aa8fcffb11499f3256c26b4fea1475..061b61fa1affb6447a58d1665326fc75
 +    let mut stage = stage_of(&w);
 +    let id = w.part_obj[3];
 +    for (frame, body, x) in [(1, id, 3.25), (2, id, 3.25), (3, id ^ (1 << 31), 3.0), (4, 0, 3.0)] {
++        // Fading a stationary local part must refresh its unshifted shadow model.
++        if frame == 2 { w.full.alpha[3] = 0.5; }
 +        w.rest.frame = frame;
 +        w.full.todo[1] = Todo { rank: 2, ..Todo::default() };
 +        let p = Pass { local_body: body, eye_shift: [0.25, 0.0, 0.0], ..w.pass() };
@@ -4835,6 +4837,7 @@ index 70d90db0f1aa8fcffb11499f3256c26b4fea1475..061b61fa1affb6447a58d1665326fc75
 +        assert_eq!(w.record[2].model, at(x));
 +        assert_eq!(w.full.world[3], at(3.0));
 +        assert_eq!(w.full.cast_model[2], at(3.0));
++        if frame == 2 { assert_eq!(w.full.cast_moved_at[2], 2); }
 +        if body == id { assert_eq!(unsafe { (*stage.settled().add(2)).valid }, 0); }
 +    }
 +}
@@ -5124,15 +5127,15 @@ index a5c4372c55a6f24be3e2ff85cb54b48279d36c4d..9ff8f0897d29135a8a15f9392d60a785
  pub mod stature;
  pub mod step_guard;
 diff --git a/rust/cx_ffi/src/alloy/stage.rs b/rust/cx_ffi/src/alloy/stage.rs
-index 01142d25deac6d8c046c0817a6a32077168c5a67..a83d21207105483267550e4df1a43b0befa19a23 100644
+index 0f79917cf088a4c317a8406dfcc7cb396b3857e3..3232a2967f80ee4bc7d0e3ab564be3eba1190c09 100644
 --- a/rust/cx_ffi/src/alloy/stage.rs
 +++ b/rust/cx_ffi/src/alloy/stage.rs
 @@ -20,10 +20,10 @@ use cx_host::services::alloy::stage::live;
  use crate::{laid_out, layout};
  
  /// Every struct of this ABI, as `StageTable.Open` measures it.
--const LAYOUT: [usize; 220] = layout! {
-+const LAYOUT: [usize; 222] = layout! {
+-const LAYOUT: [usize; 221] = layout! {
++const LAYOUT: [usize; 223] = layout! {
      Pass { slot cls dissolves verdict drawn_dissolving row word left bone lit textures record params sphere entered composed wet bobs
          bob_up bob_by authored columns todo dirty touched bounds pose_now pose_before part_clock object_clock poses dangly_frame unseen_opacity unseen_glow
 -        outline_only leaves track routed slots objects epoch frame texture_serial level_epoch any_wet any_bobs lighting levels }

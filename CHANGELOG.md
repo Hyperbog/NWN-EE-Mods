@@ -2,6 +2,10 @@
 
 All notable changes to Enhanced First Person will be documented here using the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Historical milestone names are retained pending semantic version migration.
 
+## M11-CX0191 development candidate
+
+- Migrated the EFP patch to official CX v0.19.1. Preserved shadow fading and added regression coverage for first-person rendering during fades.
+
 ## 2026-12-29 · M11-CX0190 development candidate
 
 - Consolidated EFP on main with an official CX v0.19.0 checkout and a verified gameplay patch.
