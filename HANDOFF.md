@@ -1,5 +1,7 @@
 # EFP — live development handoff
 
+Desktop comparison started with the verified ARCH5 runtime. Preserve the original desktop snapshot and save. After normal exit, collect the final log and player feedback, then compare 5ce489f2 and the 35d48a2c Windows package on the same save. See STATUS.md for the baseline.
+
 [AGENTS.md](AGENTS.md) records the main-only development rules and session checklist. The permanent desktop checkout is configured. No runtime files changed during setup. The next gameplay step remains an owner-directed comparison on the same save.
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.0](https://github.com/nwncxee/cx/tree/ac785c52853ff69c65b41ffd1566eaa62cc24055). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
