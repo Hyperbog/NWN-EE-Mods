@@ -6,16 +6,34 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 **Windows x64 test candidate.** The desktop has camera candidate `e8f640ae`. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
+### Menu, cursor and jump timing candidate · 2026-12-30
+
+Revision 11 preserves the e8f640ae eye probes, collision filter and motion. Options and pause may hold the completed local view for the same installation, actor and area. Dialogue visibility, native dialogue, UI capture, pause and CX's creature death signal can release the pointer. Check the death screen in game. Captured aiming bypasses HUD pointer events and quickbar hover and drag. The default EFP mark is an outlined dot.
+
+Jump timing starts at an accepted Space edge. Each [efp-jtime] summary compares input consumption, launch, first write and the first 1 cm rise of the actor, scene object, rig, published eye and world draw camera. Missing observations read -1. The draw sample measures the camera sent to the world pass, not monitor presentation. Additional presses during flight count as extra. Ballistics are unchanged. Local checks passed for symbols, 37 managed assertions, both packaging modes and installer fixtures.
+
+**Next action** — Verify the Windows artifact against the pinned source, backup and manifest before switching the desktop.
+
+### Camera playtest review · 2026-12-30
+
+The owner reported no walking pulse on `e8f640ae`. Both gameplay logs are preserved privately with the two byte-matched references. The latest session had zero eye corrections in 240 selected samples. The preceding run had 32 of 240, all in two short clusters with static hits. Around the common start all 52 new samples were clear, compared with six of six displaced on `5219e1e3` and zero of eight displaced on `5ce489f2`. Keep the filter. Visual clipping across all situations remains unverified.
+
+Eight transitions from the animated eye to waiting followed Options entry within 3–6 ms. The rendered field of view changed from 61° to 45° with focus depth near 20 units. The previous close-up pin had masked the fallback. Dialogue still requires manual cursor release. The saved clean-reticle flag controls neither the missing style selector nor dot rendering in this port. The reference dot used style 1.
+
+All 14 jumps in the earlier play session landed. Five ended within 0.01 units horizontally of takeoff. Only the first moving jump has a detailed key trace. Stationary hesitation remains unmeasured. The migration saved EFP enabled, 93° horizontal FOV, jump and Shift enabled. Keep both rollback packages. No runtime changes during review.
+
+**Review recommendation** — Keep the local eye and lens stable on Options entry while releasing the pointer. Preserve ordinary Driving, photo mode, teardown and the new collision behavior. Handle dialogue visibility and death choices independently. Restore the EFP dot and measure each stationary Space press in subsequent work.
+
 ### Camera and profile candidate · 2026-12-30
 
 The new EFP profile shares the NWN Driving mode ID and selects independent settings under Camera → Enhanced First Person. Changing profiles resets contact and movement history. The eye query now excludes creatures and player attachments during object selection, so solids behind them still participate. Use the per-object creature flag because solid placeables can use character models. The first CI build 8dffa5a was superseded before installation. All 14 probes, the 0.06 m margin and the body clearance solver remain in place. Check the periodic raw and applied fractions and cumulative eye exclusion counters against the prior log. The desktop symbol checks passed. An isolated test of the admission code with simulated objects kept a solid behind equipment and preserved normal picks. Migration on a copy of the desktop profile retained the 93° horizontal field of view and Shift and jump selections.
 
-[Windows CI 52722525206](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52722525206) passed 20 targeted Rust tests and 34 managed checks on `e8f640ae0cdb8ee385259630758c95dbf35e0822`. The verified official CX v0.19.1 build produced EFP tree `ea2c71d07142ca82ec87fe0cd522e65c75ec1c5d`. The artifact, inner ZIP and all five DLLs matched their expected hashes. Only version.dll changed on desktop. The backup includes the previous runtime, configuration, override, log and saves. The live profile was unchanged at install. Boot-time migration and gameplay remain unverified in NWN.
+[Windows CI 52722525206](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52722525206) passed 20 targeted Rust tests and 34 managed checks on `e8f640ae0cdb8ee385259630758c95dbf35e0822`. The verified official CX v0.19.1 build produced EFP tree `ea2c71d07142ca82ec87fe0cd522e65c75ec1c5d`. The artifact, inner ZIP and all five DLLs matched their expected hashes. Only version.dll changed on desktop. The backup includes the previous runtime, configuration, override, log and saves. The live profile was unchanged at install. See the subsequent playtest above.
 
 - Inner ZIP SHA-256 — `0031c0df19030a8ccce21109c0829ceefb32c5d108cb2b0643d757977aa1a5c4`
 - Installed version.dll SHA-256 — `b4e389565f8b2b3093bd1011320c4a12031a64a7f96a48f135ccbe3eda7dc3fd`
 
-Keep the 5219e1e3 desktop backup and approved 5ce489f2 reference. Next collect the owner’s camera results and matching log using the [camera checklist](docs/testing/CHECKLIST.md). When rolling back after migration, preserve the new profile before restoring the matching cx.cfg. Reticle, dialogue, death screen, cursor hover, jump timing and angled movement remain separate follow-ups.
+Keep the 5219e1e3 desktop backup and approved 5ce489f2 reference. The [camera checklist](docs/testing/CHECKLIST.md) covers remaining checks. When rolling back after migration, preserve the new profile before restoring the matching cx.cfg. Reticle, dialogue, death screen, cursor hover, jump timing and angled movement remain separate follow-ups.
 
 ### Earlier Shift gameplay review · 2026-12-30
 

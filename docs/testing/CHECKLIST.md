@@ -1,5 +1,13 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Menu, cursor and standing jumps · revision 11
+
+- [ ] Repeat the e8f640ae route with the same character. Check open walking, walls, doors and combat for pulse and clipping.
+- [ ] Open and close Options several times, including against a wall. Check lens, eye height, cursor and return to steering.
+- [ ] Confirm the outlined dot. Sweep down across the quickbar while aiming. Check for highlights, tips or drags. Hold Alt and verify deliberate hover works.
+- [ ] Select dialogue replies without Alt and verify normal capture afterward. Check death choices on a disposable save if available.
+- [ ] On flat ground make three separated jumps from rest and three in motion. Compare the matching [efp-jtime] summaries. Record the first visible hesitation and preserve the log before restarting.
+
 ## CX v0.19.1 camera test · e8f640ae
 
 Use the same save, equipment and route as the previous desktop test. Record any visible pulse or clipping, the action that triggered it and the approximate time.

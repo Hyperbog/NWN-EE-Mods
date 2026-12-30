@@ -4,6 +4,9 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## M11-CX0191 development candidate
 
+- Hold the local first-person view in Options and release the pointer for interactive UI. Ignore HUD hover and slot drags during captured aiming.
+- Restore an outlined dot and four alternative EFP reticles. Record per-attempt timing from accepted Space through the world draw pass for standing and moving jumps.
+
 - Give Enhanced First Person its own CX camera settings and preserve the Driving profile. Migrate the previous EFP settings on startup.
 - Exclude creatures and local attachments from the animated eye probes while retaining the full wall search, near-plane coverage and immediate contact response. Record hit categories and camera recovery for comparison.
 
