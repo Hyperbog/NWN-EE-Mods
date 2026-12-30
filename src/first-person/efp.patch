@@ -580,26 +580,32 @@ index 8206219b8f4735745ce079ad30c0d7b22354debb..d51454e2c946ade4f1be9d8891b4aade
                       "a camera with a viewport of its own renders into it, not into the draw rect");
          // The engine's ortho box is (0, aspect*h*0.01, 0, h*0.01) with h the viewport height.
 diff --git a/managed/Alloy/Db/HitTest.SelfCheck.cs b/managed/Alloy/Db/HitTest.SelfCheck.cs
-index 0ce37b2fad189d012c467d0822a1017d57054f43..3318be11c52c53040fb7edbdfd7aa0e0e2d3eb06 100644
+index 0ce37b2fad189d012c467d0822a1017d57054f43..ddf015ab8289716b66fffdcf068262f9b221cf7e 100644
 --- a/managed/Alloy/Db/HitTest.SelfCheck.cs
 +++ b/managed/Alloy/Db/HitTest.SelfCheck.cs
-@@ -602,6 +602,9 @@ public static unsafe partial class HitTestCheck
+@@ -602,6 +602,15 @@ public static unsafe partial class HitTestCheck
          // A character is hit unless the caller said to skip characters.
          q = HitQuery.Pick(world.Scene, new Vector3(50, -50, 0.5f), new Vector3(50, 50, 0.5f));
          if (!HitTest.Cast(q, out r) || r.Obj != world.Creature) ok = Fail(log, "a creature was not hit");
 +        q.EyeOwner = world.Mid;
++        ObjFlag savedKind = SceneDb.ObjFlags[world.Creature.Index];
++        SceneDb.ObjFlags[world.Creature.Index] = ObjFlag.Placeable;
++        if (!HitTest.Cast(q, out r) || r.Obj != world.Creature)
++            ok = Fail(log, "the eye missed a solid placeable with a character model");
++        SceneDb.ObjFlags[world.Creature.Index] = ObjFlag.Creature;
 +        if (HitTest.Cast(q, out r)) ok = Fail(log, "an eye ray hit a creature");
++        SceneDb.ObjFlags[world.Creature.Index] = savedKind;
 +        q.EyeOwner = default;
          q.SkipCharacters = true;
          if (HitTest.Cast(q, out r)) ok = Fail(log, "a creature was hit with SkipCharacters set");
  
-@@ -710,6 +713,12 @@ public static unsafe partial class HitTestCheck
+@@ -710,6 +719,12 @@ public static unsafe partial class HitTestCheck
          if (!HitTest.Cast(q, out r) || r.Obj != world.Mid || MathF.Abs(r.Point.X + 10.5f) > 0.6f)
              ok = Fail(log, "a hit on a grafted piece did not report its creature at the piece's own point");
          SceneDb.ObjSeamFlags[world.Near.Index] &= ~(uint)SeamFlag.Composed;
 +        q.EyeOwner = world.Mid;
-+        if (HitTest.Cast(q, out r) && (r.Obj == world.Near || r.Obj == world.Mid))
-+            ok = Fail(log, "the eye hit its own body or an uncomposed attachment");
++        if (!HitTest.Cast(q, out r) || r.Obj != world.Far)
++            ok = Fail(log, "the eye lost the wall behind its body and an uncomposed attachment");
 +        q.EyeOwner = default;
 +        if (!HitTest.Cast(q, out r) || r.Obj != world.Near)
 +            ok = Fail(log, "eye exclusions leaked into a normal pick");
@@ -607,7 +613,7 @@ index 0ce37b2fad189d012c467d0822a1017d57054f43..3318be11c52c53040fb7edbdfd7aa0e0
  
          // A miss leaves the record cleared, kind None -- never a stale hit from the cast before.
 diff --git a/managed/Alloy/Db/HitTest.cs b/managed/Alloy/Db/HitTest.cs
-index 1837dec86a793c2a805fab711d29809c0d0a33ef..2c766b6ff99fb035046697d5395287db7912f006 100644
+index 1837dec86a793c2a805fab711d29809c0d0a33ef..e69d7ee7fcdc7562f02ed8e2e73eec05ce57738d 100644
 --- a/managed/Alloy/Db/HitTest.cs
 +++ b/managed/Alloy/Db/HitTest.cs
 @@ -57,6 +57,8 @@ public struct HitQuery
@@ -639,7 +645,7 @@ index 1837dec86a793c2a805fab711d29809c0d0a33ef..2c766b6ff99fb035046697d5395287db
          if (IsFloorProbe(q)) Floor(q, in r);
          FrameZones.Add(FrameZones.Zone.Pick, t0);
          return r.Kind != HitKind.None;
-@@ -1206,6 +1214,27 @@ public static class HitTest
+@@ -1206,6 +1214,29 @@ public static class HitTest
          byte cls = SceneDb.HitObjClass[o];
          if ((cls & ClassEffect) != 0) return false;
          if (q.SkipCharacters && (cls & ClassCharacter) != 0) return false;
@@ -648,7 +654,9 @@ index 1837dec86a793c2a805fab711d29809c0d0a33ef..2c766b6ff99fb035046697d5395287db
 +            // GraftRoot already covers composed parts. Loose equipment can be
 +            // attached through multiple generations of model objects.
 +            if (SceneDb.Objects.IdAt(o) == q.EyeOwner) return false;
-+            if ((cls & ClassCharacter) != 0 || (SceneDb.ObjFlags[o] & ObjFlag.Creature) != 0)
++            // Use the game object's kind, as in the reference. Many solid
++            // placeables also have the MDL character classification.
++            if ((SceneDb.ObjFlags[o] & ObjFlag.Creature) != 0)
 +            {
 +                EyeActors++;
 +                return false;

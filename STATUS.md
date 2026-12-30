@@ -8,7 +8,7 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 ### Camera and profile candidate · 2026-12-30
 
-The new EFP profile shares the NWN Driving mode ID and selects independent settings under Camera → Enhanced First Person. Changing profiles resets contact and movement history. The eye query now excludes creatures and player attachments during object selection, so solids behind them still participate. All 14 probes, the 0.06 m margin and the body clearance solver remain in place. Check the periodic raw and applied fractions and cumulative eye exclusion counters against the prior log. The desktop symbol checks and 34 managed checks passed. Windows CI and gameplay verification are pending.
+The new EFP profile shares the NWN Driving mode ID and selects independent settings under Camera → Enhanced First Person. Changing profiles resets contact and movement history. The eye query now excludes creatures and player attachments during object selection, so solids behind them still participate. Use the per-object creature flag because solid placeables can use character models. The first CI build 8dffa5a was superseded before installation. All 14 probes, the 0.06 m margin and the body clearance solver remain in place. Check the periodic raw and applied fractions and cumulative eye exclusion counters against the prior log. The desktop symbol checks and 34 managed checks passed. Windows CI and gameplay verification are pending.
 
 Keep the 5219e1e3 desktop backup and approved 5ce489f2 reference. Next verify the Windows package before switching. Reticle, dialogue, death screen, cursor hover, jump timing and angled movement remain separate follow-ups.
 
