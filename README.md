@@ -6,11 +6,11 @@ Select Driving in NWN, then open **CX settings → Camera → Enhanced First Per
 
 The Enhanced First Person panel offers an outlined **Dot** by default, plus Cross, Ring, Corners and Cross and ring. Hold Alt to use the pointer during play. Check that dialogue and menus release it automatically during testing.
 
-In **Mod & Asset Manager → Mod Manager**, use the **Enhanced First Person** built-in row to enable or disable the mod across profiles. Disabled hides its settings and returns control to ordinary Driving. Re-enable it to recover your settings. The separate **Use Enhanced First Person** camera switch leaves the page available.
+Open **Mod & Asset Manager → Mod Manager** and search for **EFP** under **All** in either Override or Dev. Double-click **Enhanced First Person** or drag it between Active and Inactive. Both views control the same built-in mod across profiles. Disabling the mod hides its settings and restores ordinary Driving. It has no asset load-order rank. The **Use Enhanced First Person** camera switch leaves the settings page available.
 
-Under **Camera → Enhanced First Person**, toggle target names, prompts, highlighting and contextual colors separately. Living hostiles use red, conversation targets cyan, and objects and loot white. Turn off contextual colors for gold. The style follows CX **Graphics → Effects & Visuals → Selection highlight**.
+Under **Camera → Enhanced First Person**, the default is **Doors only** with a white **Outline, no fill**. The highlight preset replaces the older on/off setting. Choose **Custom** to filter categories independently, including local doors and area transition doors. Containers and other usable placeables share one filter. Change colors with the swatches. Enable fallback glow if a model cannot be outlined, or choose **Follow CX** to inherit the global style.
 
-While aiming, place the reticle on an NPC, door, usable object or item to see its name and interaction prompt. Left-click for the normal action or right-click for NWN's context menu. The game decides which actions are available. EFP uses precise center aiming while captured. Hold Alt for free pointer use.
+**Show labels for** defaults to **Off** to avoid duplicating existing nameplates. Turn it on for doors, selected categories or all interactables. Target name, action and background have separate switches. Aim at a usable object, left-click for its normal action or right-click for its context menu, even when labels and highlights are off. Hold Alt for free pointer use.
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 

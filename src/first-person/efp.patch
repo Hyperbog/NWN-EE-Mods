@@ -15,7 +15,7 @@ index 6bade84a724cb6991e4a76547273693ae71e5261..701f2f2d7bda37246e96fa0ebd002d83
    and boot-time native blocks; `Facade.DropTables` and `SeamShell.DropAll` exist and are self-check-only,
    because `IExtenderService` has no shutdown hook.
 diff --git a/managed/Alloy/AlloyRenderer.Batches.cs b/managed/Alloy/AlloyRenderer.Batches.cs
-index 53753d5295d7a7935ff35c5de767f461ab6f75b4..300675a9dd9029767b7a969e5694e54407879c8e 100644
+index 53753d5295d7a7935ff35c5de767f461ab6f75b4..ede7e76a2ec407949c2c513d7623146f7c45c0cd 100644
 --- a/managed/Alloy/AlloyRenderer.Batches.cs
 +++ b/managed/Alloy/AlloyRenderer.Batches.cs
 @@ -1,3 +1,4 @@
@@ -32,14 +32,30 @@ index 53753d5295d7a7935ff35c5de767f461ab6f75b4..300675a9dd9029767b7a969e5694e544
          ulong[] falls = !_capturing && FluidWater.Active && FluidWater.HasCapturedWaterfalls ? FluidWater.State.CapturedWaterfallMask : [];
          ulong[] fluid = FluidWater.FluidOwnedCount == 0 ? [] : FluidWater.State.FluidOwnedMask;
          fixed (ulong* captured = falls, owned = fluid)
-@@ -579,6 +580,7 @@ public sealed unsafe partial class AlloyRenderer
+@@ -577,8 +578,9 @@ public sealed unsafe partial class AlloyRenderer
+             Dirty = StageTable.Place(_dirtyOf), Touched = StageTable.Place(_touchedOf), Bounds = StageTable.Place(_boundsOf),
+             PoseNow = PoseTable.NowAt, PoseBefore = PoseTable.BeforeAt, Poses = Math.Min(_boneSlots, PoseTable.Slots), DanglyFrame = _dpSeq,
              PartClock = SceneDb.Parts.MarkClock, ObjClock = SceneDb.Objects.MarkClock,
-             UnseenOpacity = Unseen.Dress.Opacity, UnseenGlow = Unseen.Dress.Glow, OutlineOnly = Renderer.Highlight.V == Renderer.HighlightOutlineOnly,
+-            UnseenOpacity = Unseen.Dress.Opacity, UnseenGlow = Unseen.Dress.Glow, OutlineOnly = Renderer.Highlight.V == Renderer.HighlightOutlineOnly,
++            UnseenOpacity = Unseen.Dress.Opacity, UnseenGlow = Unseen.Dress.Glow, OutlineOnly = Renderer.Highlight.V == Renderer.HighlightOutlineOnly || CX.Alloy.Db.SceneFeed.NoFocusTint(DbPassScene),
              Leaves = Lod.Leaves.V, Track = StaleAuditOn,
 +            LocalBody = FirstPersonVisibility.ColorBody, EyeShift = FirstPersonVisibility.ColorShift,
              Routed = routed, Slots = MaxOwned, Objects = SceneDb.MaxObjects, Epoch = _recEpoch, Frame = _frameSeq,
              TexSerial = _stageTexSerial, LodEpoch = MeshArena.LodEpoch,
              AnyWet = FluidWater.HasAnyWord, AnyBob = FluidWater.HasAnyBob, Lighting = lightingOn,
+diff --git a/managed/Alloy/AlloyRenderer.VkHighlight.cs b/managed/Alloy/AlloyRenderer.VkHighlight.cs
+index 61b7d917d1ae53b967831939229c20a0e780849c..94bc188548e71f9f5f32fdeb44794bc6d1800d5a 100644
+--- a/managed/Alloy/AlloyRenderer.VkHighlight.cs
++++ b/managed/Alloy/AlloyRenderer.VkHighlight.cs
+@@ -162,7 +162,7 @@ public sealed unsafe partial class AlloyRenderer
+         RustAlloyHlFrame f = VkHlFrame(RustHost.HlHighlight, depth, in vpClean, display);
+         f.Screen = screen.Value;
+         f.ScreenFmt = (byte)PostChainVk.FormatOf(screen);
+-        f.Fill = Highlight.FillOf(Renderer.Highlight.V);
++        f.Fill = Highlight.FrameFill;
+         f.Drawn = s.Drawn ? (byte)1 : (byte)0;
+         VkHlRun(vk, cl, ref f, default);
+     }
 diff --git a/managed/Alloy/Db/DbAnim.Behavior.cs b/managed/Alloy/Db/DbAnim.Behavior.cs
 index 04561018f8a276570927c64911687073881b327c..f57b1a735a04876c27062470ea916b390bf8ab20 100644
 --- a/managed/Alloy/Db/DbAnim.Behavior.cs
@@ -713,23 +729,36 @@ index 1837dec86a793c2a805fab711d29809c0d0a33ef..c5640e69536a181cb16954c0f83aad3e
          if (SceneDb.HitObjAlpha[o] <= 0f) return false;
          if (q.DoorAlpha && (cls & ClassDoor) != 0 && SceneDb.HitObjFadeAlpha[o] <= MinDoorAlpha) return false;
 diff --git a/managed/Alloy/Db/SceneFeed.cs b/managed/Alloy/Db/SceneFeed.cs
-index 252f47e100b151c60aacde4b8faeb0b6c0b184b3..a5241a2e45ce691f879b4c15e2a4bfecfe3a6037 100644
+index 252f47e100b151c60aacde4b8faeb0b6c0b184b3..a02e0a36d4ea9b3608ca7b2c4f951fe8c88b97d6 100644
 --- a/managed/Alloy/Db/SceneFeed.cs
 +++ b/managed/Alloy/Db/SceneFeed.cs
-@@ -28,16 +28,43 @@ public static class SceneFeed
+@@ -28,16 +28,56 @@ public static class SceneFeed
      public static DbId BlindLights => SceneDb.BlindLights;
      public static string HighlightTexture(DbId s) => Ok(s) ? SceneDb.SceneHighlightTex[s.Index] : "";
  
 -    public static int HighlightCount(DbId s) => Ok(s) ? SceneDb.SceneHighlights[s.Index]?.Count ?? 0 : 0;
 +    // Project only the focused entry in the local colour pass. Keep the
 +    // engine list intact and preserve the ordering and colour of other targets.
++    internal static DbId LocalFocus(DbId s) => CX.Services.Camera.FirstPersonVisibility.ColorBody == 0
++        ? default : CX.Services.Camera.EfpFocus.Highlight(s);
++
++    // Suppress the material tint from the game's native hover channel as
++    // well as the mask. Do not change CX's stored global style.
++    internal static bool NoFocusTint(DbId scene)
++    {
++        DbId focus = LocalFocus(scene);
++        if (focus.IsNull) return false;
++        DbList? native = SceneDb.SceneHighlights[scene.Index];
++        if (native != null && (native.Count > 1 || (native.Count == 1 && native[0] != focus))) return false;
++        return !CX.Services.Camera.EfpFocus.ShowHighlight || CX.Services.Camera.EfpFocus.Style == "outlineonly";
++    }
++
 +    private static int FocusList(DbId s, DbList? list, out DbId focus, out int match, out bool enabled)
 +    {
 +        int n = list?.Count ?? 0;
 +        match = -1;
 +        enabled = false;
-+        focus = CX.Services.Camera.FirstPersonVisibility.ColorBody == 0
-+            ? default : CX.Services.Camera.EfpFocus.Highlight(s);
++        focus = LocalFocus(s);
 +        if (focus.IsNull) return n;
 +        enabled = CX.Services.Camera.EfpFocus.ShowHighlight;
 +        if (list != null)
@@ -766,6 +795,118 @@ index 252f47e100b151c60aacde4b8faeb0b6c0b184b3..a5241a2e45ce691f879b4c15e2a4bfec
          colour = new Vector3(a.X, a.Y, a.Z);
          return true;
      }
+diff --git a/managed/Alloy/Highlight.Vk.cs b/managed/Alloy/Highlight.Vk.cs
+index fc260dcfaeea5abfc9489d3274a632418aedf55d..fdd093e7bdf1f9deecbc12a948c1f930be0ff389 100644
+--- a/managed/Alloy/Highlight.Vk.cs
++++ b/managed/Alloy/Highlight.Vk.cs
+@@ -26,6 +26,8 @@ internal static unsafe partial class Highlight
+         public readonly int[] GlowStamp = new int[SceneDb.MaxObjects];
+         public int N, GlowN, Roots, Stamp, GlowStampSeq;
+         public bool OutlineActive;
++        public int StrictRoot = -1;
++        public string FillMode = "cx";
+     }
+ 
+     private static readonly HlVkState _vkHl = new();
+@@ -99,8 +101,15 @@ internal static unsafe partial class Highlight
+     {
+         HlVkState s = _vkHl;
+         s.N = 0;
++        s.StrictRoot = -1;
++        s.FillMode = Renderer.Highlight.V;
+         s.OutlineActive = Renderer.OutlineHighlight;
+         DbId dbScene = AlloyRenderer.DbPassScene;
++        DbId focus = SceneFeed.LocalFocus(dbScene);
++        string style = focus.IsNull || !CX.Services.Camera.EfpFocus.ShowHighlight
++            ? "cx" : CX.Services.Camera.EfpFocus.Style;
++        bool forceOutline = style is "outline" or "outlineonly";
++        s.OutlineActive |= forceOutline;
+         int nGobs = Math.Min(SceneFeed.HighlightCount(dbScene), MaxHlRoots);
+         s.Roots = nGobs;
+         Array.Clear(s.Masked, 0, nGobs);
+@@ -110,6 +119,7 @@ internal static unsafe partial class Highlight
+             s.Cols[i] = c;
+         }
+         if (nGobs == 0 || !s.OutlineActive) return 0;
++        int localRoot = -1;
+         bool mixed = Renderer.Highlight.V == "mixed";
+         int stamp = NextStamp(s.TargetStamp, ref s.Stamp);
+         bool any = false;
+@@ -119,14 +129,23 @@ internal static unsafe partial class Highlight
+             SceneFeed.HighlightAt(dbScene, i, out DbId o, out _);
+             s.OutlineRoot[i] = false;
+             if (!SceneDb.Objects.Valid(o)) continue;
+-            if (mixed && !OutlineKind(mixed, FacadeParts.ExternalDataType(o)))
++            bool local = o == focus;
++            if (local && forceOutline)
++            {
++                localRoot = i;
++                if (!CX.Services.Camera.EfpFocus.Fallback) s.StrictRoot = i;
++            }
++            bool native = Renderer.OutlineHighlight && (!mixed || OutlineKind(true, FacadeParts.ExternalDataType(o)));
++            if (!CX.Services.Camera.EfpInteraction.UseOutline(local ? style : "cx", native))
+             {
+                 // Reserve an independent glow root so a parent cannot claim its attachments.
+                 s.TargetStamp[o.Index] = stamp;
+                 s.TargetRoot[o.Index] = 0;
+                 continue;
+             }
+-            if (!OwnedHighlightDb(o)) continue;
++            // The validated EFP ray owns its local entry even when native hover
++            // never claimed it. All other roots keep the original ownership gate.
++            if (!local && !OwnedHighlightDb(o)) continue;
+             s.OutlineRoot[i] = true;
+             s.TargetStamp[o.Index] = stamp;
+             s.TargetRoot[o.Index] = (ushort)(i + 1);
+@@ -155,6 +174,9 @@ internal static unsafe partial class Highlight
+                 if (root < 0) continue;
+                 if (s.N == s.Draw.Length && !GrowOutline(s)) return s.N;
+                 s.Draw[s.N] = j; s.Grp[s.N] = g; s.Root[s.N] = root; s.Cut[s.N] = _batch[g].Cls == (byte)AlloyClass.Cutout;
++                // CX composites one fill opacity for the entire mask. A strict
++                // no-fill target must remain unfilled even with other roots present.
++                if (root == localRoot && forceOutline) s.FillMode = style;
+                 s.Masked[root] = true;
+                 s.N++;
+             }
+@@ -239,7 +261,7 @@ internal static unsafe partial class Highlight
+         GobGlow.Begin(dbScene, eye);
+         for (int i = 0; i < s.Roots; i++)
+         {
+-            if (s.Masked[i]) continue;
++            if (s.Masked[i] || i == s.StrictRoot) continue;
+             SceneFeed.HighlightAt(dbScene, i, out DbId root, out _);
+             if (!SceneDb.Objects.Valid(root)) continue;
+             if (s.OutlineActive && s.OutlineRoot[i])
+@@ -278,7 +300,7 @@ internal static unsafe partial class Highlight
+         bool any = false;
+         for (int i = 0; i < s.Roots; i++)
+         {
+-            if (s.Masked[i]) continue;
++            if (s.Masked[i] || i == s.StrictRoot) continue;
+             SceneFeed.HighlightAt(dbScene, i, out DbId o, out _);
+             if (!SceneDb.Objects.Valid(o)) continue;
+             s.GlowStamp[o.Index] = stamp;
+@@ -316,6 +338,7 @@ internal static unsafe partial class Highlight
+     }
+ 
+     /// <summary>The fill's opacity in mode <paramref name="mode"/>: none where only the outline is wanted.</summary>
++    internal static float FrameFill => FillOf(_vkHl.FillMode);
+     internal static float FillOf(string mode) => mode == Renderer.HighlightOutlineOnly ? 0f : FillAlpha;
+ 
+     /// <summary>The mask's bias toward the viewer.</summary>
+diff --git a/managed/Alloy/Scene/AlloyRenderer.DbFold.cs b/managed/Alloy/Scene/AlloyRenderer.DbFold.cs
+index 35ac97894bea2d706c01c316570f8701f688793e..dc97d8473eda890151fdc907a23843f6cef7df13 100644
+--- a/managed/Alloy/Scene/AlloyRenderer.DbFold.cs
++++ b/managed/Alloy/Scene/AlloyRenderer.DbFold.cs
+@@ -84,7 +84,7 @@ public sealed unsafe partial class AlloyRenderer
+         pass.Epoch = _recEpoch; pass.Frame = _frameSeq; pass.Lod.Player = _playerLod.PlayerRoot;
+         pass.AnyWet = FluidWater.HasAnyWord; pass.AnyBob = FluidWater.HasAnyBob;
+         pass.UnseenOpacity = Unseen.Dress.Opacity; pass.UnseenGlow = Unseen.Dress.Glow;
+-        pass.OutlineOnly = Renderer.Highlight.V == Renderer.HighlightOutlineOnly;
++        pass.OutlineOnly = Renderer.Highlight.V == Renderer.HighlightOutlineOnly || CX.Alloy.Db.SceneFeed.NoFocusTint(DbPassScene);
+         StageTable.Wrote did = StageTable.Fold(StageTable.Place(f.Pass), StageTable.Place(f.Named), n);
+ 
+         foreach (int slot in f.Dirty.AsSpan(0, did.Dirty)) MarkRecordDirty(slot);
 diff --git a/managed/Alloy/Scene/AlloyRenderer.DbPass.cs b/managed/Alloy/Scene/AlloyRenderer.DbPass.cs
 index 20035ceda161a299dc4022e29259028649b9f39f..145c75f43dc5f479bb60af9c40726ebc68a30f4a 100644
 --- a/managed/Alloy/Scene/AlloyRenderer.DbPass.cs
@@ -2049,7 +2190,7 @@ index fe194a94659a16a324acd973311c8bceb6b172bb..fd0ce19b184b2d078d8f69a714d10664
  
      /// <summary>The heading maths and the forward-slot hand-off off-device: the four cardinal keys against a camera
 diff --git a/managed/Services/Camera/CameraKnobs.cs b/managed/Services/Camera/CameraKnobs.cs
-index d0b7506b89750308425566eea041b241f8c4c3e5..6df45fba4e9b1c5a0addda5c5046efd76f5e5761 100644
+index d0b7506b89750308425566eea041b241f8c4c3e5..929e1d02e2859fa52a1099c80c3f7627c6016cf2 100644
 --- a/managed/Services/Camera/CameraKnobs.cs
 +++ b/managed/Services/Camera/CameraKnobs.cs
 @@ -10,6 +10,11 @@ internal static class CameraKnobs
@@ -2070,8 +2211,8 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6df45fba4e9b1c5a0addda5c5046efd7
            "the mode byte indexes chase, top-down, driving");
 +#if WINDOWS
 +        check.Expect(KnobGroup.Find("efpmod.enabled") == CameraModes.ModEnabled && CameraModes.ModEnabled.Default
-+            && CameraModes.Eye.HighlightFocus?.Default == true && CameraModes.Eye.ContextColors?.Default == true,
-+            "EFP has a separate built-in mod switch and follows the selection style");
++            && CameraModes.Eye.Presentation?.Preset.Default == "doors" && CameraModes.Eye.Presentation.Style.Default == "outlineonly",
++            "EFP has a separate built-in mod switch and defaults to door outlines");
 +        check.Expect(KnobGroup.Find("efp.enabled") == CameraModes.Eye.Enabled && !CameraModes.Eye.Enabled.Default
 +            && KnobGroup.Find("driving.firstperson") == null && CameraModes.Eye.G.Submenu == "Enhanced First Person",
 +            "the independent first-person profile defaults to ordinary Driving");
@@ -2084,17 +2225,19 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6df45fba4e9b1c5a0addda5c5046efd7
          var fov = KnobGroup.Find("chase.fov") as Knob<float>;
          check.Expect(fov != null && fov == CameraModes.Chase.Fov && fov.Default == 45f && fov.Min == FovMin && fov.Max == FovMax, "chase.fov is the 10-120 slider defaulting to 45");
          check.Expect(fov!.TryParse("60", out float v) && v == 60f && CameraModes.TopDown.Fov != fov, "/chase fov 60 parses and names the chase row only");
-@@ -134,6 +152,9 @@ public sealed class CameraModeKnobs
+@@ -134,6 +152,11 @@ public sealed class CameraModeKnobs
  {
      public readonly KnobGroup G;
      public readonly Knob<bool> Enabled, OffsetFit, Drive, Face, SideRun, Recenter;
 +    internal readonly Knob<bool>? JumpPreview, CleanReticle, ShowReticle;
 +    internal readonly Knob<int>? ReticleStyle;
-+    internal readonly Knob<bool>? HighlightFocus, ContextColors, ShowName, ShowVerb;
++#if WINDOWS
++    internal readonly EfpPresentation? Presentation;
++#endif
      /// <summary><see cref="Smooth"/> is <see cref="LagPos"/>, the one panel row for the feel; a set carries the rotation
      /// and zoom lag along.</summary>
      public readonly Knob<float> PinYaw, PinPitch, PinDist, Fov, Smooth, LagPos, LagRot, LagZoom, PitchCurve, PitchRef, OffsetX, OffsetY;
-@@ -147,14 +168,44 @@ public sealed class CameraModeKnobs
+@@ -147,14 +170,39 @@ public sealed class CameraModeKnobs
  
      internal CameraModeKnobs(string name, string submenu, int mode, int order, bool moveDefault, bool faceDefault = false)
      {
@@ -2124,24 +2267,19 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6df45fba4e9b1c5a0addda5c5046efd7
 +                help: "90 faces the horizon. Set -1 to keep the current pitch.");
 +            G.Toggle("shiftrun", "Hold Shift to run", false, help: "Walk forward normally and hold either Shift key to run.");
 +            ShowReticle = G.Toggle("reticle", "Show reticle", true, help: "Show an aiming mark in first person.");
-+            ShowName = G.Toggle("focusname", "Show target name", true, help: "Show the name of the object under the reticle.");
-+            ShowVerb = G.Toggle("focusverb", "Show interaction prompt", true, help: "Show the action available on the focused object.");
-+            HighlightFocus = G.Toggle("highlight", "Highlight focused object", true,
-+                help: "Use the CX selection style under Graphics. Off keeps the reticle and interactions available.");
-+            ContextColors = G.Toggle("contextcolors", "Use contextual highlight colors", true,
-+                help: "Red for enemies, cyan for conversation and white for objects or loot. Off uses the original gold.");
 +            ReticleStyle = G.Dropdown("reticlestyle", "Reticle style", new[] { 0, 1, 2, 3, 4 }, 1,
 +                new[] { "Cross", "Dot", "Ring", "Corners", "Cross and ring" }, help: "Shape of the aiming mark.");
 +            CleanReticle = G.Toggle("cleanreticle", "Minimal combat feedback", true,
 +                help: "Keep the interaction tint and click pulse. Hide targeting brackets and queue indicators.");
 +            JumpPreview = G.Toggle("jumppreview", "Jump with Space", false,
 +                help: "Jump with your current momentum and check the ground on landing.");
++            Presentation = new EfpPresentation(G);
 +        }
 +#endif
          G.Section("View & feel");
          PinYaw = G.Slider("pinyaw", "Pinned heading", -1f, 360f, 1f, -1f, "deg", Tier.ChatOnly,
                            help: "Holds the view for a repeatable measurement. -1 = off.").AllowServer();
-@@ -183,9 +234,9 @@ public sealed class CameraModeKnobs
+@@ -183,9 +231,9 @@ public sealed class CameraModeKnobs
                           help: "Moves your character forward in the direction the camera faces. Off moves relative to your character's facing instead.").AllowServer();
          Face = G.Toggle("face", "Face camera direction", faceDefault,
                          help: "Keeps your character facing where the camera looks, letting you backpedal and strafe. Off turns your character toward whichever way you move.").AllowServer();
@@ -2153,7 +2291,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6df45fba4e9b1c5a0addda5c5046efd7
                             help: "When Face camera direction is on, turn keys run sideways instead of rotating the camera. Also applies while camera-locked on a target.").AllowServer();
          Rate = G.Slider("rate", "Recenter speed", 1f, 720f, 5f, 360f, "deg/s", Tier.Advanced,
                          help: "Maximum speed in degrees per second that the camera swings behind you while moving. Higher values recenter faster.").AllowServer();
-@@ -217,8 +268,8 @@ public sealed class CameraModeKnobs
+@@ -217,8 +265,8 @@ public sealed class CameraModeKnobs
                            help: "Hides the cursor behind a center crosshair so mouse movement steers and aims clicks. Hold the cursor key for menus, or bind a toggle in Camera » Photo & Action.").AllowServer();
          CursorKey = G.KeyBind("cursorkey", "Cursor key", changed: MouseLookService.CursorKeysChanged, def: "Alt",
                                help: "Hold this key in action camera mode to temporarily show the cursor for menus and UI. Defaults to Alt; Backspace clears it.").AllowServer();
@@ -2164,7 +2302,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6df45fba4e9b1c5a0addda5c5046efd7
          AltToggle = G.Toggle("alttoggle", "Cursor key toggles", false, Tier.ChatOnly,
                               help: "Under the action camera, tapping the cursor key frees the cursor until you tap it again, instead of holding it.").AllowServer();
          Assist = G.Toggle("assist", "Aim assist", true, Tier.Advanced,
-@@ -235,6 +286,18 @@ public sealed class CameraModeKnobs
+@@ -235,6 +283,18 @@ public sealed class CameraModeKnobs
                             help: "How far the head turns to the side before it stops following the crosshair. 0 stops sideways turning.").AllowServer();
          HeadPitch = G.Slider("headpitch", "Head tilt limit", 0f, 89f, 1f, 30f, "deg", Tier.ChatOnly,
                               help: "How far the head tilts up or down before it stops following the crosshair. 0 keeps it level.").AllowServer();
@@ -2183,7 +2321,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6df45fba4e9b1c5a0addda5c5046efd7
      }
  
      /// <summary><see cref="LagZoom"/>'s floor under the merged row, and its declared default: Smoothing at 0 is
-@@ -254,8 +317,9 @@ public sealed class CameraModeKnobs
+@@ -254,10 +314,83 @@ public sealed class CameraModeKnobs
      /// line, and the first line of the diagnostic one.</summary>
      private static string ModeLine(int mode, string submenu)
          => CameraService.Mode < 0 ? ""
@@ -2194,8 +2332,82 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6df45fba4e9b1c5a0addda5c5046efd7
 +         : $"You are in {CameraModes.For(CameraService.Mode).G.Submenu} mode now; these settings apply when you switch to {submenu}.";
  }
  
++#if WINDOWS
++// The master camera switch and the visibility of the reticle are independent
++// of the two visual filters. All knobs bind once with the existing EFP page.
++internal sealed class EfpPresentation
++{
++    internal readonly Knob<string> Preset, Style, Prompts;
++    internal readonly Knob<bool> Fallback, ShowName, ShowVerb, Background, ContextColors;
++    private readonly Knob<bool>[] _include;
++    private readonly Knob<uint>[] _colors;
++
++    internal EfpPresentation(KnobGroup g)
++    {
++        g.Section("Interaction highlighting");
++        Preset = g.Dropdown("focuspreset", "Highlight preset",
++            new[] { "off", "doors", "objects", "creatures", "all", "custom" }, "doors",
++            new[] { "Off", "Doors only", "Objects only", "Creatures only", "All interactables", "Custom" },
++            help: "Choose which focused targets light up. This does not change available actions.");
++        Style = g.Dropdown("focusstyle", "Highlight style",
++            new[] { "outlineonly", "outline", "glow", "cx" }, "outlineonly",
++            new[] { "Outline, no fill", "Outline with fill", "Glow", "Follow CX" },
++            help: "Override selection style while aiming. Follow CX uses Graphics > Selection highlight.");
++        Fallback = g.Toggle("focusfallback", "Allow fallback glow", false,
++            help: "For forced outlines only. Glow when an object cannot be outlined. Off leaves it unlit.");
++        g.Accordion("Custom highlight categories");
++        Knob<bool> Include(string key, string label, bool def = false) =>
++            g.Toggle("include" + key, label, def, help: "Changing this category selects the Custom preset.",
++                changed: SelectCustom);
++        _include = new[] {
++            Include("door", "Local doors", true), Include("passage", "Area transition doors", true),
++            Include("usable", "Containers and other usable objects"), Include("item", "Ground items"),
++            Include("friend", "Conversation targets"), Include("enemy", "Hostile creatures"),
++            Include("loot", "Corpses and loot bags")
++        };
++        g.Accordion("Highlight colors");
++        ContextColors = g.Toggle("contextcolors", "Use contextual colors", true,
++            help: "Choose colors by target. Off uses the original gold for every category.");
++        Knob<uint> Color(string key, string label, uint rgb) =>
++            g.Swatch("tint" + key, label, (rgb << 8) | 255u,
++                help: "Choose the RGB color of the outline, glow and optional action text. Opacity follows the selected style.");
++        var door = Color("door", "Doors", 0xffffff);
++        _colors = new[] { door, door, Color("usable", "Usable objects", 0xffffff), Color("item", "Items", 0xffffff),
++            Color("friend", "Conversation", 0x65d9ff), Color("enemy", "Hostile", 0xff4545), Color("loot", "Loot", 0xffffff) };
++        g.Accordion(null);
++        g.Section("Reticle labels");
++        Prompts = g.Dropdown("promptscope", "Show labels for",
++            new[] { "off", "doors", "objects", "creatures", "all", "custom" }, "off",
++            new[] { "Off", "Doors only", "Objects only", "Creatures only", "All interactables", "Match highlights" },
++            help: "Off hides the entire EFP label box. Existing nameplates are independent.");
++        ShowName = g.Toggle("focusname", "Show target name", true, help: "Include the name when labels are shown.");
++        ShowVerb = g.Toggle("focusverb", "Show interaction prompt", true, help: "Include the action when labels are shown.");
++        Background = g.Toggle("promptbox", "Show label background", false, help: "Draw the dark box behind reticle labels.");
++    }
++
++    private void SelectCustom()
++    {
++        if (Preset.V == "custom") return;
++        // Reset walks all categories after the preset. Keep a reset on Doors only.
++        if (Preset.V == "doors")
++        {
++            bool defaults = true;
++            foreach (var toggle in _include) defaults &= toggle.V == toggle.Default;
++            if (defaults) return;
++        }
++        Preset.Set("custom");
++    }
++
++    internal bool Enabled(FocusKind kind) => EfpInteraction.Includes(Preset.V, kind, _include[(int)kind].V);
++    internal bool Labels(FocusKind kind) => EfpInteraction.Includes(Prompts.V, kind, Enabled(kind));
++    internal uint Tint(FocusKind kind) => EfpInteraction.Tint(_colors[(int)kind].V, ContextColors.V);
++}
++#endif
++
  /// <summary>The three mode groups, indexed by the engine's camera mode byte (0 chase, 1 top-down, 2 driving; nwscript
-@@ -265,12 +329,69 @@ internal static class CameraModes
+ /// calls the third STIFF_CHASE_CAMERA, the game's own UI and feedback call it Driving, so the player-facing name wins).</summary>
+ internal static class CameraModes
+@@ -265,12 +398,69 @@ internal static class CameraModes
      internal static readonly CameraModeKnobs Chase, TopDown, Driving;
      internal static readonly CameraModeKnobs[] ByMode;
  
@@ -2265,7 +2477,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6df45fba4e9b1c5a0addda5c5046efd7
      }
  }
  
-@@ -417,7 +538,7 @@ internal static class PhotoMode
+@@ -417,7 +607,7 @@ internal static class PhotoMode
  /// action-camera gate also requires a mode, so that fallback only ever shapes the menu's plain drag capture.</summary>
  internal static class MouseLook
  {
@@ -2589,10 +2801,10 @@ index 0000000000000000000000000000000000000000..303470a5e9c10fcb934e3b5bccf3c3e7
 +}
 diff --git a/managed/Services/Camera/EfpFocus.cs b/managed/Services/Camera/EfpFocus.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..692b64d0fc9a01afe92cd4573e6e10b196318e44
+index 0000000000000000000000000000000000000000..9396398f6c0585d33c4a6a7268a85ce5101ac87d
 --- /dev/null
 +++ b/managed/Services/Camera/EfpFocus.cs
-@@ -0,0 +1,259 @@
+@@ -0,0 +1,286 @@
 +using System;
 +using System.Numerics;
 +using System.Runtime.CompilerServices;
@@ -2618,16 +2830,24 @@ index 0000000000000000000000000000000000000000..692b64d0fc9a01afe92cd4573e6e10b1
 +    private static string _name = "", _verb = "";
 +    private static int _budget = 96, _clicks = 128, _picks = 128;
 +    private static bool _specialTarget;
++    private static FocusKind _kind;
 +#if WINDOWS
-+    internal static bool ShowHighlight => CameraModes.Eye.HighlightFocus?.V != false;
-+    private static uint Tint => EfpInteraction.Tint(_verb, CameraModes.Eye.ContextColors?.V != false);
-+    private static bool ShowName => CameraModes.Eye.ShowName?.V != false;
-+    private static bool ShowVerb => CameraModes.Eye.ShowVerb?.V != false;
++    private static EfpPresentation Options => CameraModes.Eye.Presentation!;
++    internal static bool ShowHighlight => Options.Enabled(_kind);
++    internal static string Style => Options.Style.V;
++    internal static bool Fallback => Options.Fallback.V;
++    private static uint Tint => Options.Tint(_kind);
++    private static bool ShowName => Options.Labels(_kind) && Options.ShowName.V;
++    private static bool ShowVerb => Options.Labels(_kind) && Options.ShowVerb.V;
++    private static bool Background => Options.Background.V;
 +#else
 +    internal static bool ShowHighlight => false;
++    internal static string Style => "cx";
++    internal static bool Fallback => true;
 +    private static uint Tint => 0xffffffu;
 +    private static bool ShowName => false;
 +    private static bool ShowVerb => false;
++    private static bool Background => false;
 +#endif
 +    internal static Vector3 Colour => EfpInteraction.Colour(Tint);
 +    private static DbId _lookupRoot;
@@ -2814,6 +3034,15 @@ index 0000000000000000000000000000000000000000..692b64d0fc9a01afe92cd4573e6e10b1
 +            _ => ""
 +        };
 +        if (verb.Length == 0) return false;
++        _kind = t.Kind switch
++        {
++            ThingKind.Door => t.LeadsAway ? FocusKind.Passage : FocusKind.Door,
++            ThingKind.Item => FocusKind.Item,
++            ThingKind.BodyBag => FocusKind.Loot,
++            ThingKind.Creature when t.Dead => FocusKind.Loot,
++            ThingKind.Creature => t.Attitude == Attitude.Hostile ? FocusKind.Enemy : FocusKind.Friend,
++            _ => FocusKind.Placeable
++        };
 +        // Leave Tab selection, spell and healing feedback to the engine.
 +        _specialTarget = (TabTargetService.LockedOn && TabTargetService.Lock == id)
 +            || AimAssist.CursorId() is 29 or 30 or 55 or 56;
@@ -2829,7 +3058,7 @@ index 0000000000000000000000000000000000000000..692b64d0fc9a01afe92cd4573e6e10b1
 +            if (_budget > 0)
 +            {
 +                _budget--;
-+                _log?.Info($"[efp-focus] target=0x{id:x} kind={t.Kind} action={verb} highlight={ShowHighlight} tint={Tint:x6} native={_specialTarget} object={root.Value} hit={hit.Value}");
++                _log?.Info($"[efp-focus] target=0x{id:x} kind={t.Kind} action={verb} category={_kind} highlight={ShowHighlight} style={Style} tint={Tint:x6} native={_specialTarget} object={root.Value} hit={hit.Value}");
 +            }
 +        }
 +        return true;
@@ -2844,35 +3073,59 @@ index 0000000000000000000000000000000000000000..692b64d0fc9a01afe92cd4573e6e10b1
 +        float half = MathF.Max(name ? UiText.Measure(atlas, _name) : 0f,
 +            verb ? UiText.Measure(atlas, _verb) : 0f) * .5f + 14f * scale;
 +        float bottom = top + step * (name && verb ? 2 : 1) + 8f * scale;
-+        b.Rect(x - half, top, x + half, bottom, .03f, .024f, .016f, .65f);
-+        Vector3 c = Colour;
-+        b.Rect(x - half, top, x + half, top + scale, c.X, c.Y, c.Z, .9f);
++        if (Background)
++        {
++            b.Rect(x - half, top, x + half, bottom, .03f, .024f, .016f, .65f);
++            Vector3 c = Colour;
++            b.Rect(x - half, top, x + half, top + scale, c.X, c.Y, c.Z, .9f);
++        }
 +        float baseline = top + atlas.Ascent + 3f * scale;
-+        if (name) UiText.Draw(b, atlas, _name, x - UiText.Measure(atlas, _name) * .5f, baseline, 0xffffffu, x + half);
-+        if (verb) UiText.Draw(b, atlas, _verb, x - UiText.Measure(atlas, _verb) * .5f, baseline + (name ? step : 0f), Tint, x + half);
++        if (name) Label(b, atlas, _name, x, baseline, half, scale, 0xffffffu);
++        if (verb) Label(b, atlas, _verb, x, baseline + (name ? step : 0f), half, scale, Tint);
++    }
++
++    private static void Label(VertexBatch b, GlyphAtlas atlas, string text, float x, float y, float half, float scale, uint color)
++    {
++        float left = x - UiText.Measure(atlas, text) * .5f;
++        if (!Background) UiText.Draw(b, atlas, text, left + scale, y + scale, 0x080808u, x + half + scale);
++        UiText.Draw(b, atlas, text, left, y, color, x + half);
 +    }
 +}
 diff --git a/managed/Services/Camera/EfpInteraction.cs b/managed/Services/Camera/EfpInteraction.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..437453b423a270948f1855e383b9ba8bec4de9c1
+index 0000000000000000000000000000000000000000..a4128f5d7ca82ddb0a0f544a00b40ef310fd9c71
 --- /dev/null
 +++ b/managed/Services/Camera/EfpInteraction.cs
-@@ -0,0 +1,31 @@
+@@ -0,0 +1,45 @@
 +using System.Numerics;
 +
 +namespace CX.Services.Camera;
++
++internal enum FocusKind { Door, Passage, Placeable, Item, Friend, Enemy, Loot }
 +
 +internal static class EfpInteraction
 +{
 +    internal static string Door(bool locked, bool open, bool transition) =>
 +        open ? (transition ? "Enter" : "Close") : locked ? "Locked" : "Open";
 +
-+    internal static uint Tint(string action, bool contextual) => !contextual ? 0xffc757u : action switch
++    internal static bool Includes(string preset, FocusKind kind, bool custom) => preset switch
 +    {
-+        "Attack" => 0xff4545u,
-+        "Talk" => 0x65d9ffu,
-+        _ => 0xffffffu
++        "doors" => kind is FocusKind.Door or FocusKind.Passage,
++        "objects" => kind is not (FocusKind.Friend or FocusKind.Enemy),
++        "creatures" => kind is FocusKind.Friend or FocusKind.Enemy,
++        "all" => true,
++        "custom" => custom,
++        _ => false
 +    };
++
++    internal static bool UseOutline(string style, bool nativeOutline) => style switch
++    {
++        "outlineonly" or "outline" => true,
++        "glow" => false,
++        _ => nativeOutline
++    };
++
++    internal static uint Tint(uint rgba, bool contextual) => contextual ? rgba >> 8 : 0xffc757u;
 +
 +    internal static Vector3 Colour(uint rgb) =>
 +        new Vector3((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255) / 255f;
@@ -5711,80 +5964,382 @@ index 145a31cd6f24662c03e713b820b5e77911988f2b..0c888722161cb4d0f34e40137fe7c46c
          IntPtr panel = QuickbarNative.Panel();
          float hx0 = 0f, hy0 = 0f, hx1 = 0f, hy1 = 0f;
  
+diff --git a/managed/Services/Workshop/WorkshopService.SelfCheck.cs b/managed/Services/Workshop/WorkshopService.SelfCheck.cs
+index dfd527c39709b9718b5a7610cdaa7d75478b2694..70455ab36750b21a9d7443ae1f50f24f1505fd0d 100644
+--- a/managed/Services/Workshop/WorkshopService.SelfCheck.cs
++++ b/managed/Services/Workshop/WorkshopService.SelfCheck.cs
+@@ -534,6 +534,35 @@ public sealed unsafe partial class WorkshopService
+         check.Expect(win.SelectedUid == "ws:1001" && win.ActiveRows[1].ConflictTag == "Shadowed",
+             "auto-selects #1 active mod and tags conflicting active partner");
+ 
++        // Use the actual rows and input handlers without writing live settings.
++        bool efpOn = true;
++        bool efpMount = false;
++        var built = new WorkshopWindow
++        {
++            SnapshotProvider = () => snap,
++            ReadEfp = () => efpOn,
++            SetEfp = value => efpOn = value,
++            OnToggleModUid = (_, _, _) => efpMount = true,
++            OnActivateModUidAt = (_, _, _) => efpMount = true
++        };
++        built.OpenAt(1280, 800, 18f, body, small);
++        built.MouseUp();
++        check.Expect(built.ActiveRows.Count == 3 && built.ActiveRows[0].Uid == WorkshopWindow.EfpUid
++            && built.ActiveRows[1].RawActiveSlot == 0 && !built.ActiveRows[1].CanStepUp,
++            "EFP belongs to the active list without consuming a mount slot");
++        built.MouseDown(built.ActiveCol.X + 40f, built.ActiveCol.Y + built.Em, clicks: 2);
++        built.MouseUp();
++        check.Expect(!efpOn && built.InactiveRows[0].Uid == WorkshopWindow.EfpUid
++            && built.SelectedInspector.DisplayTitle == "Enhanced First Person", "EFP deactivation and inspection");
++        built.MouseDown(built.InactiveCol.X + 40f, built.InactiveCol.Y + built.Em);
++        built.MouseMove(built.ActiveCol.X + 40f, built.ActiveCol.Y + built.Em);
++        built.MouseUp();
++        check.Expect(efpOn && !efpMount && built.ActiveRows[0].Uid == WorkshopWindow.EfpUid,
++            "EFP drag changes the camera switch without mounting files");
++        built.SetTier(1);
++        check.Expect(built.ActiveRows[0].Uid == WorkshopWindow.EfpUid, "built-in status shared with Dev list");
++        built.Close();
++
+         // Source filter chips & Search filter + clear
+         win.SourceFilterRect(2, out float sfx0, out float sfx1, out float sfy0, out float sfy1); // OVR
+         win.MouseDown((sfx0 + sfx1) * 0.5f, (sfy0 + sfy1) * 0.5f); win.MouseUp();
+diff --git a/managed/Services/Workshop/WorkshopService.cs b/managed/Services/Workshop/WorkshopService.cs
+index ba4748a28676e0ea01cde4da310599ee02d92644..d0bf9737b995269676b8fd32d3ed11bd60eb95ef 100644
+--- a/managed/Services/Workshop/WorkshopService.cs
++++ b/managed/Services/Workshop/WorkshopService.cs
+@@ -96,6 +96,14 @@ public sealed unsafe partial class WorkshopService : IExtenderService
+ 
+         _s.Win.Log = log;
+         _s.Win.SnapshotProvider = GetSnapshot;
++#if WINDOWS
++        _s.Win.ReadEfp = static () => CX.Services.Camera.CameraModes.ModEnabled.V;
++        _s.Win.SetEfp = static enabled =>
++        {
++            var master = CX.Services.Camera.CameraModes.ModEnabled;
++            if (!master.Enforced && !master.Disabled && master.V != enabled) master.Set(enabled);
++        };
++#endif
+         _s.Win.ReportProvider = RustHost.WorkshopReportText;
+         _s.Win.FetchStatusProvider = _s.Fetcher.SnapshotStatus;
+         _s.Win.OnToggleModUid = static (tier, uid, enabled) =>
 diff --git a/managed/Services/Workshop/WorkshopWindow.Draw.cs b/managed/Services/Workshop/WorkshopWindow.Draw.cs
-index 8f3ab28ea1edea4815d2188cbcd3f123939c310d..917dd93bdae18ce25a7907645e8b94674ab08b59 100644
+index 8f3ab28ea1edea4815d2188cbcd3f123939c310d..e9f9e88a79e0beb97f486d8f47cd380aee76172f 100644
 --- a/managed/Services/Workshop/WorkshopWindow.Draw.cs
 +++ b/managed/Services/Workshop/WorkshopWindow.Draw.cs
-@@ -317,7 +317,21 @@ public sealed partial class WorkshopWindow
+@@ -317,7 +317,9 @@ public sealed partial class WorkshopWindow
          }
  
          if (View == ManagerView.ModManager)
 +        {
              DrawSubToolbar(b, skin, small);
-+#if WINDOWS
-+            float top = ToolbarBottom() - BuiltInH;
-+            bool enabled = CX.Services.Camera.CameraModes.ModEnabled.V;
-+            Fill(b, X + 1f, top, X + W - 1f, top + 1f, Role.ColBorder, BgAlpha);
-+            float baseline = top + (BuiltInH - SmallLh) * 0.5f + small.Ascent;
-+            float label = DrawText(b, small, "Enhanced First Person", X + Pad, baseline, Role.Hi, ModSwitchLeft - Em);
-+            if (label + Em < ModSwitchLeft - Em)
-+                DrawText(b, small, "Built-in mod  /  All profiles", label + Em, baseline, Role.Tx2, ModSwitchLeft - Em);
-+            DrawButtonBox(b, skin, small, enabled ? "Enabled" : "Disabled", ModSwitchLeft,
-+                top + 0.2f * Em, X + W - Pad, ToolbarBottom() - 0.2f * Em,
-+                active: enabled, hot: OnModSwitch(_lastMx, _lastMy));
-+#endif
 +        }
      }
  
      private void DrawSubToolbar(VertexBatch b, Skin? skin, GlyphAtlas small)
+@@ -586,7 +588,7 @@ public sealed partial class WorkshopWindow
+ 
+                 float xCursor = col.X + 0.55f * Em;
+ 
+-                if (activeList)
++                if (activeList && r.Uid != EfpUid)
+                 {
+                     float gx = xCursor, gw = 0.65f * Em, gyMid = top + RowH * 0.5f;
+                     Role gripRole = hovered || selected ? Role.Hi : Role.Grip;
+@@ -617,10 +619,18 @@ public sealed partial class WorkshopWindow
+                 {
+                     if (activeList)
+                     {
+-                        DrawMiniButton(b, small, "^", i, 0, out float bx0, _hoverModUid == r.Uid && _hoverInlineBtn == 0, r.CanStepUp);
+-                        DrawMiniButton(b, small, "v", i, 1, out _, _hoverModUid == r.Uid && _hoverInlineBtn == 1, r.CanStepDn);
+-                        DrawMiniButton(b, small, "-", i, 2, out _, _hoverModUid == r.Uid && _hoverInlineBtn == 2, true);
+-                        rightEdge = bx0 - 0.35f * Em;
++                        if (r.Uid == EfpUid)
++                        {
++                            DrawMiniButton(b, small, "-", i, 2, out float edge, _hoverModUid == r.Uid && _hoverInlineBtn == 2, true);
++                            rightEdge = edge - 0.35f * Em;
++                        }
++                        else
++                        {
++                            DrawMiniButton(b, small, "^", i, 0, out float bx0, _hoverModUid == r.Uid && _hoverInlineBtn == 0, r.CanStepUp);
++                            DrawMiniButton(b, small, "v", i, 1, out _, _hoverModUid == r.Uid && _hoverInlineBtn == 1, r.CanStepDn);
++                            DrawMiniButton(b, small, "-", i, 2, out _, _hoverModUid == r.Uid && _hoverInlineBtn == 2, true);
++                            rightEdge = bx0 - 0.35f * Em;
++                        }
+                     }
+                     else
+                     {
+@@ -741,6 +751,7 @@ public sealed partial class WorkshopWindow
+ 
+             for (int i = 0; i < 8; i++)
+             {
++                if (_inspector.Uid == EfpUid && i != 0) continue;
+                 InspButtonRect(i, out float bx0, out float bx1, out float by0, out float by1);
+                 string lbl;
+                 bool enabled;
 diff --git a/managed/Services/Workshop/WorkshopWindow.Input.cs b/managed/Services/Workshop/WorkshopWindow.Input.cs
-index 308fc6716872c042fef5de907151bcdc9e029a8a..5cfab919a6e0db8ccc3d3eb7dcf58429f3605360 100644
+index 308fc6716872c042fef5de907151bcdc9e029a8a..f8d70db0be4aa65cd2271df960d1f7c8aadea00f 100644
 --- a/managed/Services/Workshop/WorkshopWindow.Input.cs
 +++ b/managed/Services/Workshop/WorkshopWindow.Input.cs
-@@ -260,6 +260,22 @@ public sealed partial class WorkshopWindow
+@@ -500,6 +500,7 @@ public sealed partial class WorkshopWindow
+             UiSound.PlayCheck();
+             CancelRename();
+             OnSetTierAllEnabled?.Invoke(_activeTier, true);
++            if (ReadEfp != null && ReadEfp() != true) SetEfp?.Invoke(true);
+             Relayout();
+             return true;
+         }
+@@ -509,6 +510,7 @@ public sealed partial class WorkshopWindow
+             UiSound.PlayCheck();
+             CancelRename();
+             OnSetTierAllEnabled?.Invoke(_activeTier, false);
++            if (ReadEfp != null && ReadEfp() != false) SetEfp?.Invoke(false);
+             Relayout();
+             return true;
+         }
+@@ -524,7 +526,7 @@ public sealed partial class WorkshopWindow
+                 {
+                     UiSound.PlayCheck();
+                     SelectMod(row.Uid, scrollIntoView: false);
+-                    OnToggleModUid?.Invoke(_activeTier, row.Uid, true);
++                    ToggleRow(_activeTier, row.Uid, true);
+                     Relayout();
+                     return true;
+                 }
+@@ -532,7 +534,7 @@ public sealed partial class WorkshopWindow
+                 {
+                     UiSound.PlayCheck();
+                     SelectMod(row.Uid, scrollIntoView: false);
+-                    OnToggleModUid?.Invoke(_activeTier, row.Uid, true);
++                    ToggleRow(_activeTier, row.Uid, true);
+                     Relayout();
+                     return true;
+                 }
+@@ -551,6 +553,7 @@ public sealed partial class WorkshopWindow
+             ModRowVm row = _activeRows[actIdx];
+             for (int b = 0; b < 3; b++)
+             {
++                if (row.Uid == EfpUid && b != 2) continue;
+                 InlineActiveBtnRect(actIdx, b, out float bx0, out float bx1, out float by0, out float by1);
+                 if (In(mx, my, bx0, bx1, by0, by1))
+                 {
+@@ -569,7 +572,7 @@ public sealed partial class WorkshopWindow
+                     {
+                         UiSound.PlayCheck();
+                         if (row.IsSeparator) OnRemoveSeparator?.Invoke(_activeTier, row.Uid);
+-                        else OnToggleModUid?.Invoke(_activeTier, row.Uid, false);
++                        else ToggleRow(_activeTier, row.Uid, false);
+                     }
+                     Relayout();
+                     return true;
+@@ -582,7 +585,7 @@ public sealed partial class WorkshopWindow
+                 if (row.IsSeparator)
+                     OnSetSeparatorCollapsed?.Invoke(_activeTier, row.Uid, !row.SepCollapsed);
+                 else
+-                    OnToggleModUid?.Invoke(_activeTier, row.Uid, false);
++                    ToggleRow(_activeTier, row.Uid, false);
+                 Relayout();
+                 return true;
              }
+@@ -889,6 +892,7 @@ public sealed partial class WorkshopWindow
+         if (!_inspector.Exists) return;
+         string uid = _inspector.Uid;
+         byte tier = _inspector.Tier;
++        if (uid == EfpUid && slot != 0) return;
+         if (slot >= 1 && slot <= 4)
+         {
+             UiSound.PlayButton();
+@@ -930,7 +934,7 @@ public sealed partial class WorkshopWindow
+                 if (_inspector.Source != 2)
+                 {
+                     UiSound.PlayCheck();
+-                    OnToggleModUid?.Invoke(tier, uid, !_inspector.Enabled);
++                    ToggleRow(tier, uid, !_inspector.Enabled);
+                     Relayout();
+                 }
+                 break;
+@@ -1061,7 +1065,8 @@ public sealed partial class WorkshopWindow
  
-             _searchFocused = false;
-+#if WINDOWS
-+            if (BuiltInH > 0f && my >= ToolbarBottom() - BuiltInH)
+             float cy = ActiveCol.ToContent(my) - 0.2f * Em;
+             int slot = (int)MathF.Round(cy / RowH);
+-            _dropVisualSlot = Math.Clamp(slot, 0, _activeRows.Count);
++            _dropVisualSlot = _dragModUid == EfpUid ? 0 : Math.Clamp(slot,
++                _activeRows.Count > 0 && _activeRows[0].Uid == EfpUid ? 1 : 0, _activeRows.Count);
+         }
+     }
+ 
+@@ -1092,6 +1097,17 @@ public sealed partial class WorkshopWindow
+             _dropOnActive = false;
+             _dropOnInactive = false;
+ 
++            if (dragUid == EfpUid)
 +            {
-+                BlurTextFields();
-+                if (OnModSwitch(mx, my))
++                if ((dropActive && !fromActive) || (dropInactive && fromActive))
 +                {
-+                    var master = CX.Services.Camera.CameraModes.ModEnabled;
-+                    if (!master.Enforced && !master.Disabled)
-+                    {
-+                        UiSound.PlayCheck();
-+                        master.Set(!master.V);
-+                    }
++                    ToggleRow(_activeTier, dragUid, dropActive);
++                    _selectedUid = dragUid;
++                    Relayout();
++                    ScrollToMod(dragUid);
 +                }
 +                return true;
 +            }
-+#endif
-             return HandleSubToolbarDown(mx, my);
-         }
+             if (dropActive)
+             {
+                 int srcVisIdx = fromActive ? FindActiveRowIndex(dragUid) : -1;
+@@ -1108,7 +1124,7 @@ public sealed partial class WorkshopWindow
+             }
+             else if (dropInactive && fromActive && !dragIsSep)
+             {
+-                OnToggleModUid?.Invoke(_activeTier, dragUid, false);
++                ToggleRow(_activeTier, dragUid, false);
+                 _selectedUid = dragUid;
+                 Relayout();
+             }
+@@ -1122,6 +1138,7 @@ public sealed partial class WorkshopWindow
+     private int ResolveUnfilteredActiveSlot(int visualSlot)
+     {
+         if (_activeRows.Count == 0) return _unfilteredActiveCount;
++        if (_activeRows[0].Uid == EfpUid && visualSlot <= 1) return 0;
+         if (visualSlot <= 0) return _activeRows[0].RawActiveSlot;
+         if (visualSlot >= _activeRows.Count)
+         {
+@@ -1312,6 +1329,7 @@ public sealed partial class WorkshopWindow
+         if (visIdx < 0 || targetVis < 0 || targetVis >= _activeRows.Count)
+             return -1;
+         ModRowVm neighbor = _activeRows[targetVis];
++        if (neighbor.Uid == EfpUid) return -1;
+         int preRemovalSlot = delta < 0
+             ? neighbor.RawActiveSlot
+             : HidesCollapsedSections && neighbor.IsSeparator && neighbor.SepCollapsed
+@@ -1353,6 +1371,7 @@ public sealed partial class WorkshopWindow
  
+     private string FindModTitle(string uid)
+     {
++        if (uid == EfpUid) return "Enhanced First Person";
+         foreach (WorkshopModEntry m in _snap.Mods)
+             if (m.Uid == uid) return m.DisplayTitle;
+         return uid;
+diff --git a/managed/Services/Workshop/WorkshopWindow.Keyboard.cs b/managed/Services/Workshop/WorkshopWindow.Keyboard.cs
+index 85af2031a9ff2610bf6e0046bf6b5e46a7978cd0..0b45ad24f94048555a85e8ecff311801559ad270 100644
+--- a/managed/Services/Workshop/WorkshopWindow.Keyboard.cs
++++ b/managed/Services/Workshop/WorkshopWindow.Keyboard.cs
+@@ -282,7 +282,7 @@ public sealed partial class WorkshopWindow
+                     if (_inspector.IsSeparator)
+                         OnSetSeparatorCollapsed?.Invoke(_inspector.Tier, _inspector.Uid, !_inspector.SepCollapsed);
+                     else
+-                        OnToggleModUid?.Invoke(_inspector.Tier, _inspector.Uid, !_inspector.Enabled);
++                        ToggleRow(_inspector.Tier, _inspector.Uid, !_inspector.Enabled);
+                     Relayout();
+                 }
+                 return true;
 diff --git a/managed/Services/Workshop/WorkshopWindow.cs b/managed/Services/Workshop/WorkshopWindow.cs
-index 65b49431c12e405c1c8aa7e9900620084e8f0364..ec7ea0111a133e2341b7bdee3f2df9b19a45cf4d 100644
+index 65b49431c12e405c1c8aa7e9900620084e8f0364..e6ee06a86201901efabd421ebe161fef2f0d8ec6 100644
 --- a/managed/Services/Workshop/WorkshopWindow.cs
 +++ b/managed/Services/Workshop/WorkshopWindow.cs
-@@ -685,7 +685,15 @@ public sealed partial class WorkshopWindow
+@@ -191,6 +191,32 @@ public sealed partial class WorkshopWindow
+     public Func<WorkshopSnapshotData>? SnapshotProvider;
+     public Func<string>? ReportProvider;
+     public Func<(bool InFlight, string Message)>? FetchStatusProvider;
++    // Visible in either tier, with a single runtime switch. Never add this
++    // entry to the asset snapshot, section lists, mount order or conflict graph.
++    internal const string EfpUid = "builtin:efp";
++    internal Func<bool>? ReadEfp;
++    internal Action<bool>? SetEfp;
++
++    private void ToggleRow(byte tier, string uid, bool enabled)
++    {
++        if (uid == EfpUid) SetEfp?.Invoke(enabled);
++        else OnToggleModUid?.Invoke(tier, uid, enabled);
++    }
++
++    private WorkshopModEntry? BuiltInEntry()
++    {
++        if (ReadEfp == null || SetEfp == null) return null;
++        bool on = ReadEfp();
++        return new WorkshopModEntry {
++            Uid = EfpUid, Tier = _activeTier, Enabled = on, Mounted = on,
++            Source = 1, SourceKind = 12, DisplayTitle = "Enhanced First Person",
++            Version = "Revision 14", Author = "Hyperbog", SummaryDesc = "EFP camera and gameplay",
++            Description = "First-person camera, movement, jumping and contextual interactions. "
++                + "Double-click or drag between lists to switch EFP for all profiles. "
++                + "Open Camera > Enhanced First Person for controls. Asset priority and Dev tier pausing do not affect this built-in mod."
++        };
++    }
++
+     public Action<byte, string, bool>? OnToggleModUid;
+     public Action<byte, string, int>? OnActivateModUidAt;
+     public Action<string, string>? OnSetTitleUid;
+@@ -884,6 +910,8 @@ public sealed partial class WorkshopWindow
+                 }
+             }
  
-     private float ActiveSubToolbarH => View == ManagerView.ModManager ? SubToolbarH : 0f;
-     private float DisabledBannerH => !_snap.EnabledBoot || !WorkshopKnobs.UiEnabled() ? 1.85f * Em : 0f;
--    private float ToolbarBottom() => Y + HeaderH + ToolbarH + ActiveSubToolbarH;
-+    private float ToolbarBottom() => Y + HeaderH + ToolbarH + ActiveSubToolbarH + BuiltInH;
-+#if WINDOWS
-+    private float BuiltInH => View == ManagerView.ModManager ? 2.1f * Em : 0f;
-+    private float ModSwitchLeft => X + W - Pad - 8f * Em;
-+    private bool OnModSwitch(float x, float y) => BuiltInH > 0f && In(x, y, ModSwitchLeft, X + W - Pad,
-+        ToolbarBottom() - BuiltInH + 0.2f * Em, ToolbarBottom() - 0.2f * Em);
-+#else
-+    private float BuiltInH => 0f;
-+#endif
-     private float BodyTop() => ToolbarBottom() + DisabledBannerH;
-     private float BodyBottom() => Y + H - FooterH;
++            var builtin = BuiltInEntry();
++            if (builtin != null) modByUid[EfpUid] = builtin;
+             string prevSel = _selectedUid;
+             if (string.IsNullOrEmpty(_selectedUid) || !modByUid.TryGetValue(_selectedUid, out WorkshopModEntry? selEntry) || selEntry.Tier != _activeTier)
+             {
+@@ -929,8 +957,25 @@ public sealed partial class WorkshopWindow
+                 }
+             }
  
++            if (string.IsNullOrEmpty(_selectedUid) && builtin != null) _selectedUid = EfpUid;
+             bool insideCollapsedSep = false;
+             int visibleActiveMods = 0;
++            int builtinActive = 0;
++            if (builtin != null)
++            {
++                if (builtin.Enabled) builtinActive = 1;
++                else _unfilteredInactiveCount++;
++                if ((_sourceFilter is 0 or 3) && MatchesSearch(builtin, _modSearch))
++                {
++                    var row = new ModRowVm {
++                        Uid = EfpUid, Tier = _activeTier, Enabled = builtin.Enabled, Mounted = builtin.Enabled,
++                        Source = builtin.Source, SourceKind = builtin.SourceKind, SourceBadge = "Built-in",
++                        Title = builtin.DisplayTitle, SubLine = "Revision 14  ·  Hyperbog  ·  All profiles",
++                    };
++                    if (builtin.Enabled) { _activeRows.Add(row); visibleActiveMods++; }
++                    else _inactiveRows.Add(row);
++                }
++            }
+ 
+             foreach (WorkshopModEntry m in _snap.Mods)
+             {
+@@ -1067,8 +1112,8 @@ public sealed partial class WorkshopWindow
+                 ? $"{tierLbl} Inactive ({_inactiveRows.Count}/{_unfilteredInactiveCount + _unfilteredOrphanCount}, {_unfilteredOrphanCount} orphan)"
+                 : $"{tierLbl} Inactive ({_inactiveRows.Count})";
+             _activeHeader = _activeTier == 1 && _snap.DevMasterOff
+-                ? "Dev Active (PAUSED — Dev Tier: OFF)"
+-                : $"{tierLbl} Active ({visibleActiveMods}/{_unfilteredActiveModCount} · top wins)";
++                ? (builtinActive == 1 ? "Dev assets paused · EFP active" : "Dev Active (PAUSED — Dev Tier: OFF)")
++                : $"{tierLbl} Active ({visibleActiveMods}/{_unfilteredActiveModCount + builtinActive} · top wins)";
+             _profileBtnLabel = $"Profile: {_snap.ActiveProfile}";
+ 
+             InactiveCol.ContentH = _inactiveRows.Count * RowH + 0.4f * Em;
+@@ -1246,6 +1291,15 @@ public sealed partial class WorkshopWindow
+             ("Size", FormatSize(m.SizeBytes)),
+             ("Overlaps", $"{m.ConflictWins} wins · {m.ConflictLosses} shadowed" + (m.TwoDaConflictCount > 0 ? $" · {m.TwoDaConflictCount} [2DA]" : "")),
+         };
++        if (m.Uid == EfpUid)
++        {
++            statusBadge = m.Enabled ? "Active" : "Inactive";
++            sourceBadge = "All profiles";
++            kindBadge = "Built-in";
++            meta.Clear();
++            meta.Add(("Type", "Camera and gameplay"));
++            meta.Add(("Requires", "NWNCX:EE with Alloy"));
++        }
+         if (m.PinWins > 0 || m.PinLosses > 0)
+             meta.Add(("File Pins", $"+{m.PinWins} pinned win(s) · -{m.PinLosses} pinned away"));
+         if (!string.IsNullOrEmpty(m.Version)) meta.Add(("Version", m.Version));
+@@ -1276,7 +1330,7 @@ public sealed partial class WorkshopWindow
+             AddWrapped(warns, Small, $"{m.MisplacedRootFiles} NWN file(s) sit directly in the Steam root instead of override/ or another subfolder.", textW - Em);
+         if (m.OversizedResRefCount > 0)
+             AddWrapped(warns, Small, $"{m.OversizedResRefCount} override file(s) exceed NWN's 16-character ResRef limit.", textW - Em);
+-        if (m.Enabled && m.TotalFiles == 0 && m.MisplacedRootFiles == 0)
++        if (m.Uid != EfpUid && m.Enabled && m.TotalFiles == 0 && m.MisplacedRootFiles == 0)
+             AddWrapped(warns, Small, "No mountable NWN resource files were found in this package.", textW - Em);
+ 
+         string descRaw = string.IsNullOrWhiteSpace(m.Description)
 diff --git a/managed/Ui/KnobPanel.cs b/managed/Ui/KnobPanel.cs
 index 42c26db65f5a6fdfa210f7567d10a3224c95f218..5fc3ee656cf670fa9aa36f54bbfdbffa862402b9 100644
 --- a/managed/Ui/KnobPanel.cs
@@ -8581,10 +9136,10 @@ index 22cfb67347446dce8d044103baf1d6b476cfa7fc..12fcbcca26c44347a1d7777370c3542b
      let prev = PREV_OVER_UI.swap(over_ui, Ordering::AcqRel);
 diff --git a/tools/efp-gameplay-check/Program.cs b/tools/efp-gameplay-check/Program.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..73bae5332bd462db1837f7b4882209138eca0310
+index 0000000000000000000000000000000000000000..e2f121301f8bdbe1fcca4049fccecae01ab1af04
 --- /dev/null
 +++ b/tools/efp-gameplay-check/Program.cs
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,141 @@
 +using System;
 +using System.Numerics;
 +using CX.Services.Camera;
@@ -8643,11 +9198,25 @@ index 0000000000000000000000000000000000000000..73bae5332bd462db1837f7b488220913
 +EfpSettings.Upgrade(cfg);
 +test.Expect(cfg["efp.enabled"] == "0" && cfg["driving.offsety"] == "2"
 +    && cfg["driving.pindist"] == "0.08", "prefer explicit selection and keep custom third-person tuning");
-+test.Expect(EfpInteraction.Tint("Attack",true) == 0xff4545u && EfpInteraction.Tint("Talk",true) == 0x65d9ffu,
++foreach (FocusKind kind in Enum.GetValues<FocusKind>())
++{
++    test.Expect(EfpInteraction.Includes("doors", kind, true) == (kind is FocusKind.Door or FocusKind.Passage),
++        "doors only includes transfer and local doors");
++    test.Expect(!EfpInteraction.Includes("off", kind, true) && EfpInteraction.Includes("all", kind, false),
++        "off and all override custom filters");
++    test.Expect(!EfpInteraction.Includes("custom", kind, false) && EfpInteraction.Includes("custom", kind, true),
++        "custom visibility is per category");
++    test.Expect(EfpInteraction.Includes("creatures", kind, false) != EfpInteraction.Includes("objects", kind, true),
++        "object and creature selections are separate");
++}
++test.Expect(EfpInteraction.UseOutline("outlineonly",false) && EfpInteraction.UseOutline("outline",false)
++    && !EfpInteraction.UseOutline("glow",true) && EfpInteraction.UseOutline("cx",true)
++    && !EfpInteraction.UseOutline("cx",false), "local style overrides or follows native");
++test.Expect(EfpInteraction.Tint(0xff4545ffu,true) == 0xff4545u && EfpInteraction.Tint(0x65d9ffffu,true) == 0x65d9ffu,
 +    "hostile and conversation colours");
-+test.Expect(EfpInteraction.Tint("Loot",true) == 0xffffffu && EfpInteraction.Colour(EfpInteraction.Tint("Locked",true)) == Vector3.One,
++test.Expect(EfpInteraction.Tint(0xffffffffu,true) == 0xffffffu && EfpInteraction.Colour(EfpInteraction.Tint(0xffffffffu,true)) == Vector3.One,
 +    "corpses and locked doors use white");
-+test.Expect(EfpInteraction.Tint("Talk",false) == 0xffc757u, "optional classic gold");
++test.Expect(EfpInteraction.Tint(0x65d9ffffu,false) == 0xffc757u, "optional classic gold");
 +test.Expect(EfpInteraction.HighlightIndex(2,2,-1,true) == -1 && EfpInteraction.HighlightIndex(1,3,1,true) == 1,
 +    "append a new focus or reuse the matching native slot");
 +test.Expect(EfpInteraction.HighlightIndex(0,3,1,false) == 0 && EfpInteraction.HighlightIndex(1,3,1,false) == 2

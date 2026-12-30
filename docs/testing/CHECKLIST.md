@@ -1,5 +1,12 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 14 · desktop acceptance
+
+- [ ] Open Mod Manager. Search for EFP in All on both tiers. Inspect the row and try double-click, drag and Space. Confirm activation state, normal package order and EFP settings visibility. Re-enable EFP for gameplay.
+- [ ] With default settings compare a local door, a transition door, a chest, a corpse, a hostile and a friendly NPC. Expect only white door outlines, a dot and no extra EFP labels. Confirm native plates remain.
+- [ ] Change the preset, style, category swatches, fallback glow and label scope. Try a locked chest with visuals off. Compare the native radial menu, Alt, Tab, spells and ordinary Driving.
+- [ ] Repeat the two-way arrival test, dialogue, combat, wall sliding and standing jumps. Check persistence after relaunch and preserve each log.
+
 ## Revision 13 · desktop acceptance
 
 - [ ] Enter and leave the same building without touching the mouse. Repeat at an angled door and an outdoor boundary. Hold forward on one pass. Verify facing, no immediate return, stable FOV, and free mouse control. Save and reload with an intentional heading. Compare [efp-arrival] with actual direction.

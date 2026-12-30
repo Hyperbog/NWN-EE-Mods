@@ -6,6 +6,14 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 **Windows x64 test candidate.** The desktop has revision 13 (`ab0121b3`). Keep `cace4824` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
+### Revision 14 · active and inactive lists, door outlines
+
+The owner confirmed correct arrival facing in ab0121b3. Keep that camera and the movement code. The previous EFP banner and duplicated labels in the owner's screenshots prompted this revision. The built-in entry now uses the actual Active and Inactive collections, with selection, search, inspection, drag, keyboard and activation. Both tiers share one global EFP setting. Exclude it from package ranks and disk mounts. The camera switch stays independent.
+
+Default to Doors only, white Outline, no fill with fallback glow off, and reticle labels off. The new preset replaces the former efp.highlight flag. Keep the CX style unchanged. Custom categories group containers with usable placeables and distinguish local and transition doors. Verify actual outline visibility, multiple simultaneous targets and Tab/spell priority. CX shares one fill opacity across a frame's outline mask. Preserve ab0121b3 as the immediate rollback.
+
+**Next action** — Verify the Revision 14 Windows package and backup before installing.
+
 ### Revision 13 · arrivals, highlights and mod control
 
 Built against the pinned official CX v0.19.1. Align EFP yaw once from the incoming player orientation when the same player changes areas. A nearby transition door in front of the player can reverse that heading. Initial loads and module teardown reset the comparison. Check [efp-arrival] with the observed first frame. Test angled and outdoor arrivals, scripts, holding forward and reloading. Brief stationary pose gaps can reuse a same-owner sample for at most 200 ms with fresh collision checks.
@@ -16,7 +24,7 @@ The Mod & Asset Manager has a built-in Enhanced First Person switch across profi
 
 Verified the Windows artifact SHA-256 92e0b3734d2835d63719aecb8365ba3014ceb5dbba5b696767b7f076fa9a7253 and inner package f220f39a224e7a5ce0e1b0857b0da4e17fa68727f944bdad09e22b52f637ac86. Installed only version.dll, SHA-256 0041b9cb2025702a3ad454202359351ca660cef7bbbadd1c8a6d0648a899a9d2. All five DLLs matched and the 104 backed-up profile files stayed unchanged. The private cace4824 rollback includes all five previous DLLs, three logs, settings, the override and 97 save files.
 
-**Next action** — Run the [Revision 13 desktop checklist](docs/testing/CHECKLIST.md) starting with a two-way door transition without moving the mouse. Check highlight colors, the off switch and both levels of camera control. Preserve cx.log and settings after closing the game.
+**Earlier test plan** — Run the [Revision 13 desktop checklist](docs/testing/CHECKLIST.md) starting with a two-way door transition without moving the mouse. Check highlight colors, the off switch and both levels of camera control. Preserve cx.log and settings after closing the game.
 
 ### Revision 12 desktop playtest · 30 December 2026
 
