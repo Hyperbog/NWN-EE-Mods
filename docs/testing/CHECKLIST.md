@@ -1,5 +1,12 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 13 · desktop acceptance
+
+- [ ] Enter and leave the same building without touching the mouse. Repeat at an angled door and an outdoor boundary. Hold forward on one pass. Verify facing, no immediate return, stable FOV, and free mouse control. Save and reload with an intentional heading. Compare [efp-arrival] with actual direction.
+- [ ] Test one hostile, a conversation NPC, a corpse, a locked chest and a door. Expect red, cyan and white as appropriate. Compare CX Glow and Outline on the same object, then disable focused highlights. Check prompts, Unlock, Bash, Alt, Tab and spell selection.
+- [ ] Turn off EFP in Mod & Asset Manager. Verify normal Driving, pointer, keyboard, settings search and a hidden EFP panel. Restart disabled, restore from the same row and verify preferences. The Camera switch alone should leave the panel visible.
+- [ ] Check Options, CX gear, dialogue, death, walking, combat near walls and stationary and moving jumps. Close and save the logs before relaunching.
+
 ## Revision 12 · reticle targeting and camera transitions
 
 - [ ] Aim at a known locked chest. Confirm name, highlight and locked status. Right-click without Alt and compare available object actions with free cursor selection. Repeat with an unlocked container, door, NPC, hostile and ground item.

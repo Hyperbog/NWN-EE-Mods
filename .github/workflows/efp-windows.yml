@@ -62,7 +62,7 @@ jobs:
             services::camera::efp::tests:: \
             end_follow_forgets_pose_even_when_the_address_is_reused \
             win_ray_arguments_are_independent_writable_copies | tee camera-tests.log
-          grep -F '16 passed; 0 failed; 0 ignored' camera-tests.log
+          grep -F '18 passed; 0 failed; 0 ignored' camera-tests.log
 
       - name: Check landing, movement, combat poses and local render records
         working-directory: cx-build

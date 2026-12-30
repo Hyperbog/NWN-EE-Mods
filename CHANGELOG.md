@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## M11-CX0191 development candidate
 
+- Revision 13 adjusts arrival facing once per area transfer and tolerates short stationary pose interruptions. Add a built-in Enhanced First Person switch in the Mod & Asset Manager and separate target name, action, highlight and contextual color controls. Keep native selection styles and reserve click and pick diagnostics.
+
 - Add an object name, action prompt and highlight to center aiming. Use the first-person sight line for native world feedback and secondary interactions.
 - Acquire the validated area camera independently of mouse capture and preserve the lens across CX settings handoff. Trace takeoff pose without changing jump physics.
 

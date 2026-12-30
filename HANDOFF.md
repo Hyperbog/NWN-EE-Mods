@@ -6,6 +6,22 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 **Windows x64 test candidate.** The desktop has revision 12 (`cace4824`). Keep `6950be6a` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
+### Revision 13 · arrivals, highlights and mod control
+
+Built against the pinned official CX v0.19.1. Align EFP yaw once from the incoming player orientation when the same player changes areas. A nearby transition door in front of the player can reverse that heading. Initial loads and module teardown reset the comparison. Check [efp-arrival] with the observed first frame. Test angled and outdoor arrivals, scripts, holding forward and reloading. Brief stationary pose gaps can reuse a same-owner sample for at most 200 ms with fresh collision checks.
+
+The Mod & Asset Manager has a built-in Enhanced First Person switch across profiles. Off hides the settings and routes the camera to Driving while retaining the EFP preference. The Camera page keeps its own switch. The independent name, action, highlight and color controls follow the global CX selection style. Check native targeting, visibility, menu input and persistence. Keep cace4824 for immediate rollback. Publication remains on hold.
+
+**Next action** — Verify the Revision 13 Windows artifact and the desktop backup before installation.
+
+### Revision 12 desktop playtest · 30 December 2026
+
+Reviewed three closed cace4824 sessions on official CX v0.19.1 against 6950be6a and 5ce489f2. The private archive EFP-cace4824-Playtest-private.zip and EFP-Revision-12-Review.md preserve the evidence outside Git. Latest cx.log SHA-256 is 46ceb899d44e117b6225d2cf189eea98f9f97ac48fded0c5e9ddd1a851fbaa9c. No runtime changes. Keep 6950be6a for rollback.
+
+All five traced right-clicks opened matching menus, including Open, Unlock and Bash on a locked door. Check the extra plain menu after Open, a locked chest and two Enter hover mismatches. Reserve click diagnostics beyond the 96-event focus cap. All 14 jumps landed. Four stationary samples in cx.1.log launched in 0.49–0.55 ms and reached 1 cm draw rise in 8.37–9.07 ms. Keep physics. Ten post-load area markers preceded EFP activation by 2.4–54.2 ms. Two 45° samples followed a pose wait before reload.
+
+**Prior recommendation** — Address the owner's backwards arrival report first. Capture destination orientation before idle or movement facing writes, then align yaw once on verified transfers. Avoid universal 180° flips. Preserve clipping protection. Proposed follow-ups include independent focus highlighting with hostility and loot colors, and a built-in Mod & Asset Manager switch that hides EFP settings while disabled. Retain the existing camera toggle. Review only, pending owner direction.
+
 ### Revision 12 · reticle interaction and camera continuity
 
 A second short 6950be6a session captured five stationary launches with no movement intent. All landed. Accepted Space to launch was 0.45–0.76 ms and draw-camera rise was 7.62–9.42 ms. Keep the jump motor. The earlier knee-bend observation remains relevant. New diagnostics add input routing, foot lift and minimum relative head, pelvis and absolute eye height changes during the first 150 ms.
@@ -16,7 +32,7 @@ Captured EFP aiming uses a center ray for the prompt, a temporary Alloy highligh
 
 The verified desktop artifact SHA-256 is 378ee4c89d093009735c27b45e21f2db67bcd6fa91ea8cf050b8db8040f1497f and the inner package is 1fab5ebce5baa5f7543e1a85c514ca39b3e69f7c30da2cf3cf60654ff4282c06. Installed only version.dll, SHA-256 360eca3b1523746edd6342bc7759e426dab1b0f5eb383dcfe894921d60dfecb2. Checked all five runtime files and all backed-up profile hashes. The private 6950be6a rollback includes two logs and 97 save files.
 
-**Next action** — Owner playtest using the [revision 12 checklist](docs/testing/CHECKLIST.md), starting with a known locked chest. Compare the prompt, left-click and right-click actions with Alt targeting. Check new area entry without moving the mouse and the CX gear transition. Preserve the resulting log before relaunching.
+**Prior test plan** — Owner playtest using the [revision 12 checklist](docs/testing/CHECKLIST.md), starting with a known locked chest. Compare the prompt, left-click and right-click actions with Alt targeting. Check new area entry without moving the mouse and the CX gear transition. Preserve the resulting log before relaunching.
 
 ### Revision 11 playtest review · 2026-12-30
 
