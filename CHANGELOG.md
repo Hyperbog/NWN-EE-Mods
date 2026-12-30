@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## M11-CX0191 development candidate
 
+- Request one native movement update on each walk/run transition while moving forward in eligible first-person gameplay. No key bindings changed.
+
 - Migrated the EFP patch to official CX v0.19.1. Preserved shadow fading and added regression coverage for first-person rendering during fades.
 
 ## 2026-12-29 · M11-CX0190 development candidate

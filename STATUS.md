@@ -6,6 +6,12 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 **Windows x64 test candidate.** Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
+### Desktop comparison and Shift response
+
+The owner reported a good session on the approved 5ce489f2 reference with a small Shift-run delay. The fresh client log confirms that revision. The earlier laptop issues were camera exits at obstacles and in dialogue, combat clipping and disrupted attack animation. Retest those on the new client before drawing conclusions.
+
+[Windows migration build 093e3e5a](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52677774971) passed and its archive, source identities and five DLLs were verified. The follow-up requests a native update on a forward walk/run change even at constant heading. It leaves key assignments alone. Test Shift press and release on a straight path, then compare walls, dialogue and combat on the same save. Keep the verified 5ce489f2 package as rollback.
+
 ### Official CX v0.19.1 migration
 
 The player reported that ARCH5 was generally good. Diagonal slides jittered slightly, Shift-run had a small delay and changed the hotbar, and some geometry still clipped. Keep hotbar reassignment deferred. The owner reports a previous laptop regression. The exact failing build and cause remain unverified.
