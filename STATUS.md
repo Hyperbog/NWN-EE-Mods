@@ -4,15 +4,20 @@ Desktop preflight verified three x64 runtime sets and a private save/configurati
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** The desktop test found regressions. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** The desktop has camera candidate `e8f640ae`. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
 ### Camera and profile candidate · 2026-12-30
 
-The new EFP profile shares the NWN Driving mode ID and selects independent settings under Camera → Enhanced First Person. Changing profiles resets contact and movement history. The eye query now excludes creatures and player attachments during object selection, so solids behind them still participate. Use the per-object creature flag because solid placeables can use character models. The first CI build 8dffa5a was superseded before installation. All 14 probes, the 0.06 m margin and the body clearance solver remain in place. Check the periodic raw and applied fractions and cumulative eye exclusion counters against the prior log. The desktop symbol checks and 34 managed checks passed. Windows CI and gameplay verification are pending.
+The new EFP profile shares the NWN Driving mode ID and selects independent settings under Camera → Enhanced First Person. Changing profiles resets contact and movement history. The eye query now excludes creatures and player attachments during object selection, so solids behind them still participate. Use the per-object creature flag because solid placeables can use character models. The first CI build 8dffa5a was superseded before installation. All 14 probes, the 0.06 m margin and the body clearance solver remain in place. Check the periodic raw and applied fractions and cumulative eye exclusion counters against the prior log. The desktop symbol checks passed. An isolated test of the admission code with simulated objects kept a solid behind equipment and preserved normal picks. Migration on a copy of the desktop profile retained the 93° horizontal field of view and Shift and jump selections.
 
-Keep the 5219e1e3 desktop backup and approved 5ce489f2 reference. Next verify the Windows package before switching. Reticle, dialogue, death screen, cursor hover, jump timing and angled movement remain separate follow-ups.
+[Windows CI 52722525206](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52722525206) passed 20 targeted Rust tests and 34 managed checks on `e8f640ae0cdb8ee385259630758c95dbf35e0822`. The verified official CX v0.19.1 build produced EFP tree `ea2c71d07142ca82ec87fe0cd522e65c75ec1c5d`. The artifact, inner ZIP and all five DLLs matched their expected hashes. Only version.dll changed on desktop. The backup includes the previous runtime, configuration, override, log and saves. The live profile was unchanged at install. Boot-time migration and gameplay remain unverified in NWN.
 
-### Desktop gameplay review · 2026-12-30
+- Inner ZIP SHA-256 — `0031c0df19030a8ccce21109c0829ceefb32c5d108cb2b0643d757977aa1a5c4`
+- Installed version.dll SHA-256 — `b4e389565f8b2b3093bd1011320c4a12031a64a7f96a48f135ccbe3eda7dc3fd`
+
+Keep the 5219e1e3 desktop backup and approved 5ce489f2 reference. Next collect the owner’s camera results and matching log using the [camera checklist](docs/testing/CHECKLIST.md). When rolling back after migration, preserve the new profile before restoring the matching cx.cfg. Reticle, dialogue, death screen, cursor hover, jump timing and angled movement remain separate follow-ups.
+
+### Earlier Shift gameplay review · 2026-12-30
 
 The owner tested EFP `5219e1e3` on official CX v0.19.1. The camera pulsed when walking, the old reticle returned, the hidden pointer highlighted the hotbar, and dialogue required Alt. Standing jumps hesitated and some wall angles still stopped movement. The owner saw no clipping. Verify automatic cursor release in dialogue and on the death screen. Shift timing remains unverified.
 
@@ -20,14 +25,14 @@ The closed log and the verified `5ce489f2` session are preserved privately. Eye 
 
 **Next action** — Trace the limiting camera probe, hit ownership and retained correction on the same route before changing collision margins. Check creature and attachment filtering against the reference. Keep the verified `5ce489f2` rollback available. No runtime files changed during review.
 
-### Current desktop candidate · 2026-12-30
+### Earlier Shift candidate · 2026-12-30
 
 [Windows CI 52715319718](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52715319718) passed for `5219e1e3d502f96c4527fb9015ae0f14cfbd4b19`. The run passed 18 targeted Rust tests and 28 managed checks. The desktop symbol check found no mismatches among 506 named exports, 308 addresses, 13 by-value returns and 319 return signatures.
 
 The downloaded package matched its manifest and the official CX v0.19.1 pin. Only version.dll changed on desktop. A fresh startup log identified `v0.19.1-dirty+efe18f7a`, Alloy and a live CameraDrive hook. The staged patch accounts for the dirty suffix. Match the installed DLL digest to distinguish builds. See the gameplay review above.
 
 - Inner ZIP SHA-256 — `c86ff70e678ea00105a6d28263fbe44c482bbad2a5a58705737fdec32893d54b`
-- Installed version.dll SHA-256 — `2b55a31d12d6193fd570a619a5bb1a8a619acbb84cbe39956f13573aabc73311`
+- Previous version.dll SHA-256 — `2b55a31d12d6193fd570a619a5bb1a8a619acbb84cbe39956f13573aabc73311`
 - Rollback 5ce489f2 version.dll SHA-256 — `17f28d73e54a9e9956f36bf1a5147c6a9cfc740fc9d6d89d065f39018040bdae`
 
 ### Desktop comparison and Shift response

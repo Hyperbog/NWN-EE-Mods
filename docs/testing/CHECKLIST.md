@@ -1,6 +1,18 @@
 # Enhanced First Person gameplay acceptance checklist
 
-Current M11-CX0143 candidate: source d9461489, exact [release](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715). OBSERVED (2026-11-28): owner reports mod works, with reduced but remaining walking/running jitter against NPCs. cx.log identifies CX d9461489 and game 8193.37-17; identity was unverified at that earlier gameplay session. INSTALLED (2026-11-28): owner supplied read-only Windows command output; all six actual SHA-256 values match the expected executable allowlist and CI DLL manifest. Final marker INSTALLED_BUILD_VERIFIED. This establishes on-disk identity, not independent native ABI or gameplay acceptance. Installer output, personal backup identity and local ZIP rehash not supplied. This is a working gameplay candidate, not a globally accepted release. No other checklist result is inferred. Do not reinstall automatically; verify the installed identity using [STATUS.md](../../STATUS.md) and record results against this checklist.
+## CX v0.19.1 camera test · e8f640ae
+
+Use the same save, equipment and route as the previous desktop test. Record any visible pulse or clipping, the action that triggered it and the approximate time.
+
+- [ ] Select Driving in NWN. Open CX settings → Camera → Enhanced First Person. Confirm the migrated selection and field of view. Switch off and check ordinary Driving zoom, then switch back on. Check Chase and Top-down independently.
+- [ ] Stand still, look around, then walk and run straight in open space. Compare with the smoothness of 5ce489f2.
+- [ ] Approach a wall, slide diagonally in both directions, back away, turn a corner and pass a door frame. Verify the camera stays clear of geometry and recovers smoothly.
+- [ ] Pass a creature and a solid placeable, then attack while wearing the same gear. Check the view for body, helmet and wall intrusion.
+- [ ] Restart with EFP off and confirm Driving stays selected. Re-enable EFP, close the game and compare the matching log with 5219e1e3 and 5ce489f2. Preserve the first log before further launches.
+
+## Historical acceptance records
+
+Earlier M11-CX0143 candidate: source d9461489, exact [release](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715). OBSERVED (2026-11-28): owner reports mod works, with reduced but remaining walking/running jitter against NPCs. cx.log identifies CX d9461489 and game 8193.37-17; identity was unverified at that earlier gameplay session. INSTALLED (2026-11-28): owner supplied read-only Windows command output; all six actual SHA-256 values match the expected executable allowlist and CI DLL manifest. Final marker INSTALLED_BUILD_VERIFIED. This establishes on-disk identity, not independent native ABI or gameplay acceptance. Installer output, personal backup identity and local ZIP rehash not supplied. This is a working gameplay candidate, not a globally accepted release. No other checklist result is inferred. Do not reinstall automatically; verify the installed identity using [STATUS.md](../../STATUS.md) and record results against this checklist.
 
 Revision 3 — Phase 4.1E (READ); owner clarification 2026-11-28 tightens solid-surface clipping acceptance without changing scenario IDs. Historical results retain their original criteria; [revision 2](https://github.com/Hyperbog/NWN-EE-Mods/blob/335be4376fd8cc15774c0a9e0f3a29a23da02294/docs/testing/CHECKLIST.md) remains the historical test contract. IDs 01–16 retain their original scope; 17–18 isolate previously reported defects. [Original checklist](https://github.com/Hyperbog/NWN-EE-Mods/blob/6d297703d1b69beb0c78371cb8b1cd04f0e6e214/docs/testing/CHECKLIST.md) and [M11 results](RESULTS/2026-11-26-M11.md) remain historical evidence, not results under this revision.
 
