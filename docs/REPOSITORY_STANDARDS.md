@@ -31,10 +31,10 @@ Use the existing GitHub enhancement label as a temporary alias for feature until
 
 - Description: Enhanced First Person for Neverwinter Nights: Enhanced Edition, built on NWNCX:EE.
 - Topics: neverwinter-nights, nwn-ee, nwncx, first-person, game-mod, csharp.
-- Main is intentionally unprotected at the owner's direction. Do not enable mandatory PR rules. Review each diff, check the main head before a non-force update, and do not overwrite a baseline or publish a gameplay-approved release without evidence. Optional PR CI remains available.
+- Main is intentionally unprotected at the owner's direction. Do not enable mandatory PR rules. Review each diff, check the main head before a non-force update, and do not overwrite a baseline or publish a gameplay-approved release without evidence. Run Windows CI on main. Review dependency updates directly on main.
 - Project board columns: Backlog, Ready, In progress, In test (user), Done. Milestones are release targets, not evidence of success.
-- GitHub Actions dependencies are proposed weekly by Dependabot; review SHA pins and CI before merging.
-- Follow [upstream synchronization](UPSTREAM_SYNC.md) for reviewed integrations into source main; keep fork Actions disabled and preserve exact distribution pins and historical tags.
+- Routine Dependabot branch creation is disabled. Review GitHub Actions SHA pins and CI on main.
+- Follow [upstream synchronization](UPSTREAM_SYNC.md) to update the official CX pin and EFP patch together on main. Preserve historical tags.
 - Do not rewrite historical source or normalize files wholesale. Review source and tree diffs before changing a distribution pin; legacy reconstruction is retained only at the immutable recovery checkpoint.
 - License and notice files cover EFP and NWNCX; review third-party dependency notices before a broadly distributed release.
 

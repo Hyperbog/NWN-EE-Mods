@@ -1,4 +1,16 @@
-# EFP status — WCS-3A frame observer checkpoint
+# EFP status on official CX v0.19.0
+
+Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.0](https://github.com/nwncxee/cx/tree/ac785c52853ff69c65b41ffd1566eaa62cc24055). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
+
+**Windows x64 test candidate.** Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+
+### Source verification · 2026-12-29
+
+The official tag, commit, base tree, patch checksum and applied tree matched on a clean checkout. Funchook `88388db3` and diStorm `ab59d6e1` matched their gitlinks. Local checks passed 28 managed gameplay assertions, 11 package tests under both ordinary and optimized Python, and disposable installer and rollback fixtures. [Windows CI](https://github.com/Hyperbog/NWN-EE-Mods/actions/workflows/efp-windows.yml) records native compilation by commit. No live gameplay verdict follows from these checks.
+
+## Historical record through November 2026
+
+Earlier branch, build, installation and next-step instructions below are superseded.
 
 The Peninsula replay confirmed unsafe client prediction and revealed that the observer compared tagged and untagged area IDs. The new single-player review build corrects the comparison and applies the 0.51 m clearance to native drive. [Findings and verification](docs/testing/RESULTS/2026-11-30-WCS-3A-host-clearance-candidate.md) · [Windows replay](docs/testing/WCS_HOST_CLEARANCE_REVIEW.md)
 

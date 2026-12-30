@@ -29,6 +29,7 @@ class PackageTest(unittest.TestCase):
         for name in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
             shutil.copyfile(build.ROOT / name, self.root / name)
         shutil.copyfile(build.SRC / "README-WINDOWS.txt", self.src / "README-WINDOWS.txt")
+        shutil.copyfile(build.SRC / "efp.patch", self.src / "efp.patch")
         pe = bytearray(128)
         pe[:2] = b"MZ"
         struct.pack_into("<I", pe, 60, 64)
@@ -40,7 +41,7 @@ class PackageTest(unittest.TestCase):
             (self.loose / name).write_bytes(data)
         for name, value in (("ROOT", self.root), ("SRC", self.src), ("CX", self.cx)):
             self.enterContext(patch.object(build, name, value))
-        self.enterContext(patch.object(build, "check_direct_pin", return_value=build.direct_pin()))
+        self.enterContext(patch.object(build, "check_source", return_value=build.upstream_pin()))
         self.enterContext(patch.object(build.subprocess, "check_output", return_value="a" * 40))
 
     def pack(self, extra=None):
@@ -60,10 +61,25 @@ class PackageTest(unittest.TestCase):
         self.assertFalse((self.root / "dist").exists())
         self.assertFalse(list(self.root.glob(".efp-package-*")))
 
+    def test_wrong_patch(self):
+        (self.src / "efp.patch").write_bytes(b"unexpected")
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            build.upstream_pin()
+
+    def test_wrong_remote(self):
+        with patch.dict(build.PLAN["upstream"], repository="other/cx"):
+            with self.assertRaisesRegex(ValueError, "official"):
+                build.upstream_pin()
+
     def test_valid(self):
         self.pack()
         dist = self.root / "dist"
         m = json.loads((dist / "release-manifest.json").read_text())
+        self.assertEqual(m["build_mode"], "upstream-patch")
+        self.assertEqual(m["cx_source_repository"], "nwncxee/cx")
+        self.assertEqual(m["cx_source_commit"], build.PLAN["upstream"]["commit"])
+        self.assertEqual(m["efp_tree"], build.PLAN["efp_tree"])
+        self.assertEqual(m["efp_patch_sha256"], build.PLAN["efp_patch_sha256"])
         z = dist / m["package"]
         self.assertEqual(m["package_sha256"], build.sha(z.read_bytes()))
         self.assertEqual((dist / "SHA256SUMS").read_text(), f'{m["package_sha256"]}  {z.name}\n')

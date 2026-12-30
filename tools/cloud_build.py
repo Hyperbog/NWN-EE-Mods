@@ -24,47 +24,59 @@ def git(*args):
     return subprocess.check_output(["git", "-C", str(CX), *args], text=True).strip()
 
 
-def direct_pin():
-    pin = PLAN["direct_source"]
-    if pin["repository"] != "Hyperbog/cx":
-        raise ValueError("Unexpected source repository")
-    for field in ("commit", "tree"):
-        if not re.fullmatch(r"[0-9a-f]{40}", pin[field]):
-            raise ValueError(f"Invalid source {field}")
+UPSTREAM_URL = "https://github.com/nwncxee/cx.git"
+
+
+def upstream_pin():
+    pin = PLAN["upstream"]
+    if pin["repository"] != "nwncxee/cx" or not re.fullmatch(r"v[0-9]+[.][0-9]+[.][0-9]+", pin["tag"]):
+        raise ValueError("Expected an official CX release")
+    for oid in (pin["commit"], pin["tree"], PLAN["efp_tree"]):
+        if not re.fullmatch(r"[0-9a-f]{40}", oid):
+            raise ValueError("Invalid Git object ID")
+    if sha((SRC / "efp.patch").read_bytes()) != PLAN["efp_patch_sha256"]:
+        raise ValueError("EFP patch checksum mismatch")
     return pin
 
 
-def check_direct_pin():
-    pin = direct_pin()
-    if git("rev-parse", "HEAD") != pin["commit"]:
-        raise RuntimeError("Wrong direct CX commit")
-    if git("rev-parse", "HEAD^{tree}") != pin["tree"]:
-        raise RuntimeError("Wrong direct CX tree")
-    if git("remote", "get-url", "origin") != "https://github.com/Hyperbog/cx.git":
-        raise RuntimeError("Wrong direct CX remote")
+def check_source():
+    pin = upstream_pin()
+    if git("remote", "get-url", "origin") != UPSTREAM_URL:
+        raise RuntimeError("Wrong CX remote")
+    if git("rev-parse", "HEAD") != pin["commit"] or git("rev-parse", "HEAD^{tree}") != pin["tree"]:
+        raise RuntimeError("Wrong official CX commit or tree")
+    if git("write-tree") != PLAN["efp_tree"] or git("diff", "--name-only", "--ignore-submodules=dirty"):
+        raise RuntimeError("EFP source differs from the pinned tree")
     return pin
 
 
-def checkout_direct():
-    pin = direct_pin()
+def checkout():
+    pin = upstream_pin()
     CX.mkdir(exist_ok=False)
+
     def run(*args):
         subprocess.run(["git", "-C", str(CX), *args], check=True)
+
     run("init")
     run("config", "core.autocrlf", "false")
-    run("remote", "add", "origin", "https://github.com/Hyperbog/cx.git")
-    run("fetch", "--no-tags", "origin", pin["commit"])
+    run("remote", "add", "origin", UPSTREAM_URL)
+    ref = "refs/tags/" + pin["tag"]
+    run("fetch", "--depth=1", "--no-tags", "origin", f"{ref}:{ref}")
+    if git("rev-parse", ref + "^{commit}") != pin["commit"]:
+        raise RuntimeError("Official CX release tag moved")
     run("checkout", "--detach", pin["commit"])
-    check_direct_pin()
+    run("apply", "--index", "--whitespace=error", str(SRC / "efp.patch"))
+    check_source()
     run("submodule", "update", "--init", "--recursive")
     statuses = subprocess.check_output(
         ["git", "-C", str(CX), "submodule", "status", "--recursive"], text=True
     ).splitlines()
     if not statuses or any(not line.startswith(" ") for line in statuses):
         raise RuntimeError("Missing, mismatched or conflicted submodule")
-    if git("status", "--porcelain", "--untracked-files=all", "--ignore-submodules=none"):
-        raise RuntimeError("Direct source checkout is not clean")
-    print("Direct source commit:", pin["commit"], "tree:", pin["tree"])
+    if git("ls-files", "--others", "--exclude-standard"):
+        raise RuntimeError("Unexpected files in CX checkout")
+    check_source()
+    print("Official CX:", pin["commit"], "EFP tree:", PLAN["efp_tree"])
     print("\n".join(statuses))
 
 
@@ -98,7 +110,7 @@ def check_pe(name, data):
 
 
 def verify():
-    pin = check_direct_pin()
+    pin = check_source()
     version = PLAN["version"]
     if not re.fullmatch(r"M[0-9]+(?:-[A-Za-z0-9]+)?", version):
         raise ValueError("Invalid package version")
@@ -143,15 +155,16 @@ def write_manifest(dist, package, version, commit, pin, hashes):
     result = {
         "version": version,
         "mod_source_commit": commit,
-        "cx_checkpoint": PLAN["base"],
-        "patches": [],
+        "cx_checkpoint": pin["commit"],
+        "efp_patch_sha256": PLAN["efp_patch_sha256"],
+        "efp_tree": PLAN["efp_tree"],
         "package": package.name,
         "package_sha256": sha(package.read_bytes()),
         "dlls": hashes,
         "status": "NativeAOT package integrity verified; in-game testing pending"
     }
     result.update({
-        "build_mode": "direct",
+        "build_mode": "upstream-patch",
         "cx_source_repository": pin["repository"],
         "cx_source_commit": pin["commit"],
         "cx_source_tree": pin["tree"],
@@ -165,8 +178,8 @@ def write_manifest(dist, package, version, commit, pin, hashes):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["checkout"]:
-        checkout_direct()
-    elif sys.argv[1:] == ["package-direct"]:
+        checkout()
+    elif sys.argv[1:] == ["package"]:
         verify()
     else:
-        raise SystemExit("Usage: cloud_build.py checkout|package-direct")
+        raise SystemExit("Usage: cloud_build.py checkout|package")

@@ -2,6 +2,12 @@
 
 All notable changes to Enhanced First Person will be documented here using the [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) format. Historical milestone names are retained pending semantic version migration.
 
+## 2026-12-29 · M11-CX0190 development candidate
+
+- Consolidated EFP on main with an official CX v0.19.0 checkout and a verified gameplay patch.
+- Integrated the setup-dotnet 6.1.0 pin, Windows gameplay tests and package provenance checks.
+- Preserved legacy installer compatibility and disabled routine dependency branches. Public release remains on hold.
+
 ## [Unreleased]
 
 - The Peninsula replay confirmed unsafe client prediction and revealed that the observer compared tagged and untagged area IDs. The new single-player review build corrects the comparison and applies the 0.51 m clearance to native drive. [Findings and verification](docs/testing/RESULTS/2026-11-30-WCS-3A-host-clearance-candidate.md) · [Windows replay](docs/testing/WCS_HOST_CLEARANCE_REVIEW.md)

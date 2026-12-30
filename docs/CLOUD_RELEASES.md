@@ -1,5 +1,18 @@
 # Cloud builds and release process
 
+The [Windows workflow](../.github/workflows/efp-windows.yml) builds main on relevant pushes or manual dispatch. It has read-only repository permissions and uploads test artifacts only. Publication remains on hold.
+
+1. Run both `python tools/tests/test_cloud_package.py` and `python -O tools/tests/test_cloud_package.py`, then the disposable `tools/tests/Test-Install-EFP.ps1` fixture.
+2. In a fresh directory run `python tools/cloud_build.py checkout`. Verify the [official release and EFP inputs](UPSTREAM_SYNC.md). Use the workflow's pinned .NET, MSVC and Rust setup and targeted tests.
+3. Run `./build-win-native.sh` in cx-build with Git Bash. Return to the distribution root for `python tools/cloud_build.py package`. A pre-existing dist directory stops packaging.
+4. Preserve the manifest with the ZIP and SHA256SUMS. The manifest binds the distribution commit, official commit and tree, EFP patch and applied tree, and five x64 DLL digests. The CX version may say v0.19.0-dirty because EFP is staged on the official tag. Use the manifest and binary digests for identity.
+
+The release installer resolves published assets only. Local CI artifacts have no release URL. Keep personal backups and gameplay evidence private.
+
+## Historical record through November 2026
+
+Earlier branch, build, installation and next-step instructions below are superseded.
+
 READ: M11-CX0143 (packaging revision 5), source `d9461489f66a81c785a257f689b2495e8d0ebbb3`, tree `4942236e949c7ec5066bc671c7d6adce34259b2b`, distribution build pin `a557fac341227509c4306b27a000b65f15fcf715`. Source main and distribution build pin match; documentation-only commits may advance distribution main without changing the build identity. COMPILED: [push CI 46192655491](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46192655491), build 141126757117 and publish 141128294023 succeeded, including exact source checkout, archive integrity, installer fixtures and five-DLL verification. PACKAGED: [exact prerelease](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715), ZIP 37,580,239 bytes; GitHub asset digest agrees with CI manifest: `cce92e8eea86a14d9c6c7383632e3265f385f0553a2eccd2fe3021eaba07bbbb`. No independent download/rehash or native executable ABI check established.
 
 OBSERVED (2026-11-28): owner reports mod works, with reduced but remaining walking/running jitter against NPCs. cx.log identifies CX d9461489 and game 8193.37-17; identity was unverified at that earlier gameplay session. INSTALLED (2026-11-28): owner supplied read-only Windows command output; all six actual SHA-256 values match the expected executable allowlist and CI DLL manifest. Final marker INSTALLED_BUILD_VERIFIED. This establishes on-disk identity, not independent native ABI or gameplay acceptance. Installer output, personal backup identity and local ZIP rehash not supplied. This is a working gameplay candidate, not a globally accepted release. No other checklist result is inferred. Older release records below are historical. See [STATUS.md](../STATUS.md) for current hashes and [HANDOFF.md](../HANDOFF.md) for pending work.

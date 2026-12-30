@@ -182,10 +182,29 @@ if($PSCmdlet.ParameterSetName -eq 'Restore'){
  catch{throw "Release $tag is not accessible. Check GitHub Actions/Releases. No game files changed. $_"}
  $manifest=Get-Content -LiteralPath $manifestFile -Raw|ConvertFrom-Json
  if($manifest.version -cne $Version -or $manifest.mod_source_commit -cne $SourceCommit -or
-    $manifest.cx_checkpoint -cne '2470f0d27be0a29c152456aa60222f1f4fc25c34' -or $manifest.package -cne $package){
+    $manifest.package -cne $package){
   throw 'Release manifest does not identify the requested source commit and package.'
  }
- if($null -ne $plan.direct_source){
+ if($null -ne $plan.upstream){
+  $pin=$plan.upstream
+  if($pin.repository -cne 'nwncxee/cx' -or
+     ([string]$pin.commit) -cnotmatch '^[0-9a-f]{40}$' -or
+     ([string]$pin.tree) -cnotmatch '^[0-9a-f]{40}$' -or
+     ([string]$plan.efp_tree) -cnotmatch '^[0-9a-f]{40}$' -or
+     ([string]$plan.efp_patch_sha256) -cnotmatch '^[0-9a-f]{64}$' -or
+     $manifest.build_mode -cne 'upstream-patch' -or
+     $manifest.cx_checkpoint -cne $pin.commit -or
+     $manifest.cx_source_repository -cne $pin.repository -or
+     $manifest.cx_source_commit -cne $pin.commit -or
+     $manifest.cx_source_tree -cne $pin.tree -or
+     $manifest.efp_tree -cne $plan.efp_tree -or
+     $manifest.efp_patch_sha256 -cne $plan.efp_patch_sha256){
+   throw 'Release manifest does not match official CX and EFP plan.'
+  }
+ }elseif($manifest.cx_checkpoint -cne '2470f0d27be0a29c152456aa60222f1f4fc25c34'){
+  throw 'Unexpected historical CX checkpoint.'
+ }elseif($null -ne $plan.direct_source){
+  # Read-only compatibility for previously published releases. No fork checkout.
   $pin=$plan.direct_source
   if($pin.repository -cne 'Hyperbog/cx' -or
      ([string]$pin.commit) -cnotmatch '^[0-9a-f]{40}$' -or

@@ -124,10 +124,32 @@ try{
  }
  & $installer -RestoreBackup $directResults[0].backup -WorkDir $work -ExpectedExeSha256 $exe
  foreach($name in $names){Assert ((Sha (Join-Path $game $name)) -eq $old[$name]) "Direct restore mismatch $name"}
+ # Current builds bind the official base, patch checksum and applied tree.
+ $pin.repository='nwncxee/cx'
+ $current=@{version='M11';upstream=$pin;efp_tree=('e'*40);efp_patch_sha256=('f'*64)}
+ Put $planPath ($current|ConvertTo-Json -Depth 8)
+ $manifest.build_mode='upstream-patch'
+ $manifest.cx_checkpoint=$pin.commit
+ $manifest.cx_source_repository=$pin.repository
+ $manifest.efp_tree=$current.efp_tree
+ $manifest.efp_patch_sha256=$current.efp_patch_sha256
+ foreach($field in @('build_mode','cx_checkpoint','cx_source_repository','cx_source_commit','cx_source_tree','efp_tree','efp_patch_sha256')){
+  $saved=$manifest[$field]
+  $manifest[$field]='wrong'
+  Put $manifestPath ($manifest|ConvertTo-Json -Depth 8)
+  Refuse {& $installer @direct} 'does not match official CX and EFP plan'
+  $manifest[$field]=$saved
+ }
+ Put $manifestPath ($manifest|ConvertTo-Json -Depth 8)
+ & $installer @direct
+ $currentResult=Get-ChildItem -LiteralPath $work -Recurse -Filter install-result.json | ForEach-Object {Get-Content -LiteralPath $_.FullName -Raw|ConvertFrom-Json} | Where-Object {$_.source_commit -eq $directCommit -and $_.backup -ne $directResults[0].backup}
+ Assert (@($currentResult).Count -eq 1) 'Expected a new official-base install'
+ & $installer -RestoreBackup $currentResult.backup -WorkDir $work -ExpectedExeSha256 $exe
+ foreach($name in $names){Assert ((Sha (Join-Path $game $name)) -eq $old[$name]) "Official-base restore mismatch $name"}
  Assert ((Get-Content (Join-Path $game 'cx.cfg') -Raw) -eq 'keep configuration') 'Configuration changed'
  Assert ((Get-Content (Join-Path $game 'test.sav') -Raw) -eq 'keep save') 'Save changed'
  foreach($name in $docs){Assert (-not (Test-Path -LiteralPath (Join-Path $game $name))) "Unexpected extracted documentation: $name"}
- Write-Host 'PASS: legacy/direct portable installer fixtures, pinned source/version, process/hash refusal, backup and rollback.'
+ Write-Host 'PASS: official-base and legacy portable installer fixtures, pinned source/version, process/hash refusal, backup and rollback.'
 }finally{
  Remove-Variable -Name EfpInstallerFixtureState -Scope Global -ErrorAction SilentlyContinue
  Remove-Item -LiteralPath $root -Recurse -Force -ErrorAction SilentlyContinue

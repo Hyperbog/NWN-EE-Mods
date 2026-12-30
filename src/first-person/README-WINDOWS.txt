@@ -2,6 +2,7 @@ Enhanced First Person (EFP) @VERSION@ -- Windows x64 development preview
 Distribution commit: @SOURCE_COMMIT@
 Based on NWNCX:EE by Michał Piasecki and contributors: https://github.com/nwncxee/cx
 
+CI test artifacts may be unpublished. The release installer requires a published release.
 INSTALL / SWITCH EXACT VERSION
 This is a replacement package for an existing compatible CX installation.
 All five existing CX DLLs must be present: version.dll, cx_openal.dll,

@@ -1,5 +1,27 @@
 # EFP — live development handoff
 
+Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.0](https://github.com/nwncxee/cx/tree/ac785c52853ff69c65b41ffd1566eaa62cc24055). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
+
+**Windows x64 test candidate.** Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+
+### Source consolidation · 2026-12-29
+
+The 65 changed files under managed, rust, tools and docs reproduce the corresponding Git trees from `0f1053f89a188ccd707d98f3b67667b9fa0a639f`. The retired branch workflow was excluded. Its Windows checks now run in this repository. See [upstream synchronization](docs/UPSTREAM_SYNC.md) for the build procedure.
+
+| Reference | Role |
+| --- | --- |
+| `2470f0d27be0a29c152456aa60222f1f4fc25c34` | Historical cx-build-base checkpoint, ancestor of ARCH5. Never merge its source tree into the distribution root. |
+| `4d29841f19d3c484587643540ee84204aea1eb7d` | ARCH5 comparison point. |
+| `5ce489f21530b460e36a857e0a11e04be6689ea9` | Player-approved wall approach. Some sliding jitter remained. |
+| `87f8f076e48c9c47d4621d16522a438b163c9c35` | Adds slide smoothing and Alt release. Retain for reference to CbmsProfile, EmbeddedHostDriveTrace and movement policies. |
+| `9d64d6c9a88eeea3f6adf5dc4db8f2981e7f3582` | Earlier preview superseded by the integrated candidate. |
+
+The original Git histories are archived separately. Prior compatibility and Gate B/C experiments are historical. Use the approved reference to check race, class and effect scaling and local host stop behavior before changing movement. The current jump impulse is fixed. The next live test is a controlled comparison on the same save once the owner chooses to install a candidate. Preserve rollback files and keep game data, configs and logs outside Git.
+
+## Historical record through November 2026
+
+Earlier branch, build, installation and next-step instructions below are superseded.
+
 The Peninsula replay confirmed unsafe client prediction and revealed that the observer compared tagged and untagged area IDs. The new single-player review build corrects the comparison and applies the 0.51 m clearance to native drive. [Findings and verification](docs/testing/RESULTS/2026-11-30-WCS-3A-host-clearance-candidate.md) · [Windows replay](docs/testing/WCS_HOST_CLEARANCE_REVIEW.md)
 
 The Windows game export confirmed distinct host recovery, path generation and active-leg commits. The WCS-3A review build records those paths and the local prediction for one Peninsula replay. [Embedded host audit](docs/testing/RESULTS/2026-11-30-WCS-3A-embedded-host.md) · [Windows review steps](docs/testing/WCS_EMBEDDED_HOST_REVIEW.md)

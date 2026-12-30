@@ -42,3 +42,8 @@ cx.cfg
 # Local environment files
 .env
 .env.*
+
+# Disposable official CX checkout and verified EFP packages
+/cx-build/
+/dist/
+/.efp-package-*/

@@ -1,12 +1,12 @@
 name: Enhanced First Person Windows package
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main]
   push:
     branches: [main]
     paths:
-      - 'src/first-person/BUILD_PLAN.json'
+      - 'src/first-person/**'
+      - '.github/workflows/efp-windows.yml'
+      - 'tools/tests/test_cloud_package.py'
       - 'tools/cloud_build.py'
       - 'tools/Install-EFP.ps1'
       - 'tools/tests/Test-Install-EFP.ps1'
@@ -18,6 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-2025-vs2026
     timeout-minutes: 50
     steps:
@@ -36,10 +37,44 @@ jobs:
         run: ./tools/tests/Test-Install-EFP.ps1
       - name: Check out and verify pinned CX source
         run: python tools/cloud_build.py checkout
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: 10.0.401
       - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756
+      - name: Pin Rust toolchain
+        working-directory: cx-build
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal --no-self-update
+          rustup default 1.95.0
+
+      - name: Check EFP, camera lifetime and ray arguments
+        working-directory: cx-build
+        shell: bash
+        run: |
+          set -euo pipefail
+          source tools/cargo-src.sh
+          cx_cargo_fetch
+          cargo test --manifest-path rust/Cargo.toml -p cx_core --lib --locked --offline -- camera::eye_wall::tests:: | tee wall-tests.log
+          grep -F '2 passed; 0 failed; 0 ignored' wall-tests.log
+          cargo test --manifest-path rust/Cargo.toml -p cx_host --lib --locked --offline -- \
+            services::camera::efp::tests:: \
+            end_follow_forgets_pose_even_when_the_address_is_reused \
+            win_ray_arguments_are_independent_writable_copies | tee camera-tests.log
+          grep -F '12 passed; 0 failed; 0 ignored' camera-tests.log
+
+      - name: Check landing, movement, combat poses and local render records
+        working-directory: cx-build
+        shell: bash
+        run: |
+          set -euo pipefail
+          dotnet run --project tools/efp-gameplay-check -c Release
+          source tools/cargo-src.sh
+          cargo test --manifest-path rust/Cargo.toml -p cx_core --lib --locked --offline -- \
+            camera::ground_slide::tests:: eye_shift_moves_only_the_local_colour_record | tee gameplay-tests.log
+          grep -F '3 passed; 0 failed; 0 ignored' gameplay-tests.log
+
       - name: Build native Windows package
         shell: bash
         working-directory: cx-build
@@ -47,7 +82,7 @@ jobs:
           set -euo pipefail
           ./build-win-native.sh
       - name: Verify all five DLLs and package manifest
-        run: python tools/cloud_build.py package-direct
+        run: python tools/cloud_build.py package
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: efp-windows-release
@@ -60,30 +95,3 @@ jobs:
           name: efp-build-diagnostics
           path: cx-build/build-managed-win.log
           if-no-files-found: ignore
-  publish:
-    # Public release hold: unresolved security detection, independent of development compilation.
-    if: ${{ false }}
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        with:
-          name: efp-windows-release
-          path: dist
-      - name: Publish uniquely versioned direct-source test release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          (cd dist && sha256sum --check SHA256SUMS)
-          jq -e --arg commit "$GITHUB_SHA" '.build_mode == "direct" and .mod_source_commit == $commit and .cx_source_repository == "Hyperbog/cx" and (.cx_source_commit | test("^[0-9a-f]{40}$")) and (.cx_source_tree | test("^[0-9a-f]{40}$")) and .patches == []' dist/release-manifest.json
-          version=$(jq -r .version dist/release-manifest.json)
-          [[ "$version" =~ ^M[0-9]+(-[A-Za-z0-9]+)?$ ]]
-          tag="efp-$version-$GITHUB_SHA"
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --title "Enhanced First Person $version" \
-            --notes "Direct-source native Windows package; gameplay verification pending. See release-manifest.json for distribution commit, CX commit/tree and binary hashes." \
-            dist/*

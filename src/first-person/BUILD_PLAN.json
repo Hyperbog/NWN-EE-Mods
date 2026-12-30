@@ -1,10 +1,12 @@
 {
-  "version": "M11-CX0143",
-  "base": "2470f0d27be0a29c152456aa60222f1f4fc25c34",
-  "packaging_revision": 5,
-  "direct_source": {
-    "repository": "Hyperbog/cx",
-    "commit": "d9461489f66a81c785a257f689b2495e8d0ebbb3",
-    "tree": "4942236e949c7ec5066bc671c7d6adce34259b2b"
-  }
+  "version": "M11-CX0190",
+  "packaging_revision": 6,
+  "upstream": {
+    "repository": "nwncxee/cx",
+    "tag": "v0.19.0",
+    "commit": "ac785c52853ff69c65b41ffd1566eaa62cc24055",
+    "tree": "36b096c374a27287ba05013d7e36424fc4277b55"
+  },
+  "efp_patch_sha256": "8956551a2c02fed398cf4255f5ff7deabf5304999cd4e01d9ac857862bb019c4",
+  "efp_tree": "5de1ce288069ee9685ddb0db32717721ea53f554"
 }

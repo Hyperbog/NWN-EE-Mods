@@ -1,5 +1,11 @@
 # Portable installer (Phase 1.3)
 
+For a published release use the installer from its exact distribution commit. Current plans validate the official CX source, patch digest and applied tree. Legacy release checks remain available for rollback. The current development candidate is unpublished. The installer cannot download it from Releases. Keep all five existing DLLs and your private configuration backup before switching versions.
+
+## Historical record through November 2026
+
+Earlier branch, build, installation and next-step instructions below are superseded.
+
 ## Current install or exact-version rollback
 
 READ: M11-CX0143 (packaging revision 5), source `d9461489f66a81c785a257f689b2495e8d0ebbb3`, tree `4942236e949c7ec5066bc671c7d6adce34259b2b`, distribution build pin `a557fac341227509c4306b27a000b65f15fcf715`. Installed production source and distribution build pin match; CX main contains a diagnostic commit; documentation-only commits may advance distribution main without changing the build identity. COMPILED: [push CI 46192655491](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/46192655491), build 141126757117 and publish 141128294023 succeeded, including exact source checkout, archive integrity, installer fixtures and five-DLL verification. PACKAGED: [exact prerelease](https://github.com/Hyperbog/NWN-EE-Mods/releases/tag/efp-M11-CX0143-a557fac341227509c4306b27a000b65f15fcf715), ZIP 37,580,239 bytes; GitHub asset digest agrees with CI manifest: `cce92e8eea86a14d9c6c7383632e3265f385f0553a2eccd2fe3021eaba07bbbb`. No independent download/rehash or native executable ABI check established.
