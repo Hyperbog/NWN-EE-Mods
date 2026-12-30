@@ -56,13 +56,13 @@ jobs:
           set -euo pipefail
           source tools/cargo-src.sh
           cx_cargo_fetch
-          cargo test --manifest-path rust/Cargo.toml -p cx_core --lib --locked --offline -- camera::eye_wall::tests:: | tee wall-tests.log
-          grep -F '2 passed; 0 failed; 0 ignored' wall-tests.log
+          cargo test --release --manifest-path rust/Cargo.toml -p cx_core --lib --locked --offline -- camera::eye_wall::tests:: | tee wall-tests.log
+          grep -F '3 passed; 0 failed; 0 ignored' wall-tests.log
           cargo test --manifest-path rust/Cargo.toml -p cx_host --lib --locked --offline -- \
             services::camera::efp::tests:: \
             end_follow_forgets_pose_even_when_the_address_is_reused \
             win_ray_arguments_are_independent_writable_copies | tee camera-tests.log
-          grep -F '13 passed; 0 failed; 0 ignored' camera-tests.log
+          grep -F '14 passed; 0 failed; 0 ignored' camera-tests.log
 
       - name: Check landing, movement, combat poses and local render records
         working-directory: cx-build

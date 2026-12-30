@@ -1,16 +1,30 @@
 # EFP — live development handoff
 
-Use [AGENTS.md](AGENTS.md) for the main-only workflow. The desktop now has the Shift candidate below. Next, collect the player's verdict and matching log from a same-save test. Compare with the verified 5ce489f2 reference if a symptom recurs. The earlier 35d48a2c package remains available for isolating regressions.
+Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the camera and profile candidate below. The earlier 35d48a2c package remains available for isolating regressions.
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** The desktop test found regressions. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+
+### Camera and profile candidate · 2026-12-30
+
+The new EFP profile shares the NWN Driving mode ID and selects independent settings under Camera → Enhanced First Person. Changing profiles resets contact and movement history. The eye query now excludes creatures and player attachments during object selection, so solids behind them still participate. All 14 probes, the 0.06 m margin and the body clearance solver remain in place. Check the periodic raw and applied fractions and cumulative eye exclusion counters against the prior log. The desktop symbol checks and 34 managed checks passed. Windows CI and gameplay verification are pending.
+
+Keep the 5219e1e3 desktop backup and approved 5ce489f2 reference. Next verify the Windows package before switching. Reticle, dialogue, death screen, cursor hover, jump timing and angled movement remain separate follow-ups.
+
+### Desktop gameplay review · 2026-12-30
+
+The owner tested EFP `5219e1e3` on official CX v0.19.1. The camera pulsed when walking, the old reticle returned, the hidden pointer highlighted the hotbar, and dialogue required Alt. Standing jumps hesitated and some wall angles still stopped movement. The owner saw no clipping. Verify automatic cursor release in dialogue and on the death screen. Shift timing remains unverified.
+
+The closed log and the verified `5ce489f2` session are preserved privately. Eye displacement was nonzero in 237 of 240 selected camera records versus zero of 240 in the reference. The difference also appeared near the starting position. These samples cover different routes and omit hit identities. One moving jump ended with unverified ground contact among 17 launches. The trace did not time Space input for a stationary jump. The clean-reticle setting was still enabled, but the port lacks the reference customization.
+
+**Next action** — Trace the limiting camera probe, hit ownership and retained correction on the same route before changing collision margins. Check creature and attachment filtering against the reference. Keep the verified `5ce489f2` rollback available. No runtime files changed during review.
 
 ### Current desktop candidate · 2026-12-30
 
 [Windows CI 52715319718](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52715319718) passed for `5219e1e3d502f96c4527fb9015ae0f14cfbd4b19`. The run passed 18 targeted Rust tests and 28 managed checks. The desktop symbol check found no mismatches among 506 named exports, 308 addresses, 13 by-value returns and 319 return signatures.
 
-The downloaded package matched its manifest and the official CX v0.19.1 pin. Only version.dll changed on desktop. A fresh startup log identified `v0.19.1-dirty+efe18f7a`, Alloy and a live CameraDrive hook. The staged patch accounts for the dirty suffix. Match the installed DLL digest to distinguish builds. Gameplay verification remains pending.
+The downloaded package matched its manifest and the official CX v0.19.1 pin. Only version.dll changed on desktop. A fresh startup log identified `v0.19.1-dirty+efe18f7a`, Alloy and a live CameraDrive hook. The staged patch accounts for the dirty suffix. Match the installed DLL digest to distinguish builds. See the gameplay review above.
 
 - Inner ZIP SHA-256 — `c86ff70e678ea00105a6d28263fbe44c482bbad2a5a58705737fdec32893d54b`
 - Installed version.dll SHA-256 — `2b55a31d12d6193fd570a619a5bb1a8a619acbb84cbe39956f13573aabc73311`

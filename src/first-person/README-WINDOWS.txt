@@ -3,6 +3,13 @@ Distribution commit: @SOURCE_COMMIT@
 Based on NWNCX:EE by Michał Piasecki and contributors: https://github.com/nwncxee/cx
 
 CI test artifacts may be unpublished. The release installer requires a published release.
+CAMERA SELECTION
+Use Driving in NWN, then open CX settings > Camera > Enhanced First Person.
+Use Enhanced First Person switches between the animated eye and your Driving
+profile. The switch defaults off for new users. Older EFP profiles carry over
+their selection, horizontal field of view, jump and Shift settings.
+Requires Windows single-player and Alloy. Hold Alt for the cursor.
+
 INSTALL / SWITCH EXACT VERSION
 This is a replacement package for an existing compatible CX installation.
 All five existing CX DLLs must be present: version.dll, cx_openal.dll,

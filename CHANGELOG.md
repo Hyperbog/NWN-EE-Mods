@@ -4,6 +4,9 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## M11-CX0191 development candidate
 
+- Give Enhanced First Person its own CX camera settings and preserve the Driving profile. Migrate the previous EFP settings on startup.
+- Exclude creatures and local attachments from the animated eye probes while retaining the full wall search, near-plane coverage and immediate contact response. Record hit categories and camera recovery for comparison.
+
 - Request one native movement update on each walk/run transition while moving forward in eligible first-person gameplay. No key bindings changed.
 
 - Migrated the EFP patch to official CX v0.19.1. Preserved shadow fading and added regression coverage for first-person rendering during fades.

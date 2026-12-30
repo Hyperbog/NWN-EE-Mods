@@ -1,6 +1,8 @@
 # Enhanced First Person (EFP) — Neverwinter Nights: Enhanced Edition
 
-EFP adds an animated first-person camera, steering, strafing, jumping and wall handling to Driving mode in NWN:EE. The current target is Windows x64 single-player with Alloy.
+EFP adds an animated first-person camera, steering, strafing, jumping and wall handling to NWN:EE. The current target is Windows x64 single-player with Alloy.
+
+Select Driving in NWN, then open **CX settings → Camera → Enhanced First Person**. Turn **Use Enhanced First Person** on to use the animated eye or off to return to the separate Driving profile. Chase and Top-down remain available. New profiles start with EFP off. Existing EFP profiles carry over their selection, horizontal field of view, entry pitch, Shift and jump settings.
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
