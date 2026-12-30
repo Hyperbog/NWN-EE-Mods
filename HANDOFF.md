@@ -18,6 +18,10 @@ The 65 changed files under managed, rust, tools and docs reproduce the correspon
 
 The original Git histories are archived separately. Prior compatibility and Gate B/C experiments are historical. Use the approved reference to check race, class and effect scaling and local host stop behavior before changing movement. The current jump impulse is fixed. The next live test is a controlled comparison on the same save once the owner chooses to install a candidate. Preserve rollback files and keep game data, configs and logs outside Git.
 
+### Windows build evidence
+
+[Windows CI 52673728605](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52673728605) passed for `35d48a2c7684ea24bd8d0af7f74d06010904ab87`. It verified the official checkout and staged tree, passed 17 targeted Rust tests and 28 managed checks, built the native x64 package and checked all five DLLs. The CI manifest matches the plan. The [separate Defender probe](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52673728561) stopped before scanning because the runner lacked active protection or had exclusions. Public release and gameplay acceptance remain pending.
+
 ## Historical record through November 2026
 
 Earlier branch, build, installation and next-step instructions below are superseded.

@@ -8,6 +8,17 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 The official tag, commit, base tree, patch checksum and applied tree matched on a clean checkout. Funchook `88388db3` and diStorm `ab59d6e1` matched their gitlinks. Local checks passed 28 managed gameplay assertions, 11 package tests under both ordinary and optimized Python, and disposable installer and rollback fixtures. [Windows CI](https://github.com/Hyperbog/NWN-EE-Mods/actions/workflows/efp-windows.yml) records native compilation by commit. No live gameplay verdict follows from these checks.
 
+### Windows build evidence
+
+[Windows CI 52673728605](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52673728605) passed for `35d48a2c7684ea24bd8d0af7f74d06010904ab87`. It verified the official checkout and staged tree, passed 17 targeted Rust tests and 28 managed checks, built the native x64 package and checked all five DLLs. The CI manifest matches the plan. The [separate Defender probe](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52673728561) stopped before scanning because the runner lacked active protection or had exclusions. Public release and gameplay acceptance remain pending.
+
+CI reported these SHA-256 digests for the development candidate.
+
+- `NWN-EFP-M11-CX0190-win-x64.zip` — `009647fde4576f5f11838e23e8ee0f3721460186d9a4ab8723b1279420c031d0`
+- `version.dll` — `91d600054feebeb9d3c6ee8c640f5582a877a6595dc3b889d87d7b08a4782794`
+
+Use the package manifest to identify this build. It was compiled from the verified EFP source on the official tag, so its DLL digest differs from the original laptop candidate.
+
 ## Historical record through November 2026
 
 Earlier branch, build, installation and next-step instructions below are superseded.
