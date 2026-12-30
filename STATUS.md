@@ -1,10 +1,20 @@
 # EFP status on official CX v0.19.1
 
-Desktop preflight verified three x64 runtime sets and a private save/configuration backup. All four companion DLLs match. ARCH5 4d29841f launched with Alloy, active Driving mode and two recorded jump landings followed by recovery. Five failed self-checks and a hook preparation warning also appeared in the previous ARCH5 session. No cause or gameplay verdict established. The approved reference and official CX candidate still require desktop runs.
+Desktop preflight verified three x64 runtime sets and a private save/configuration backup. All four companion DLLs match. ARCH5 4d29841f launched with Alloy, active Driving mode and two recorded jump landings followed by recovery. Five failed self-checks and a hook preparation warning also appeared in the previous ARCH5 session. No cause or gameplay verdict established. The subsequent 5ce489f2 run recorded two completed jumps and 107 active camera reports. Sampling cannot rule out brief camera exits.
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
 **Windows x64 test candidate.** Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+
+### Current desktop candidate · 2026-12-30
+
+[Windows CI 52715319718](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52715319718) passed for `5219e1e3d502f96c4527fb9015ae0f14cfbd4b19`. The run passed 18 targeted Rust tests and 28 managed checks. The desktop symbol check found no mismatches among 506 named exports, 308 addresses, 13 by-value returns and 319 return signatures.
+
+The downloaded package matched its manifest and the official CX v0.19.1 pin. Only version.dll changed on desktop. A fresh startup log identified `v0.19.1-dirty+efe18f7a`, Alloy and a live CameraDrive hook. The staged patch accounts for the dirty suffix. Match the installed DLL digest to distinguish builds. Gameplay verification remains pending.
+
+- Inner ZIP SHA-256 — `c86ff70e678ea00105a6d28263fbe44c482bbad2a5a58705737fdec32893d54b`
+- Installed version.dll SHA-256 — `2b55a31d12d6193fd570a619a5bb1a8a619acbb84cbe39956f13573aabc73311`
+- Rollback 5ce489f2 version.dll SHA-256 — `17f28d73e54a9e9956f36bf1a5147c6a9cfc740fc9d6d89d065f39018040bdae`
 
 ### Desktop comparison and Shift response
 
@@ -16,7 +26,7 @@ The owner reported a good session on the approved 5ce489f2 reference with a smal
 
 The player reported that ARCH5 was generally good. Diagonal slides jittered slightly, Shift-run had a small delay and changed the hotbar, and some geometry still clipped. Keep hotbar reassignment deferred. The owner reports a previous laptop regression. The exact failing build and cause remain unverified.
 
-The v0.19.1 candidate retains the v0.19.0 gameplay changes. Alloy now refreshes fading shadow casters using the original world transform, while the EFP offset stays in the local colour pass. Managed and Rust stage layouts both describe 223 entries. Verify Windows CI before a same-save desktop test. Preserve ARCH5 as rollback. No gameplay acceptance yet.
+The v0.19.1 candidate retains the v0.19.0 gameplay changes. Alloy now refreshes fading shadow casters using the original world transform, while the EFP offset stays in the local colour pass. Managed and Rust stage layouts both describe 223 entries. Preserve ARCH5 as rollback. No gameplay acceptance yet.
 
 ### Previous v0.19.0 source verification · 2026-12-29
 
