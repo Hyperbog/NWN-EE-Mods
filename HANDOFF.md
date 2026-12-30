@@ -4,7 +4,7 @@ Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the completed 
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** The desktop has revision 11 (`6950be6a`). Keep `e8f640ae` as the immediate rollback. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** The desktop has revision 12 (`cace4824`). Keep `6950be6a` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
 ### Revision 12 · reticle interaction and camera continuity
 
@@ -12,7 +12,11 @@ A second short 6950be6a session captured five stationary launches with no moveme
 
 Captured EFP aiming uses a center ray for the prompt, a temporary Alloy highlight and native world feedback. Local body and attachment filtering is independent of the eye collision filter. Native world picks retain engine reach, ignores, material mask and action rules. Compare [efp-focus] with [radial] on the same object. Check Alt, menus, quickbar, spells and ordinary Driving. First-person entry can precede capture in a validated new area. Settings visibility and zero-time unpause frames now participate in the camera handoff. Keep 6950be6a as the immediate private rollback.
 
-**Next action** — Verify native Windows CI and all package identities before switching the desktop. Gameplay verification pending.
+[Windows build 52807207355](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52807207355) passed 22 targeted Rust tests and 40 managed checks on cace482444f4878d1d91c50376dfea8583d8b87a. Official CX v0.19.1 efe18f7a5d2a11bf99b9db765f6d7d1ed532223f reconstructed EFP tree c1528bba61336149148540d58be2c2ce6062aefa. The local executable symbol checks, both package test modes and installer fixtures passed. Separate simulations tested player exclusion, equipment, NPCs, occluders, prompts, input scope, menu release and target lifetime. No live gameplay verdict yet.
+
+The verified desktop artifact SHA-256 is 378ee4c89d093009735c27b45e21f2db67bcd6fa91ea8cf050b8db8040f1497f and the inner package is 1fab5ebce5baa5f7543e1a85c514ca39b3e69f7c30da2cf3cf60654ff4282c06. Installed only version.dll, SHA-256 360eca3b1523746edd6342bc7759e426dab1b0f5eb383dcfe894921d60dfecb2. Checked all five runtime files and all backed-up profile hashes. The private 6950be6a rollback includes two logs and 97 save files.
+
+**Next action** — Owner playtest using the [revision 12 checklist](docs/testing/CHECKLIST.md), starting with a known locked chest. Compare the prompt, left-click and right-click actions with Alt targeting. Check new area entry without moving the mouse and the CX gear transition. Preserve the resulting log before relaunching.
 
 ### Revision 11 playtest review · 2026-12-30
 
