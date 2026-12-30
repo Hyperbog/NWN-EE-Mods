@@ -4,7 +4,7 @@ Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the completed 
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** The desktop has camera candidate `e8f640ae`. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** The desktop has revision 11 (`6950be6a`). Keep `e8f640ae` as the immediate rollback. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
 ### Menu, cursor and jump timing candidate · 2026-12-30
 
@@ -12,7 +12,9 @@ Revision 11 preserves the e8f640ae eye probes, collision filter and motion. Opti
 
 Jump timing starts at an accepted Space edge. Each [efp-jtime] summary compares input consumption, launch, first write and the first 1 cm rise of the actor, scene object, rig, published eye and world draw camera. Missing observations read -1. The draw sample measures the camera sent to the world pass, not monitor presentation. Additional presses during flight count as extra. Ballistics are unchanged. Local checks passed for symbols, 37 managed assertions, both packaging modes and installer fixtures.
 
-**Next action** — Verify the Windows artifact against the pinned source, backup and manifest before switching the desktop.
+[Windows CI 52798083526](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52798083526) passed 21 targeted Rust tests and 37 managed checks for 6950be6a441f791cda9d257b221bafa8af3735b3. The official CX v0.19.1 commit was efe18f7a5d2a11bf99b9db765f6d7d1ed532223f and the applied tree was a7e1cfefaa013aa5009bc86c77bd1196f3ae9713. Verified archive SHA-256 9537ea15a588ca312bd72ad9637b6f4c7578061f1622d3ea07c5060af1fefcc4, inner package 4a3439b675b0e4041e3edd119bed1b86419cbe72c2ebcec4c9cf310b4eb593ba and all five x64 DLLs. Only version.dll was replaced, with installed SHA-256 b4a492b2193ece7bce2c29c54ee9593f35f8246bf9a4c7678f191a44ef4de8be. The private e8f640ae archive covers the previous five DLLs, configuration, override, two logs and 97 save files. All backed-up profile hashes matched after installation.
+
+**Next action** — Owner playtest using the [revision 11 checklist](docs/testing/CHECKLIST.md). Preserve the matching log before restarting. Verify menu hold, dialogue and death choices, quickbar, reticle, three standing and three moving jumps, then compare walking and wall behavior with e8f640ae. No gameplay acceptance yet.
 
 ### Camera playtest review · 2026-12-30
 
