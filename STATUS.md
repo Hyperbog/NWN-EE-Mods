@@ -6,6 +6,14 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 **Windows x64 test candidate.** The desktop has revision 14 (`545f84bf`). Keep `ab0121b3` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
+### Revision 15 · optional world interface and camera diagnostics
+
+The owner confirmed the Revision 14 manager row enables and disables EFP correctly. The desktop settings are the new EFP defaults. Keep Classic with the dot and no extra prompts. Enhanced and Compact replace only the focused CX plate while aiming, with speech, overrides, interaction, native Tab priority and normal Driving retained. Use party HP where available and wound descriptions elsewhere. Party portrait replacement remains separate.
+
+The owner noticed intermittent jitter inside buildings. Revision 14 logged 156 active camera summaries without recorded engine pull-ins or yaw jumps. Frame windows near three transfers peaked at 120.8, 62.2 and 32.9 ms. A later window in the first destination also reached 100.4 ms. The logs cannot isolate the cause or classify every area. Keep camera motion and collision unchanged while comparing per-area [efp-motion] reports to [frame] on the same route.
+
+**Next action** — Verify the Revision 15 package and fresh rollback before installing.
+
 ### Revision 14 · active and inactive lists, door outlines
 
 The owner confirmed correct arrival facing in ab0121b3. Keep that camera and the movement code. The previous EFP banner and duplicated labels in the owner's screenshots prompted this revision. The built-in entry now uses the actual Active and Inactive collections, with selection, search, inspection, drag, keyboard and activation. Both tiers share one global EFP setting. Exclude it from package ranks and disk mounts. The camera switch stays independent.
@@ -18,7 +26,7 @@ Verified artifact SHA-256 a74d404373db45cd7c3425d4f5cf84897e271363e2141d90043fee
 
 The owner wants to keep refining the classic aesthetic as the default and explore an optional top-centre target display and left party portraits. This is a design study outside Revision 14. Keep speech, Tab, native portrait interactions and automatic fallback intact. Use visible wound descriptions where exact HP is unavailable. Avoid a generic mana meter.
 
-**Next action** — Run the [Revision 14 desktop checklist](docs/testing/CHECKLIST.md). Verify real Active and Inactive rows, door-only outlines, hidden EFP labels, interaction with a locked chest, arrival facing and persistence. Preserve the log and settings after closing NWN.
+**Earlier test plan** — Run the [Revision 14 desktop checklist](docs/testing/CHECKLIST.md). Verify real Active and Inactive rows, door-only outlines, hidden EFP labels, interaction with a locked chest, arrival facing and persistence. Preserve the log and settings after closing NWN.
 
 ### Revision 13 · arrivals, highlights and mod control
 

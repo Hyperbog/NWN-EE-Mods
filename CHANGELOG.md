@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## M11-CX0191 development candidate
 
+- Revision 15 keeps Classic and adds optional Enhanced and Compact focus displays with size, opacity and vertical placement. Use verified party HP or native wound text. Adopt the tested EFP settings as defaults and log area-specific camera timing and collision changes.
+
 - Revision 14 places Enhanced First Person in the Mod Manager lists and removes the toolbar banner. Default to door outlines with no fill and hide duplicate reticle labels. Add category filters, color swatches, independent prompts and glow controls.
 
 - Revision 13 adjusts arrival facing once per area transfer and tolerates short stationary pose interruptions. Add a built-in Enhanced First Person switch in the Mod & Asset Manager and separate target name, action, highlight and contextual color controls. Keep native selection styles and reserve click and pick diagnostics.

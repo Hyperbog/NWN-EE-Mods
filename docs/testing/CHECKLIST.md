@@ -1,5 +1,12 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 15 · desktop acceptance
+
+- [ ] Verify Classic on launch. Compare the dot, gray outlines and existing CX nameplates with 545f84bf. Check mod activation and ordinary Driving.
+- [ ] Switch to Enhanced, then Compact. Aim at a party member, enemy, NPC, door, locked chest, ground item, remains and empty ground. Check HP or condition, color, action and single focused label. Try size, top distance and opacity.
+- [ ] Check speech, Alt, Tab, spells, right-click actions, dialogue, menus, death, native nameplates with CX plates disabled, area changes and relaunch persistence.
+- [ ] Use the same save and route outdoors and in two interiors. Spend 15 seconds turning in place and 15 walking along a wall in each. Record locations and approximate times. Compare [efp-motion] peak_ms, gap17, reuse, fallback, max_wall_cm and max_relative_cm with [frame]. Preserve the log before another launch.
+
 ## Revision 14 · desktop acceptance
 
 - [ ] Open Mod Manager. Search for EFP in All on both tiers. Inspect the row and try double-click, drag and Space. Confirm activation state, normal package order and EFP settings visibility. Re-enable EFP for gameplay.
