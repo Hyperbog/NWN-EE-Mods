@@ -4,7 +4,7 @@ Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the latest des
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** The desktop has revision 16 (`5e700c53`). Keep `873719c6` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** The desktop has revision 17 (`bc59d657`). Keep `5e700c53` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
 ### Revision 17 · held equipment and settings cleanup
 
@@ -14,7 +14,11 @@ Smooth held equipment defaults on. The existing managed rig and body-clearance p
 
 Removed unused walking tether controls, skipped the extra head lookup when visibility diagnostics and exclusions are off, made verbose clearance logging opt-in and grouped reticle and movement settings. Keep Revision 16 as the rollback.
 
-**Next action** — Verify the Revision 17 Windows package and Revision 16 rollback before installation.
+[Windows build 52904110636](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52904110636) passed for bc59d657ec561cb6854f631e2af551f95bd4f1e8 on official CX efe18f7a5d2a11bf99b9db765f6d7d1ed532223f. Applied tree bb570c1ba36f2287de0c5355f53a9fa36d60ef79. Verification included 25 targeted Rust tests, 118 managed gameplay checks, Windows executable symbol checks, both packaging modes and the disposable installer checks. Local simulations with stubbed dependencies passed 36 clearance and grip checks, 68 focus and cursor checks and 16 configuration and picking checks. Configuration migration preserved all 83 keys in the final pre-installation snapshot. Simulations do not measure actual sword movement.
+
+Verified artifact SHA-256 37c9d1753d78ecef64fcd3c6fbf74700c8712d754b99a4b4c5bcc7cb47e65eb6 and inner package 5050d1b4fe0c5418b18bb24dde98e183d7ab54a8381c20153868f31888bde43d. The private 5e700c53 rollback was verified before changing version.dll, SHA-256 2d8086a6b8b30776b1fdaf0881cc25229541c7b81edd2abe143f382f1a519743. All five DLLs matched and all 104 backed-up profile files, including 97 save files, were unchanged at installation.
+
+**Next action** — Run the [Revision 17 desktop checklist](docs/testing/CHECKLIST.md). Toggle Smooth held equipment on, off and back on with the same save and sword. Compare the hand, blade tip and background while looking both ways at rest and running. Keep the log after exiting.
 
 ### Revision 16 · native names, Alt world interaction and indoor camera
 
