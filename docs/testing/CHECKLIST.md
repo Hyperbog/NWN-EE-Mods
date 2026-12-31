@@ -1,5 +1,12 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 18 · desktop acceptance
+
+- [ ] Use the same room, character and two weapons from the Revision 17 video. Keep Smooth held equipment unchanged. Look down far enough to see the chest detail, blades and boots against the floor tiles.
+- [ ] Turn slowly and rapidly in both directions, reverse and stop. Compare Synchronize turns on, off and on for at least ten seconds each. Record any twitch, sliding foot, delayed stop or change to the background. Repeat at normal pitch and while running.
+- [ ] Check attacks, jumps, stairs, wall contact, clipping, area changes, Alt interactions, dialogue, ordinary Driving and disabling the mod. Compare full and empty hands.
+- [ ] Retain matching log and settings privately. Check [efp-turn] for peak absolute camera differences at actor, solve and render time and actual correction. Compare [efp-pose] peak local torso and hand steps, [efp-grip] and [efp-motion]. Windows are aggregated independently. Do not infer frame correspondence or visual acceptance from counts.
+
 ## Revision 17 · desktop acceptance
 
 - [ ] Load the Revision 16 save with the same sword. In Camera → Enhanced First Person → First-person view, compare Smooth held equipment on, off and on again. Keep field of view and sensitivity fixed. Record frame rate and approximate times.

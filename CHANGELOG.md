@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## M11-CX0191 development candidate
 
+- Revision 18 adds Synchronize turns to the first-person view settings. Apply one small heading correction to the local body and gear during idle or locomotion. Log heading differences and movement within the skeleton for comparison.
+
 - Revision 17 adds optional held equipment smoothing during idle and movement. Organize reticle and movement settings, retire two unused walking controls and reduce diagnostic work.
 
 - Revision 16 removes the experimental target display and preserves the existing EFP preferences. Allow free cursor interaction while holding Alt, including right-click menus. Limit small indoor eye movements and record the applied correction.

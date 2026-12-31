@@ -6,6 +6,14 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 **Windows x64 test candidate.** The desktop has revision 17 (`bc59d657`). Keep `5e700c53` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
+### Revision 18 · character and equipment turn synchronization
+
+Revision 17 footage at 9.53–9.60 s shows the chest detail moving approximately 72 pixels right and back and the blade tip about 35 pixels while the floor continues rotating. The forward leg shifts only a few pixels horizontally. The log recorded 14,400 grip samples without a missing hand. These observations suggest a possible mismatch between the rendered heading and the camera. Movement within the skeleton remains a separate possibility.
+
+Synchronize turns defaults on. At the local Alloy colour pass, compare the final horizontal camera direction with the object’s composed forward axis. Rotate the local character and attachments together about the sampled head. Correct errors through 6 degrees and taper to zero at 12. Preserve head and torso clearance and keep the grip predictor in the aligned frame. Skip invalid or stale samples, large changes of facing, wall corrections, jump flight, released aim and unsupported actions. The camera solver, input, actor orientation writes, animation data, world bounds and shadow matrices are unchanged. Switch off to compare Revision 17 behaviour with the same grip setting.
+
+**Next action** — Verify the Revision 18 Windows package and Revision 17 rollback before installation.
+
 ### Revision 17 · held equipment and settings cleanup
 
 The owner reports Revision 16 working well overall. Sword jitter is easiest to see while turning in place in either direction and may persist while running. Across 34,800 motion samples there were no fallback or reused poses. The 5,400 indoor samples included no wall corrections over 1 cm. The log has no frame-by-frame weapon orientation, so the cause remains open.
@@ -18,7 +26,7 @@ Removed unused walking tether controls, skipped the extra head lookup when visib
 
 Verified artifact SHA-256 37c9d1753d78ecef64fcd3c6fbf74700c8712d754b99a4b4c5bcc7cb47e65eb6 and inner package 5050d1b4fe0c5418b18bb24dde98e183d7ab54a8381c20153868f31888bde43d. The private 5e700c53 rollback was verified before changing version.dll, SHA-256 2d8086a6b8b30776b1fdaf0881cc25229541c7b81edd2abe143f382f1a519743. All five DLLs matched and all 104 backed-up profile files, including 97 save files, were unchanged at installation.
 
-**Next action** — Run the [Revision 17 desktop checklist](docs/testing/CHECKLIST.md). Toggle Smooth held equipment on, off and back on with the same save and sword. Compare the hand, blade tip and background while looking both ways at rest and running. Keep the log after exiting.
+**Earlier test plan** — Run the [Revision 17 desktop checklist](docs/testing/CHECKLIST.md). Toggle Smooth held equipment on, off and back on with the same save and sword. Compare the hand, blade tip and background while looking both ways at rest and running. Keep the log after exiting.
 
 ### Revision 16 · native names, Alt world interaction and indoor camera
 

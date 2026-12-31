@@ -15,7 +15,7 @@ index 6bade84a724cb6991e4a76547273693ae71e5261..701f2f2d7bda37246e96fa0ebd002d83
    and boot-time native blocks; `Facade.DropTables` and `SeamShell.DropAll` exist and are self-check-only,
    because `IExtenderService` has no shutdown hook.
 diff --git a/managed/Alloy/AlloyRenderer.Batches.cs b/managed/Alloy/AlloyRenderer.Batches.cs
-index 53753d5295d7a7935ff35c5de767f461ab6f75b4..ede7e76a2ec407949c2c513d7623146f7c45c0cd 100644
+index 53753d5295d7a7935ff35c5de767f461ab6f75b4..9ddb156969efb5f4e711114ca6d9426f44816767 100644
 --- a/managed/Alloy/AlloyRenderer.Batches.cs
 +++ b/managed/Alloy/AlloyRenderer.Batches.cs
 @@ -1,3 +1,4 @@
@@ -32,7 +32,7 @@ index 53753d5295d7a7935ff35c5de767f461ab6f75b4..ede7e76a2ec407949c2c513d7623146f
          ulong[] falls = !_capturing && FluidWater.Active && FluidWater.HasCapturedWaterfalls ? FluidWater.State.CapturedWaterfallMask : [];
          ulong[] fluid = FluidWater.FluidOwnedCount == 0 ? [] : FluidWater.State.FluidOwnedMask;
          fixed (ulong* captured = falls, owned = fluid)
-@@ -577,8 +578,9 @@ public sealed unsafe partial class AlloyRenderer
+@@ -577,8 +578,10 @@ public sealed unsafe partial class AlloyRenderer
              Dirty = StageTable.Place(_dirtyOf), Touched = StageTable.Place(_touchedOf), Bounds = StageTable.Place(_boundsOf),
              PoseNow = PoseTable.NowAt, PoseBefore = PoseTable.BeforeAt, Poses = Math.Min(_boneSlots, PoseTable.Slots), DanglyFrame = _dpSeq,
              PartClock = SceneDb.Parts.MarkClock, ObjClock = SceneDb.Objects.MarkClock,
@@ -40,6 +40,7 @@ index 53753d5295d7a7935ff35c5de767f461ab6f75b4..ede7e76a2ec407949c2c513d7623146f
 +            UnseenOpacity = Unseen.Dress.Opacity, UnseenGlow = Unseen.Dress.Glow, OutlineOnly = Renderer.Highlight.V == Renderer.HighlightOutlineOnly || CX.Alloy.Db.SceneFeed.NoFocusTint(DbPassScene),
              Leaves = Lod.Leaves.V, Track = StaleAuditOn,
 +            LocalBody = FirstPersonVisibility.ColorBody, EyeShift = FirstPersonVisibility.ColorShift,
++            EyeTurn = FirstPersonVisibility.ColorTurn,
              Routed = routed, Slots = MaxOwned, Objects = SceneDb.MaxObjects, Epoch = _recEpoch, Frame = _frameSeq,
              TexSerial = _stageTexSerial, LodEpoch = MeshArena.LodEpoch,
              AnyWet = FluidWater.HasAnyWord, AnyBob = FluidWater.HasAnyBob, Lighting = lightingOn,
@@ -960,24 +961,25 @@ index 252e621e9f4acf6ab1b378c9a8757335fc3f8797..0db2384c752163c03b71101a59649238
          if (cls == (int)AlloyClass.Water && !_waterArmed) return Skipped;
          bool lit = _oLit[i];
 diff --git a/managed/Alloy/Scene/StageTable.cs b/managed/Alloy/Scene/StageTable.cs
-index af983aa0e3b3e326dacef69bb81b1c52bc3de29d..cf6571b587943fde4ae63b5883671db9f8812359 100644
+index af983aa0e3b3e326dacef69bb81b1c52bc3de29d..5d18f907966c46fe57b8d6112aa833d459c877f0 100644
 --- a/managed/Alloy/Scene/StageTable.cs
 +++ b/managed/Alloy/Scene/StageTable.cs
-@@ -107,6 +107,8 @@ internal static unsafe class StageTable
+@@ -107,6 +107,9 @@ internal static unsafe class StageTable
          public int Routed, Slots, Objects, Epoch, Frame, TexSerial, LodEpoch;
          public bool AnyWet, AnyBob, Lighting;
          public Levels Lod;
 +        public uint LocalBody;
 +        public Vector3 EyeShift;
++        public Vector4 EyeTurn;
      }
  
      /// <summary>Where a share's names start in <see cref="Pass.Left"/>, how many there are, and how many ranks it settled.</summary>
-@@ -227,7 +229,7 @@ internal static unsafe class StageTable
+@@ -227,7 +230,7 @@ internal static unsafe class StageTable
              At(&p, &p.PartClock), At(&p, &p.ObjClock), At(&p, &p.Poses), At(&p, &p.DanglyFrame), At(&p, &p.UnseenOpacity), At(&p, &p.UnseenGlow),
              At(&p, &p.OutlineOnly), At(&p, &p.Leaves), At(&p, &p.Track), At(&p, &p.Routed), At(&p, &p.Slots),
              At(&p, &p.Objects), At(&p, &p.Epoch), At(&p, &p.Frame), At(&p, &p.TexSerial), At(&p, &p.LodEpoch),
 -            At(&p, &p.AnyWet), At(&p, &p.AnyBob), At(&p, &p.Lighting), At(&p, &p.Lod),
-+            At(&p, &p.AnyWet), At(&p, &p.AnyBob), At(&p, &p.Lighting), At(&p, &p.Lod), At(&p, &p.LocalBody), At(&p, &p.EyeShift),
++            At(&p, &p.AnyWet), At(&p, &p.AnyBob), At(&p, &p.Lighting), At(&p, &p.Lod), At(&p, &p.LocalBody), At(&p, &p.EyeShift), At(&p, &p.EyeTurn),
              sizeof(Levels), At(&v, &v.Eye), At(&v, &v.Scale), At(&v, &v.Px1), At(&v, &v.Px2), At(&v, &v.CharPx1), At(&v, &v.CharPx2),
              At(&v, &v.Bias), At(&v, &v.Player), At(&v, &v.On), At(&v, &v.Chars), At(&v, &v.PlayerFull),
              sizeof(BatchRow), At(&r, &r.Slot), At(&r, &r.Entry), At(&r, &r.IdxCount), At(&r, &r.BaseVertex), At(&r, &r.Vao), At(&r, &r.Item),
@@ -1806,10 +1808,10 @@ index b293abc9fcf6be35cbd6fc4f2dfae4a2348d00eb..33fbed955c69de0c5f7eb50247187d41
          if (_values.Count > 0) log?.Info($"settings: {_values.Count} key(s) from {_path}");
          // On-device only: off-device the path is the real user's, and the demo never writes it.
 diff --git a/managed/Services/Anim/PoseService.cs b/managed/Services/Anim/PoseService.cs
-index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..1f8f8ce4bf523652f61c472ff2bebc11dabdda30 100644
+index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..eaa07be2970dd6dce3b6ae0b1eadec94e777d496 100644
 --- a/managed/Services/Anim/PoseService.cs
 +++ b/managed/Services/Anim/PoseService.cs
-@@ -563,6 +563,120 @@ public sealed unsafe class PoseService : IExtenderService
+@@ -563,6 +563,136 @@ public sealed unsafe class PoseService : IExtenderService
      internal static void Kick(IntPtr gob, Vector3 push, float peak) => RustHost.AnimPoseKick(gob, push, peak);
  
      /// <summary>A creature's Gob, through the engine's own accessor: <c>GetModel(0xff, 1)</c>.</summary>
@@ -1839,7 +1841,8 @@ index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..1f8f8ce4bf523652f61c472ff2bebc11
 +    {
 +        internal IntPtr Root;
 +        internal Vector3 TorsoLocal, TorsoUp, HeadLocal, HeadWorld;
-+        internal Vector3 JumpBones, GripWorld;
++        internal Vector3 JumpBones, GripWorld, LeftFromHead, RightFromHead;
++        internal Quaternion TorsoRotation;
 +        internal int GripSide;
 +        internal Quaternion RootRotation;
 +        internal bool HasHead;
@@ -1853,7 +1856,8 @@ index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..1f8f8ce4bf523652f61c472ff2bebc11
 +        return (uint)part < SceneDb.MaxParts && SceneDb.Parts.LiveAt(part) ? PoseRig.Handle(part) : 0;
 +    }
 +
-+    internal static bool TryCameraRig(IntPtr creature, out CameraRigSample sample, bool sampleGrip = false)
++    internal static bool TryCameraRig(IntPtr creature, out CameraRigSample sample, bool sampleGrip = false,
++                                      bool sampleTurn = false)
 +    {
 +        sample = default;
 +        if (creature == IntPtr.Zero) return false;
@@ -1865,7 +1869,7 @@ index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..1f8f8ce4bf523652f61c472ff2bebc11
 +        PoseRig.FindBones(PoseRig.Obj(gob), RigMap.Of(gob, RigMap.Appearance(creature)), ref bones);
 +        if (!TryCameraTorso(root, bones.Torso, out Vector3 rootWorld, out Vector3 torso,
 +                            out Quaternion torsoRot, out Quaternion rootRot)) return false;
-+        if (sampleGrip)
++        if (sampleGrip || sampleTurn)
 +        {
 +            bool right = bones.RHand != 0 && bones.RHand != root;
 +            nint hand = right ? bones.RHand : bones.LHand;
@@ -1890,6 +1894,20 @@ index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..1f8f8ce4bf523652f61c472ff2bebc11
 +                && float.IsFinite(rootWorld.X) && float.IsFinite(rootWorld.Y) && float.IsFinite(rootWorld.Z))
 +            {
 +                sample.HeadWorld = headWorld;
++                if (sampleTurn)
++                {
++                    sample.TorsoRotation = torsoRot;
++                    sample.LeftFromHead = sample.RightFromHead = new Vector3(float.NaN);
++                    Quaternion inverse = Quaternion.Conjugate(rootRot);
++                    if (sample.GripSide == 1)
++                        sample.RightFromHead = Vector3.Transform(sample.GripWorld - headWorld, inverse);
++                    if (bones.LHand != 0 && bones.LHand != root)
++                    {
++                        Vector3 left = sample.GripWorld;
++                        if (sample.GripSide == 1) PoseRig.World(bones.LHand, out left, out _);
++                        sample.LeftFromHead = Vector3.Transform(left - headWorld, inverse);
++                    }
++                }
 +                static float BoneZ(nint bone)
 +                {
 +                    if (bone == 0) return float.NaN;
@@ -2201,7 +2219,7 @@ index fe194a94659a16a324acd973311c8bceb6b172bb..fd0ce19b184b2d078d8f69a714d10664
  
      /// <summary>The heading maths and the forward-slot hand-off off-device: the four cardinal keys against a camera
 diff --git a/managed/Services/Camera/CameraKnobs.cs b/managed/Services/Camera/CameraKnobs.cs
-index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a45d0b570 100644
+index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5cc97ba4e5 100644
 --- a/managed/Services/Camera/CameraKnobs.cs
 +++ b/managed/Services/Camera/CameraKnobs.cs
 @@ -10,6 +10,11 @@ internal static class CameraKnobs
@@ -2240,7 +2258,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
  {
      public readonly KnobGroup G;
      public readonly Knob<bool> Enabled, OffsetFit, Drive, Face, SideRun, Recenter;
-+    internal readonly Knob<bool>? JumpPreview, CleanReticle, ShowReticle, SmoothGear;
++    internal readonly Knob<bool>? JumpPreview, CleanReticle, ShowReticle, SmoothGear, SyncTurns;
 +    internal readonly Knob<int>? ReticleStyle;
 +#if WINDOWS
 +    internal readonly EfpPresentation? Presentation;
@@ -2248,7 +2266,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
      /// <summary><see cref="Smooth"/> is <see cref="LagPos"/>, the one panel row for the feel; a set carries the rotation
      /// and zoom lag along.</summary>
      public readonly Knob<float> PinYaw, PinPitch, PinDist, Fov, Smooth, LagPos, LagRot, LagZoom, PitchCurve, PitchRef, OffsetX, OffsetY;
-@@ -147,14 +170,39 @@ public sealed class CameraModeKnobs
+@@ -147,14 +170,41 @@ public sealed class CameraModeKnobs
  
      internal CameraModeKnobs(string name, string submenu, int mode, int order, bool moveDefault, bool faceDefault = false)
      {
@@ -2276,6 +2294,8 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
 +                CameraKnobs.FovMax, 1f, 93f, "deg", help: "Viewing angle across the screen in first person.");
 +            G.Slider("entrypitch", "Entry pitch", -1f, 179f, 1f, 90f, "deg", Tier.ChatOnly,
 +                help: "90 faces the horizon. Set -1 to keep the current pitch.");
++            SyncTurns = G.Toggle("syncturns", "Synchronize turns", true,
++                help: "Keep your visible body and equipment facing with the camera during small delays in turning. Switch off to compare the original motion.");
 +            SmoothGear = G.Toggle("smoothgear", "Smooth held equipment", true,
 +                help: "Reduce small hand and weapon jitters at rest and on the move. Leaves aim and attack animations unchanged.");
 +            G.Section("Reticle");
@@ -2290,7 +2310,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
          G.Section("View & feel");
          PinYaw = G.Slider("pinyaw", "Pinned heading", -1f, 360f, 1f, -1f, "deg", Tier.ChatOnly,
                            help: "Holds the view for a repeatable measurement. -1 = off.").AllowServer();
-@@ -179,13 +227,21 @@ public sealed class CameraModeKnobs
+@@ -179,13 +229,21 @@ public sealed class CameraModeKnobs
                                help: "Extra downward tilt per meter as you zoom out. Negative values flatten the angle instead; 0 keeps your manual tilt.").AllowServer();
          PitchRef = G.Slider("pitchref", "Tilt reference distance", 1f, 60f, 1f, 10f, "m", Tier.ChatOnly).AllowServer();
          G.Section("Movement");
@@ -2314,7 +2334,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
                             help: "When Face camera direction is on, turn keys run sideways instead of rotating the camera. Also applies while camera-locked on a target.").AllowServer();
          Rate = G.Slider("rate", "Recenter speed", 1f, 720f, 5f, 360f, "deg/s", Tier.Advanced,
                          help: "Maximum speed in degrees per second that the camera swings behind you while moving. Higher values recenter faster.").AllowServer();
-@@ -217,13 +273,13 @@ public sealed class CameraModeKnobs
+@@ -217,13 +275,13 @@ public sealed class CameraModeKnobs
                            help: "Hides the cursor behind a center crosshair so mouse movement steers and aims clicks. Hold the cursor key for menus, or bind a toggle in Camera » Photo & Action.").AllowServer();
          CursorKey = G.KeyBind("cursorkey", "Cursor key", changed: MouseLookService.CursorKeysChanged, def: "Alt",
                                help: "Hold this key in action camera mode to temporarily show the cursor for menus and UI. Defaults to Alt; Backspace clears it.").AllowServer();
@@ -2332,7 +2352,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
                              help: "How far from the centre of the screen aim assist looks for a target. 0 turns it into the plain crosshair.").AllowServer();
          AutoTarget = G.Toggle("autotarget", "Cast at crosshair", true, Tier.Advanced,
                                help: "Immediately casts targeted spells, feats, and items at whatever the crosshair highlights without a second click. Friendly heals and buffs cast on yourself when nothing is targeted; ground-targeted spells still let you aim.").AllowServer();
-@@ -235,6 +291,18 @@ public sealed class CameraModeKnobs
+@@ -235,6 +293,18 @@ public sealed class CameraModeKnobs
                             help: "How far the head turns to the side before it stops following the crosshair. 0 stops sideways turning.").AllowServer();
          HeadPitch = G.Slider("headpitch", "Head tilt limit", 0f, 89f, 1f, 30f, "deg", Tier.ChatOnly,
                               help: "How far the head tilts up or down before it stops following the crosshair. 0 keeps it level.").AllowServer();
@@ -2351,7 +2371,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
      }
  
      /// <summary><see cref="LagZoom"/>'s floor under the merged row, and its declared default: Smoothing at 0 is
-@@ -254,10 +322,76 @@ public sealed class CameraModeKnobs
+@@ -254,10 +324,76 @@ public sealed class CameraModeKnobs
      /// line, and the first line of the diagnostic one.</summary>
      private static string ModeLine(int mode, string submenu)
          => CameraService.Mode < 0 ? ""
@@ -2430,7 +2450,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
  /// <summary>The three mode groups, indexed by the engine's camera mode byte (0 chase, 1 top-down, 2 driving; nwscript
  /// calls the third STIFF_CHASE_CAMERA, the game's own UI and feedback call it Driving, so the player-facing name wins).</summary>
  internal static class CameraModes
-@@ -265,12 +399,71 @@ internal static class CameraModes
+@@ -265,12 +401,73 @@ internal static class CameraModes
      internal static readonly CameraModeKnobs Chase, TopDown, Driving;
      internal static readonly CameraModeKnobs[] ByMode;
  
@@ -2459,6 +2479,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
 +    internal static bool ModHidden => !ModEnabled.V;
 +    internal static int EyeStyle => Eye.ShowReticle?.V == false ? -1 : Eye.ReticleStyle?.V ?? 1;
 +    internal static bool EyeClean => Eye.CleanReticle?.V != false;
++    internal static bool SyncTurns => Eye.SyncTurns?.V == true;
 +    internal static bool SmoothGear => Eye.SmoothGear?.V == true;
 +    internal static bool EyeJump => EyeEnabled && Eye.JumpPreview?.V == true;
 +#else
@@ -2466,6 +2487,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
 +    internal static bool ModHidden => true;
 +    internal static int EyeStyle => 0;
 +    internal static bool EyeClean => false;
++    internal static bool SyncTurns => false;
 +    internal static bool SmoothGear => false;
 +    internal static bool EyeJump => false;
 +#endif
@@ -2502,7 +2524,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
      }
  }
  
-@@ -417,7 +610,7 @@ internal static class PhotoMode
+@@ -417,7 +614,7 @@ internal static class PhotoMode
  /// action-camera gate also requires a mode, so that fallback only ever shapes the menu's plain drag capture.</summary>
  internal static class MouseLook
  {
@@ -2512,7 +2534,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a
      internal static Knob<bool> Right => M.Right;
      internal static Knob<bool> Invert => M.Invert;
 diff --git a/managed/Services/Camera/CameraService.cs b/managed/Services/Camera/CameraService.cs
-index b5ea54378867a601405b88156c238efe018df147..101ba3fa45701adea2e84352ce4082f97832df72 100644
+index b5ea54378867a601405b88156c238efe018df147..89edf6b8fc91621fcbb95e6b8a7c4f71f272ee89 100644
 --- a/managed/Services/Camera/CameraService.cs
 +++ b/managed/Services/Camera/CameraService.cs
 @@ -47,6 +47,7 @@ internal static unsafe class CameraBridge
@@ -2578,8 +2600,8 @@ index b5ea54378867a601405b88156c238efe018df147..101ba3fa45701adea2e84352ce4082f9
 +            }
 +            FirstPersonVisibility.Publish(player);
 +            JumpTimingTrace.Mark("eye_publish", *eye);
-+            var shift = UniversalEyeClearance.Apply(player, *eye, *rotation, *correction, out bool core);
-+            FirstPersonVisibility.PublishEyeCollision(player, shift, core);
++            var shift = UniversalEyeClearance.Apply(player, *eye, *rotation, *correction, out bool core, out var turn);
++            FirstPersonVisibility.PublishEyeCollision(player, shift, core, turn);
 +            EfpFocus.Update(player, *eye, *rotation);
 +        }
 +        catch (Exception) { FirstPersonVisibility.Publish(0); }
@@ -3399,10 +3421,10 @@ index 0000000000000000000000000000000000000000..b8a405af3b5d5ab63f60f97ae097b131
 +}
 diff --git a/managed/Services/Camera/FirstPersonVisibility.cs b/managed/Services/Camera/FirstPersonVisibility.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..edee5e8d6f678a9b1578be1d9537c50af87ab2c1
+index 0000000000000000000000000000000000000000..9aaa2bb579914085ef900a784ef54072e61afba9
 --- /dev/null
 +++ b/managed/Services/Camera/FirstPersonVisibility.cs
-@@ -0,0 +1,260 @@
+@@ -0,0 +1,281 @@
 +using System;
 +using System.Diagnostics;
 +using System.Numerics;
@@ -3438,6 +3460,8 @@ index 0000000000000000000000000000000000000000..edee5e8d6f678a9b1578be1d9537c50a
 +    private static uint _shiftBody;
 +    private static float _shiftX, _shiftY, _shiftZ;
 +    private static long _shiftStamp;
++    private static BodyTurn _turn;
++    internal static Vector4 ColorTurn { get; private set; }
 +    private static Vector3 _colorShift;
 +    private static bool _colorShiftActive;
 +    private static long _renderShiftPasses, _renderShiftParts, _rejectedShifts;
@@ -3484,10 +3508,10 @@ index 0000000000000000000000000000000000000000..edee5e8d6f678a9b1578be1d9537c50a
 +
 +    /// <summary>Camera-thread publication after the FINAL wall constraint.
 +    /// Coordinates are a VISUAL offset only, not gameplay movement.</summary>
-+    internal static void PublishEyeCollision(IntPtr creature, Vector3 delta, bool validatedCore = false)
++    internal static void PublishEyeCollision(IntPtr creature, Vector3 delta, bool validatedCore, in BodyTurn turn)
 +    {
 +        if (creature == IntPtr.Zero || !float.IsFinite(delta.X) || !float.IsFinite(delta.Y) || !float.IsFinite(delta.Z))
-+        { delta = Vector3.Zero; validatedCore = false; }
++        { delta = Vector3.Zero; validatedCore = false; creature = IntPtr.Zero; }
 +        uint body = Volatile.Read(ref _body);
 +        System.Threading.Interlocked.Increment(ref _shiftSequence);  // odd: writing
 +        Volatile.Write(ref _shiftBody, body);
@@ -3495,6 +3519,7 @@ index 0000000000000000000000000000000000000000..edee5e8d6f678a9b1578be1d9537c50a
 +        Volatile.Write(ref _shiftX, delta.X);
 +        Volatile.Write(ref _shiftY, delta.Y);
 +        Volatile.Write(ref _shiftZ, delta.Z);
++        _turn = creature != IntPtr.Zero && float.IsFinite(delta.LengthSquared()) ? turn : default;
 +        Volatile.Write(ref _shiftStamp, Stopwatch.GetTimestamp());
 +        System.Threading.Interlocked.Increment(ref _shiftSequence);  // even: stable
 +    }
@@ -3526,6 +3551,7 @@ index 0000000000000000000000000000000000000000..edee5e8d6f678a9b1578be1d9537c50a
 +        _activeMode = 0;
 +        _colorShiftActive = false;
 +        _colorShift = Vector3.Zero;
++        ColorTurn = default;
 +        if (cameraFollow == 0 || cameraFollow != Volatile.Read(ref _body)
 +            || CameraService.Mode != 2 || CameraService.GateUp || CX.Framework.RustHost.FreeCamActive
 +            || !CameraModes.EyeEnabled) return;
@@ -3543,10 +3569,26 @@ index 0000000000000000000000000000000000000000..edee5e8d6f678a9b1578be1d9537c50a
 +                float x = Volatile.Read(ref _shiftX), y = Volatile.Read(ref _shiftY), z = Volatile.Read(ref _shiftZ);
 +                int coreValidated = Volatile.Read(ref _shiftCoreValidated);
 +                long stamp = Volatile.Read(ref _shiftStamp);
++                BodyTurn turn = _turn;
++                Thread.MemoryBarrier();
 +                if (a == Volatile.Read(ref _shiftSequence) && who == cameraFollow
 +                    && stamp != 0 && Stopwatch.GetTimestamp() - stamp < Stopwatch.Frequency / 5)
 +                {
 +                    Vector3 d = new(x, y, z);
++                    DbId id = new(cameraFollow);
++                    if (turn.Aim != default && SceneDb.Objects.Valid(id) &&
++                        Stopwatch.GetTimestamp() - stamp <= Stopwatch.Frequency / 20)
++                    {
++                        // Compare against the final object transform exactly once,
++                        // not the animated torso or a cached previous-frame yaw.
++                        Matrix4x4 world = SceneDb.ObjWorld[id.Index];
++                        Vector2 origin = new(world.M41, world.M42);
++                        if (Vector2.DistanceSquared(origin, turn.Pivot) < 4f)
++                        {
++                            ColorTurn = turn.Resolve(new(world.M21, world.M22), ref d, out float error, out float applied);
++                            UniversalEyeClearance.ObserveTurn(turn, error, applied);
++                        }
++                    }
 +                    float len = d.Length();
 +                    if (float.IsFinite(len) && len > 0f)
 +                    {
@@ -3652,6 +3694,7 @@ index 0000000000000000000000000000000000000000..edee5e8d6f678a9b1578be1d9537c50a
 +        _activeMode = 0;
 +        _colorShiftActive = false;
 +        _colorShift = Vector3.Zero;
++        ColorTurn = default;
 +    }
 +
 +    internal static string Diagnostics() =>
@@ -5552,10 +5595,10 @@ index 709f6776a1d3b79d588668d7ef563ebccf4c8f4a..27da44ba74209198781aee7cab204da7
  
 diff --git a/managed/Services/Camera/RigEyeMath.cs b/managed/Services/Camera/RigEyeMath.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f8534aa039575aba492b864e044338b9e08054af
+index 0000000000000000000000000000000000000000..9205da4e5290dc38c0aec021dfdcd809f9b63e3b
 --- /dev/null
 +++ b/managed/Services/Camera/RigEyeMath.cs
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,167 @@
 +using System;
 +using System.Numerics;
 +
@@ -5658,6 +5701,71 @@ index 0000000000000000000000000000000000000000..f8534aa039575aba492b864e044338b9
 +        return right * offset.X + Vector3.UnitZ * offset.Y;
 +    }
 +}
++
++/// <summary>One camera sample for the local colour pass. All distances are
++/// world metres. The head is the pivot so its clearance survives the turn.</summary>
++internal readonly struct BodyTurn
++{
++    internal readonly Vector2 Aim, Pivot, Torso;
++    internal readonly float ActorError, SolveError, TorsoSlack;
++    internal readonly bool Enabled;
++    internal readonly short Animation;
++
++    internal BodyTurn(Vector3 forward, Vector3 actor, Vector3 model, Vector3 head,
++                      Vector3 torso, float slack, short animation, bool enabled)
++    {
++        Aim = new(forward.X, forward.Y);
++        Pivot = new(head.X, head.Y);
++        Torso = new(torso.X - head.X, torso.Y - head.Y);
++        TorsoSlack = MathF.Max(slack, 0f);
++        ActorError = Error(Aim, new(actor.X, actor.Y));
++        SolveError = Error(Aim, new(model.X, model.Y));
++        Animation = animation;
++        Enabled = enabled && MathF.Abs(ActorError) < Limit;
++    }
++
++    // Signed shortest angle. CX uses the object's +Y axis for facing.
++    internal static float Error(Vector2 aim, Vector2 facing)
++    {
++        if (!(aim.LengthSquared() is > .99f and < 1.01f) ||
++            !(facing.LengthSquared() is > 1e-6f and < 1e6f)) return float.NaN;
++        return MathF.Atan2(facing.X * aim.Y - facing.Y * aim.X, Vector2.Dot(facing, aim));
++    }
++
++    private const float Limit = 12f * MathF.PI / 180f;
++    internal float Correction(float angle)
++    {
++        if (!Enabled || !(MathF.Abs(angle) < Limit) || MathF.Abs(angle) < .00001f) return 0f;
++        // Full alignment through 6 degrees. Fade out before large turns, forced
++        // facing changes and teleport snaps. Never integrate a previous error.
++        return angle * MathF.Min(1f, 2f - 2f * MathF.Abs(angle) / Limit);
++    }
++
++    private static Vector2 Rotate(Vector2 p, float c, float s) =>
++        new(c * p.X - s * p.Y, s * p.X + c * p.Y);
++
++    // Keep the grip predictor from trying to undo an already corrected turn.
++    internal Vector3 AlignedGrip(Vector3 hand)
++    {
++        float angle = Correction(SolveError);
++        if (angle == 0f) return hand;
++        var (s, c) = MathF.SinCos(angle);
++        return new(Pivot + Rotate(new Vector2(hand.X, hand.Y) - Pivot, c, s), hand.Z);
++    }
++
++    internal Vector4 Resolve(Vector2 rendered, ref Vector3 shift, out float error, out float applied)
++    {
++        error = Error(Aim, rendered);
++        applied = Correction(error);
++        if (applied == 0f) return default;
++        var (s, c) = MathF.SinCos(applied);
++        // Keep the validated torso envelope behind the eye even when the
++        // character leans to the side. Never advance it toward the lens.
++        float extra = Vector2.Dot(Rotate(Torso, c, s) - Torso, Aim) - TorsoSlack;
++        if (extra > 0f) shift -= new Vector3(Aim * extra, 0f);
++        return new(c, s, Pivot.X, Pivot.Y);
++    }
++}
 diff --git a/managed/Services/Camera/SceneRay.cs b/managed/Services/Camera/SceneRay.cs
 index 615a1c0080864de93b3b9996eb06be2ceb8c65ba..4ec549cd66b5147976d7907fc242af83a7d72a61 100644
 --- a/managed/Services/Camera/SceneRay.cs
@@ -5697,10 +5805,10 @@ index 615a1c0080864de93b3b9996eb06be2ceb8c65ba..4ec549cd66b5147976d7907fc242af83
          outHit3[1] = hit.Y;
 diff --git a/managed/Services/Camera/UniversalEyeClearance.cs b/managed/Services/Camera/UniversalEyeClearance.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..7e5343860cbe8d4abb618bb8e01a3c2d33833014
+index 0000000000000000000000000000000000000000..777fe63637548eaf656f382879200c18d514d847
 --- /dev/null
 +++ b/managed/Services/Camera/UniversalEyeClearance.cs
-@@ -0,0 +1,271 @@
+@@ -0,0 +1,351 @@
 +using System;
 +using System.Diagnostics;
 +using System.Numerics;
@@ -5725,6 +5833,15 @@ index 0000000000000000000000000000000000000000..7e5343860cbe8d4abb618bb8e01a3c2d
 +    private static readonly Knob<float> HeadReach, TorsoReach;
 +    private static ExtenderLog? _log;
 +    private static GripStabilizer _grip;
++    private static int _turnSamples, _turnApplied, _turnRejected, _turnReports, _turnMoving;
++    private static float _actorPeak, _solvePeak, _renderPeak, _appliedPeak;
++    private static bool _turnEnabled;
++    private static Quaternion _prevTorso;
++    private static Vector3 _prevLeft, _prevRight;
++    private static short _prevAnim;
++    private static bool _poseReady;
++    private static float _torsoStep, _leftStep, _rightStep;
++    private static int _poseCount, _poseReports;
 +    private static int _samples, _moving, _unmapped, _adjusted, _reports;
 +    private static float _peak;
 +    private static long _frames, _missing, _guarded, _rejected, _logged;
@@ -5833,12 +5950,15 @@ index 0000000000000000000000000000000000000000..7e5343860cbe8d4abb618bb8e01a3c2d
 +    /// </summary>
 +    internal static Vector3 Apply(IntPtr player, in Vector3 eye,
 +                                  in Quaternion rotation, in Vector3 wallCorrection,
-+                                  out bool validatedCore)
++                                  out bool validatedCore, out BodyTurn turn)
 +    {
 +        // Only a successful consecutive sample may carry motion forward.
++        bool consecutive = _poseReady;
++        _poseReady = false;
 +        GripStabilizer grip = _grip;
 +        _grip = default;
 +        validatedCore = false;
++        turn = default;
 +        if (!Enabled.V || player == IntPtr.Zero || !CameraModes.EyeEnabled ||
 +            HeadBoneCamera.Mode.V != 2 || !HeadBoneCamera.EyeLock.V ||
 +            !Finite(eye) || !Finite(rotation) || !Finite(wallCorrection))
@@ -5851,16 +5971,19 @@ index 0000000000000000000000000000000000000000..7e5343860cbe8d4abb618bb8e01a3c2d
 +        Vector3 wall = wallLength > maxWall && wallLength > 1e-5f
 +            ? wallCorrection * (maxWall / wallLength) : wallCorrection;
 +        short animation = new CNWCObject(player).Animation;
-+        bool smooth = CameraModes.SmoothGear && wallLength < .0001f &&
++        bool eligible = wallLength < .0001f &&
 +                      GripStabilizer.Supported(animation) && MouseLookService.ActionHeld &&
 +                      !CX.Ui.KnobPanelService.IsOpen && !JumpPositionService.AirborneFor(player);
-+        if (!PoseService.TryCameraRig(player, out var rig, smooth) || rig.Root == IntPtr.Zero ||
++        bool smooth = eligible && CameraModes.SmoothGear;
++        bool tracePose = eligible && _poseReports < 90;
++        if (!PoseService.TryCameraRig(player, out var rig, smooth, tracePose) || rig.Root == IntPtr.Zero ||
 +            !Finite(rig.TorsoLocal) || !Finite(rig.RootRotation) ||
 +            (rig.HasHead && (!Finite(rig.HeadWorld) || !Finite(rig.HeadLocal))))
 +        { _missing++; return wall; }
 +
 +        Vector3 forward = Vector3.Transform(-Vector3.UnitZ, rotation);
 +        forward.Z = 0f;
++        bool haveYaw = forward.LengthSquared() >= .001f;
 +        if (forward.LengthSquared() < 1e-5f)
 +        {
 +            forward = Vector3.Transform(Vector3.UnitY, rig.RootRotation);
@@ -5913,11 +6036,21 @@ index 0000000000000000000000000000000000000000..7e5343860cbe8d4abb618bb8e01a3c2d
 +        Vector3 shifted = wall - forward * need;
 +        if (!float.IsFinite(need) || !Finite(shifted))
 +        { _rejected++; return wall; }
++        if (eligible && haveYaw && rig.HasHead && HeadBoneCamera.Face.V && !CameraService.NpcDialogActive &&
++            _validPlayer == player && _validRoot == rig.Root && tick > _lastValidTick &&
++            tick - _lastValidTick <= Stopwatch.Frequency / 20)
++        {
++            if (tracePose) ObservePose(rig, animation, consecutive);
++            // Remove the animated root's local rotation, as in CX pose evaluation.
++            Quaternion obj = rig.RootRotation * Quaternion.Conjugate(PoseRig.Local(rig.Root));
++            turn = new(forward, new CNWCObject(player).Orientation, Vector3.Transform(Vector3.UnitY, obj),
++                       rig.HeadWorld, torsoWorld, need - torsoNeed, animation, CameraModes.SyncTurns);
++        }
 +        if (smooth && rig.HasHead)
 +        {
 +            float dt = _validPlayer == player && _validRoot == rig.Root && _lastValidTick != 0
 +                ? (float)(tick - _lastValidTick) / Stopwatch.Frequency : 0f;
-+            Vector3 relative = rig.GripWorld - eye + shifted;
++            Vector3 relative = turn.AlignedGrip(rig.GripWorld) - eye + shifted;
 +            int side = relative.LengthSquared() <= 25f * span * span ? rig.GripSide : 0;
 +            Vector3 offset = grip.Step(relative, forward, side, animation, dt);
 +            shifted += offset;
@@ -5964,6 +6097,61 @@ index 0000000000000000000000000000000000000000..7e5343860cbe8d4abb618bb8e01a3c2d
 +            }
 +        }
 +        return shifted;
++    }
++
++    // Separate motion within the skeleton from a change of object heading.
++    // Compare only consecutive frames of the same rig and animation.
++    private static void ObservePose(in PoseService.CameraRigSample rig, short animation, bool consecutive)
++    {
++        if (consecutive && animation == _prevAnim)
++        {
++            float dot = MathF.Abs(Quaternion.Dot(_prevTorso, rig.TorsoRotation));
++            if (float.IsFinite(dot))
++                _torsoStep = MathF.Max(_torsoStep, 2f * MathF.Acos(MathF.Min(1f, dot)));
++            float left = Vector3.DistanceSquared(_prevLeft, rig.LeftFromHead);
++            float right = Vector3.DistanceSquared(_prevRight, rig.RightFromHead);
++            if (float.IsFinite(left)) _leftStep = MathF.Max(_leftStep, left);
++            if (float.IsFinite(right)) _rightStep = MathF.Max(_rightStep, right);
++            if (++_poseCount == 300)
++            {
++                _log?.Info(FormattableString.Invariant($"[efp-pose] n=300 torso_step_deg={_torsoStep * (180f / MathF.PI):F3} left_step_mm={1000f * MathF.Sqrt(_leftStep):F2} right_step_mm={1000f * MathF.Sqrt(_rightStep):F2}"));
++                _poseCount = 0;
++                _poseReports++;
++                _torsoStep = _leftStep = _rightStep = 0f;
++            }
++        }
++        _prevAnim = animation;
++        _prevLeft = rig.LeftFromHead;
++        _prevRight = rig.RightFromHead;
++        _prevTorso = rig.TorsoRotation;
++        _poseReady = true;
++    }
++
++    // Called once per world colour pass before the workers start. No positions
++    // or handles are logged. Keep the on/off comparison in separate windows.
++    internal static void ObserveTurn(in BodyTurn turn, float error, float applied)
++    {
++        if (_turnReports >= 90) return;
++        if (_turnEnabled != turn.Enabled)
++        {
++            _turnEnabled = turn.Enabled;
++            _turnSamples = _turnApplied = _turnRejected = _turnMoving = 0;
++            _actorPeak = _solvePeak = _renderPeak = _appliedPeak = 0f;
++        }
++        static float Peak(float peak, float v) =>
++            float.IsFinite(v) ? MathF.Max(peak, MathF.Abs(v) * (180f / MathF.PI)) : peak;
++        _actorPeak = Peak(_actorPeak, turn.ActorError);
++        _solvePeak = Peak(_solvePeak, turn.SolveError);
++        _renderPeak = Peak(_renderPeak, error);
++        _appliedPeak = Peak(_appliedPeak, applied);
++        if (applied != 0f) _turnApplied++;
++        if (!float.IsFinite(error) || MathF.Abs(error) >= MathF.PI / 15f) _turnRejected++;
++        if (turn.Animation > 1) _turnMoving++;
++        if (++_turnSamples < 300) return;
++        _log?.Info(FormattableString.Invariant($"[efp-turn] sync={_turnEnabled} n={_turnSamples} moving={_turnMoving} adjusted={_turnApplied} rejected={_turnRejected} actor_deg={_actorPeak:F3} solve_deg={_solvePeak:F3} render_deg={_renderPeak:F3} applied_deg={_appliedPeak:F3}"));
++        _turnReports++;
++        _turnSamples = _turnApplied = _turnRejected = _turnMoving = 0;
++        _actorPeak = _solvePeak = _renderPeak = _appliedPeak = 0f;
 +    }
 +
 +    internal static string Diagnostics() =>
@@ -6448,20 +6636,22 @@ index e0e38ef49f19e904392ca4cf7675e8bfe8749e78..7ac65878b1ce9737bde6e30939c46367
      /// <summary>Where the panel draws and takes input: in game, at the main menu, or over the in-game Options
      /// panel (the gear's two surfaces) -- never the loading screen. The ESC menu with a sub-panel up hides it;
 diff --git a/rust/cx_core/src/alloy/db/stage.rs b/rust/cx_core/src/alloy/db/stage.rs
-index af6337f0340c3c2f54d159fbdbfe8192ff109c4b..2d1aaaee2e41d5a3fb70d6aa1ffa40ccb261fdd4 100644
+index af6337f0340c3c2f54d159fbdbfe8192ff109c4b..92ca7371145ecb2f0a23b8b103da9454cdc91c9c 100644
 --- a/rust/cx_core/src/alloy/db/stage.rs
 +++ b/rust/cx_core/src/alloy/db/stage.rs
-@@ -245,6 +245,9 @@ pub struct Pass {
+@@ -245,6 +245,11 @@ pub struct Pass {
      /// The pass has lights; without them a lit part is not drawn.
      pub lighting: u8,
      pub levels: Levels,
 +    /// Generation-bearing player ID in the main first-person colour pass only.
 +    pub local_body: u32,
 +    pub eye_shift: [f32; 3],
++    /// Local colour only: cosine, sine, world pivot X and Y. Zero means off.
++    pub eye_turn: [f32; 4],
  }
  
  /// A bone palette, whose words are only compared.
-@@ -331,6 +334,17 @@ pub struct Scene {
+@@ -331,6 +336,17 @@ pub struct Scene {
  }
  
  impl Scene {
@@ -6479,7 +6669,7 @@ index af6337f0340c3c2f54d159fbdbfe8192ff109c4b..2d1aaaee2e41d5a3fb70d6aa1ffa40cc
      /// Whom object `o` rides, itself for one that rides nobody.
      ///
      /// # Safety
-@@ -518,7 +532,7 @@ impl Stage {
+@@ -518,7 +534,7 @@ impl Stage {
              if o >= self.scene.object_count || o >= p.objects as usize || lit && p.lighting == 0 {
                  return false;
              }
@@ -6489,23 +6679,48 @@ index af6337f0340c3c2f54d159fbdbfe8192ff109c4b..2d1aaaee2e41d5a3fb70d6aa1ffa40cc
                  && (*self.scene.parts).marked_at(row) <= s.part_clock
                  && (*self.scene.objects).marked_at(o) <= s.object_clock
 diff --git a/rust/cx_core/src/alloy/db/stage/tests.rs b/rust/cx_core/src/alloy/db/stage/tests.rs
-index a0eaedc01b95c33369b2657eeaf5c7a60022aa36..b37b9fbba5027f1618a4a9622b9874e4b610550b 100644
+index a0eaedc01b95c33369b2657eeaf5c7a60022aa36..29340c70aff108048568e364e2786b8bdcc905c5 100644
 --- a/rust/cx_core/src/alloy/db/stage/tests.rs
 +++ b/rust/cx_core/src/alloy/db/stage/tests.rs
-@@ -385,6 +385,8 @@ impl World {
+@@ -385,6 +385,9 @@ impl World {
              any_bobs: r.any_bobs,
              lighting: r.lighting,
              levels: r.levels,
 +            local_body: 0,
 +            eye_shift: [0.0; 3],
++            eye_turn: [0.0; 4],
          }
      }
  
 diff --git a/rust/cx_core/src/alloy/db/stage/write.rs b/rust/cx_core/src/alloy/db/stage/write.rs
-index 7709dbbc0d48151a933a9a43aaa08fb6416694f2..bb39ce26c27d9ac16f06c31dde00629008654e30 100644
+index 7709dbbc0d48151a933a9a43aaa08fb6416694f2..2401eb968cf47c4869d8ebe531b2c112d204046d 100644
 --- a/rust/cx_core/src/alloy/db/stage/write.rs
 +++ b/rust/cx_core/src/alloy/db/stage/write.rs
-@@ -293,8 +293,17 @@ impl Stage {
+@@ -225,6 +225,23 @@ impl Out {
+     }
+ }
+ 
++/// Rigid world yaw around the mapped head. Rotate every basis and the
++/// translation together so a held item and the hand keep the same transform.
++/// Leave the source matrix, skin pose, caster and world bounds untouched.
++fn turn_local(model: &mut [f32; 16], turn: [f32; 4]) {
++    let [c, s, px, py] = turn;
++    if s == 0.0 || !turn.iter().all(|v| v.is_finite()) || c < 0.99 || (c * c + s * s - 1.0).abs() > 1e-5 {
++        return;
++    }
++    for at in [0, 4, 8, 12] {
++        let (x, y) = if at == 12 { (px, py) } else { (0.0, 0.0) };
++        let dx = model[at] - x;
++        let dy = model[at + 1] - y;
++        model[at] = x + (c * dx - s * dy);
++        model[at + 1] = y + (s * dx + c * dy);
++    }
++}
++
+ impl Stage {
+     /// Writes the `n` parts at `p.todo[from..]`, in that order. `from` is the start of the share they were left by.
+     ///
+@@ -293,8 +310,18 @@ impl Stage {
              let dissolves = if cls <= BLENDED { p.dissolves.add(at.rank).read() != 0 } else { has(facts::DISSOLVES) };
              out.did.dissolve += i32::from(dissolves);
              let bare = if cls == BLENDED && has(facts::BARE) { NO_SHADOW_BIT } else { 0 };
@@ -6518,6 +6733,7 @@ index 7709dbbc0d48151a933a9a43aaa08fb6416694f2..bb39ce26c27d9ac16f06c31dde006290
 +            let world = f.model;
 +            let local = self.scene.local_part(at.part, p.local_body);
 +            if local && p.eye_shift.iter().all(|x| x.is_finite()) {
++                turn_local(&mut f.model, p.eye_turn);
 +                for (slot, shift) in f.model[12..15].iter_mut().zip(p.eye_shift) {
 +                    *slot += shift;
 +                }
@@ -6525,7 +6741,7 @@ index 7709dbbc0d48151a933a9a43aaa08fb6416694f2..bb39ce26c27d9ac16f06c31dde006290
              let gate = &*self.seats.gate.add(i);
              let enroll = gate.enroll.load(Relaxed);
              let enrolled = gate.rec_enroll.load(Relaxed) != enroll;
-@@ -336,11 +345,11 @@ impl Stage {
+@@ -336,11 +363,11 @@ impl Stage {
              let fades = caster_fades(c.fading.add(i).read() != 0, self.scene.part_fade.add(at.part).read(), r.alpha, f.alpha);
              let written = write_frame(r, &f, roll, stale || teleported, moved) | stale | reveal | wet | has(facts::RESTATED);
              if written {
@@ -6540,7 +6756,7 @@ index 7709dbbc0d48151a933a9a43aaa08fb6416694f2..bb39ce26c27d9ac16f06c31dde006290
                  if moved {
                      c.moved_at.add(i).write(p.frame);
                      out.did.moved += 1;
-@@ -847,7 +856,7 @@ impl Stage {
+@@ -847,7 +874,7 @@ impl Stage {
          // SAFETY: as [`Self::frame`].
          unsafe {
              let s = &mut *self.settled[at.slot].get();
@@ -6550,15 +6766,33 @@ index 7709dbbc0d48151a933a9a43aaa08fb6416694f2..bb39ce26c27d9ac16f06c31dde006290
              let rests = || (*p.record.add(at.slot)).prev == (*p.record.add(at.slot)).model;
              if changes || p.textures.add(at.slot).read() != p.texture_serial || !rests() {
 diff --git a/rust/cx_core/src/alloy/db/stage/write/tests.rs b/rust/cx_core/src/alloy/db/stage/write/tests.rs
-index ff96a4a778a205900cbcae9404a5078509d6c4e4..ef647d11b70611919fea74e58ab1024424bcaf4c 100644
+index ff96a4a778a205900cbcae9404a5078509d6c4e4..d1d4e35e3bf9d91a2cf2f94f9c4a2e15d9be5eda 100644
 --- a/rust/cx_core/src/alloy/db/stage/write/tests.rs
 +++ b/rust/cx_core/src/alloy/db/stage/write/tests.rs
-@@ -242,6 +242,28 @@ fn who_has_a_step_to_forget_does_not_settle() {
+@@ -242,6 +242,56 @@ fn who_has_a_step_to_forget_does_not_settle() {
      assert_eq!((go(&mut w, &mut stage, 4, |_| ()).stable, kept(&stage)), (1, 1));
  }
  
 +#[test]
 +fn eye_shift_moves_only_the_local_colour_record_and_does_not_settle() {
++    // The same pivot and rotation apply to the body and a held item.
++    let c = 0.995_f32;
++    let s = 0.09987492_f32;
++    let mut hand = at(3.0);
++    let mut blade = at(4.0);
++    for m in [&mut hand, &mut blade] {
++        turn_local(m, [c, s, 3.0, 0.0]);
++    }
++    assert_eq!((hand[12], hand[13]), (3.0, 0.0));
++    assert_eq!((hand[0], hand[1], hand[4], hand[5]), (c, s, -s, c));
++    assert!((blade[12] - hand[12] - c).abs() < 1e-6 && blade[13] == s);
++    turn_local(&mut blade, [c, -s, 3.0, 0.0]);
++    assert!((blade[12] - 4.0).abs() < 1e-5 && blade[13].abs() < 1e-5);
++    for bad in [[0.0; 4], [1.0, f32::NAN, 0.0, 0.0], [0.5, 0.5, 1.0, 1.0]] {
++        let mut raw = at(4.0);
++        turn_local(&mut raw, bad);
++        assert_eq!(raw, at(4.0));
++    }
 +    let mut w = world();
 +    let mut stage = stage_of(&w);
 +    let id = w.part_obj[3];
@@ -6567,11 +6801,21 @@ index ff96a4a778a205900cbcae9404a5078509d6c4e4..ef647d11b70611919fea74e58ab10244
 +        if frame == 2 { w.full.alpha[3] = 0.5; }
 +        w.rest.frame = frame;
 +        w.full.todo[1] = Todo { rank: 2, ..Todo::default() };
-+        let p = Pass { local_body: body, eye_shift: [0.25, 0.0, 0.0], ..w.pass() };
++        let p = Pass {
++            local_body: body, eye_shift: [0.25, 0.0, 0.0],
++            eye_turn: if frame == 1 { [0.0; 4] } else { [c, s, 3.0, 0.0] }, ..w.pass()
++        };
 +        w.lend(&mut stage);
 +        // SAFETY: a single live slot from this test world.
 +        unsafe { stage.write(&p, 1, 1); }
-+        assert_eq!(w.record[2].model, at(x));
++        let mut expected = at(x);
++        if frame == 2 {
++            expected[0] = c;
++            expected[1] = s;
++            expected[4] = -s;
++            expected[5] = c;
++        }
++        assert_eq!(w.record[2].model, expected);
 +        assert_eq!(w.full.world[3], at(3.0));
 +        assert_eq!(w.full.cast_model[2], at(3.0));
 +        if frame == 2 { assert_eq!(w.full.cast_moved_at[2], 2); }
@@ -6893,7 +7137,7 @@ index a5c4372c55a6f24be3e2ff85cb54b48279d36c4d..9ff8f0897d29135a8a15f9392d60a785
  pub mod stature;
  pub mod step_guard;
 diff --git a/rust/cx_ffi/src/alloy/stage.rs b/rust/cx_ffi/src/alloy/stage.rs
-index 0f79917cf088a4c317a8406dfcc7cb396b3857e3..3232a2967f80ee4bc7d0e3ab564be3eba1190c09 100644
+index 0f79917cf088a4c317a8406dfcc7cb396b3857e3..eaf9d45dd173b59f68a18a680533d1fa5872b37b 100644
 --- a/rust/cx_ffi/src/alloy/stage.rs
 +++ b/rust/cx_ffi/src/alloy/stage.rs
 @@ -20,10 +20,10 @@ use cx_host::services::alloy::stage::live;
@@ -6901,11 +7145,11 @@ index 0f79917cf088a4c317a8406dfcc7cb396b3857e3..3232a2967f80ee4bc7d0e3ab564be3eb
  
  /// Every struct of this ABI, as `StageTable.Open` measures it.
 -const LAYOUT: [usize; 221] = layout! {
-+const LAYOUT: [usize; 223] = layout! {
++const LAYOUT: [usize; 224] = layout! {
      Pass { slot cls dissolves verdict drawn_dissolving row word left bone lit textures record params sphere entered composed wet bobs
          bob_up bob_by authored columns todo dirty touched bounds pose_now pose_before part_clock object_clock poses dangly_frame unseen_opacity unseen_glow
 -        outline_only leaves track routed slots objects epoch frame texture_serial level_epoch any_wet any_bobs lighting levels }
-+        outline_only leaves track routed slots objects epoch frame texture_serial level_epoch any_wet any_bobs lighting levels local_body eye_shift }
++        outline_only leaves track routed slots objects epoch frame texture_serial level_epoch any_wet any_bobs lighting levels local_body eye_shift eye_turn }
      Levels { eye scale px1 px2 char_px1 char_px2 bias player on chars player_full }
      Row { slot entry index_count base_vertex vao item tid slots feat blend level range index_count1 index_count2 gain1 gain2 index_at
          index_at1 index_at2 mode gob cls src dst wash lit dissolves no_cull has_gob moved posed dangly decal precomputed base_only
@@ -9379,10 +9623,10 @@ index 22cfb67347446dce8d044103baf1d6b476cfa7fc..12fcbcca26c44347a1d7777370c3542b
      let prev = PREV_OVER_UI.swap(over_ui, Ordering::AcqRel);
 diff --git a/tools/efp-gameplay-check/Program.cs b/tools/efp-gameplay-check/Program.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..00b0edff07d87773c264996dd64115717ff61f21
+index 0000000000000000000000000000000000000000..701a38a7ec3b9e26346fded799693d79bf72f891
 --- /dev/null
 +++ b/tools/efp-gameplay-check/Program.cs
-@@ -0,0 +1,192 @@
+@@ -0,0 +1,226 @@
 +using System;
 +using System.Numerics;
 +using CX.Services.Camera;
@@ -9415,6 +9659,40 @@ index 0000000000000000000000000000000000000000..00b0edff07d87773c264996dd6411571
 +RigEyeMath.ApplyCombat(ref pos, ref aim, Vector3.UnitX * .1f, Quaternion.Identity, .1f, .1f, true);
 +test.Expect(Vector3.Distance(pos, new(1.1f, 2.3f, 3.1f)) < .00001f && aim != before
 +    && MathF.Abs(aim.LengthSquared() - 1) < .00001f, "combat offset, lunge and roll");
++// At draw time the model may be ahead, behind or already caught up.
++// Always use the last measured direction and preserve the animated head.
++static Vector3 Facing(float degrees)
++{
++    float a = degrees * MathF.PI / 180f;
++    return new(-MathF.Sin(a), MathF.Cos(a), 0);
++}
++static Vector2 XY(Vector3 v) => new(v.X, v.Y);
++Vector3 pivot = new(17f, -5f, 1.6f);
++foreach (float yaw in new[] { -179f, 0f, 90f, 179f })
++foreach (float lag in new[] { -5f, -1f, 1f, 5f })
++{
++    Vector3 forward = Facing(yaw), rendered = Facing(yaw - lag);
++    var turn = new BodyTurn(forward, forward, rendered, pivot, pivot - .5f * Vector3.UnitZ, .1f, 1, true);
++    var shift = -forward * .15f;
++    var draw = turn.Resolve(XY(rendered) * 1.4f, ref shift, out float err, out float applied);
++    test.Expect(MathF.Abs(applied - lag * MathF.PI / 180f) < 1e-5f && err == applied &&
++        draw.Z == pivot.X && draw.W == pivot.Y && shift == -forward * .15f, $"yaw and pivot {yaw}/{lag}");
++    test.Expect(Vector3.Distance(turn.AlignedGrip(pivot + rendered), pivot + forward) < .00001f,
++        $"predict in aligned frame {yaw}/{lag}");
++    test.Expect(turn.Resolve(XY(forward), ref shift, out _, out _) == default, "no double turn when renderer caught up");
++}
++var guardedTurn = new BodyTurn(Vector3.UnitY, Vector3.UnitY, Facing(-4), pivot, pivot + Vector3.UnitX, 0f, 1, true);
++Vector3 guardShift = default;
++var correction = guardedTurn.Resolve(XY(Facing(-4)), ref guardShift, out _, out _);
++test.Expect(correction.Y > 0f && MathF.Abs(guardShift.Y + correction.Y) < .00001f, "preserve torso clearance");
++foreach (var unsafeFacing in new[] { Vector2.Zero, new Vector2(float.NaN, 0), XY(Facing(25)), XY(Facing(180)) })
++    test.Expect(guardedTurn.Resolve(unsafeFacing, ref guardShift, out _, out _) == default, "skip invalid or forced turns");
++var optOut = new BodyTurn(Vector3.UnitY, Vector3.UnitY, Facing(-4), pivot, pivot, 0, 1, false);
++test.Expect(optOut.Resolve(XY(Facing(-4)), ref guardShift, out _, out _) == default &&
++    optOut.AlignedGrip(pivot + Vector3.UnitX) == pivot + Vector3.UnitX, "off restores original grip input");
++test.Expect(!new BodyTurn(Vector3.UnitY, Vector3.UnitX, Facing(1), pivot, pivot, 0, 1, true).Enabled,
++    "actor facing another direction stays independent");
++
 +// Simulate both turn directions with a small alternating hand error on
 +// top of steady movement. Check the rendered offset, never the camera.
 +foreach (int hz in new[] { 30, 60, 144 })
