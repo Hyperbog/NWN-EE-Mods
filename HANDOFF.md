@@ -4,7 +4,7 @@ Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the latest des
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** The desktop has revision 17 (`bc59d657`). Keep `5e700c53` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** The desktop has revision 18 (`08761cab`). Keep `bc59d657` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
 ### Revision 18 · character and equipment turn synchronization
 
@@ -12,7 +12,11 @@ Revision 17 footage at 9.53–9.60 s shows the chest detail moving approximately
 
 Synchronize turns defaults on. At the local Alloy colour pass, compare the final horizontal camera direction with the object’s composed forward axis. Rotate the local character and attachments together about the sampled head. Correct errors through 6 degrees and taper to zero at 12. Preserve head and torso clearance and keep the grip predictor in the aligned frame. Skip invalid or stale samples, large changes of facing, wall corrections, jump flight, released aim and unsupported actions. The camera solver, input, actor orientation writes, animation data, world bounds and shadow matrices are unchanged. Switch off to compare Revision 17 behaviour with the same grip setting.
 
-**Next action** — Verify the Revision 18 Windows package and Revision 17 rollback before installation.
+[Windows build 52952075021](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52952075021) passed for 08761cabce6f2b39a1609a38ae0e55cb6c807229 on official CX efe18f7a5d2a11bf99b9db765f6d7d1ed532223f. Applied tree 2ab6f9e7beae040284a4719374278d0f62ee6153. Verification included 25 targeted Rust tests, 173 managed gameplay checks, Windows executable symbol checks, both packaging modes and the disposable installer checks. Local checks covered 64 render layout sizes and offsets. Simulations with stubbed dependencies passed 56 clearance and turn checks, 68 focus and cursor checks and 16 settings and picking checks. A hypothetical one-frame delay based on measured floor rotation exercised the turn limits. Actual timing and visible behaviour still require gameplay verification.
+
+Verified artifact SHA-256 3ede9966fd67dfde3fcac762bd72d851dbd4a215ac085f661cf403836323620f and inner package b8d0860f7872224b7876e9022cd85c66a1ec0faf920c7fc610db51529185f993. The private bc59d657 rollback was verified before changing version.dll, SHA-256 b9b2e9362fd2594cc17e3b435a89b599df0121f5475efe8da70aba2a8fccc306. All five DLLs matched and all 104 backed-up profile files, including 97 save files, were unchanged at installation.
+
+**Next action** — Run the [Revision 18 desktop checklist](docs/testing/CHECKLIST.md). Compare Synchronize turns on, off and back on with the original save, both weapons and Smooth held equipment unchanged. Look down during slow and fast turns, then repeat while running. Retain the log after closing the game.
 
 ### Revision 17 · held equipment and settings cleanup
 
