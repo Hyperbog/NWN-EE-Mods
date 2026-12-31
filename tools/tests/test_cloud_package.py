@@ -92,7 +92,9 @@ class PackageTest(unittest.TestCase):
         self.assertEqual(final["THIRD_PARTY_NOTICES.md"], (self.root / "THIRD_PARTY_NOTICES.md").read_bytes())
         readme = final["README.txt"].decode()
         for text in ("-SourceCommit " + "a" * 40, "-RestoreBackup", "All five existing CX DLLs",
-                     "Do not extract", "Do not delete DLLs", "cx.cfg", "Hyperbog/NWN-EE-Mods/issues"):
+                     "Do not extract", "Do not delete DLLs", "cx.cfg", "Hyperbog/NWN-EE-Mods/issues",
+                     "Use Enhanced First Person defaults on", "Detailed EFP logging",
+                     "Custom outlines", "Doors only"):
             self.assertIn(text, readme)
         self.assertNotIn("@SOURCE_COMMIT@", readme)
         self.assertNotIn("obsolete upstream instructions", readme)

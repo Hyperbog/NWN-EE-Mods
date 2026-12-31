@@ -1,5 +1,13 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 20 · release preparation
+
+- [ ] Use the Revision 19 character, equipment and route. Start with detailed EFP logging off. Compare stationary turns at full downward pitch, slow reversals, indoor running, wall contact, combat, jumps and transitions.
+- [ ] Switch the reticle off and on. Check that the shape control and the saved Dot choice return. Compare Off, Doors only, Custom, Follow CX and both outlines. Check that fallback glow only appears for outlines.
+- [ ] Aim at a locked chest with labels off. Enable action alone, name alone, then both. Try a door and an NPC. Check the optional background and Match highlights. Verify Alt, right-click, dialogue and menus. Restore saved preferences.
+- [ ] Return to Driving and switch back. Disable and reactivate EFP in Mod Manager. Check visibility and persistence after restart.
+- [ ] In a second session turn on Detailed EFP logging in advanced settings. Repeat turns and jumps. Check motion, turn, grip, pose, interaction and jump summaries when eligible. Turn it off and verify new detailed reports stop after any pending jump. Preserve both logs privately.
+
 ## Revision 19 · desktop acceptance
 
 - [ ] On the same save with the same equipment and settings, stand on the patterned floor and look all the way down. Turn 180°, hold, then raise the view slowly. Repeat in reverse, spin twice and cross the old cutoff repeatedly. Watch for orbiting, delayed body rotation, helmet intrusion or snapping.

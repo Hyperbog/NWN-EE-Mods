@@ -2219,7 +2219,7 @@ index fe194a94659a16a324acd973311c8bceb6b172bb..fd0ce19b184b2d078d8f69a714d10664
  
      /// <summary>The heading maths and the forward-slot hand-off off-device: the four cardinal keys against a camera
 diff --git a/managed/Services/Camera/CameraKnobs.cs b/managed/Services/Camera/CameraKnobs.cs
-index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5cc97ba4e5 100644
+index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb06818dad 100644
 --- a/managed/Services/Camera/CameraKnobs.cs
 +++ b/managed/Services/Camera/CameraKnobs.cs
 @@ -10,6 +10,11 @@ internal static class CameraKnobs
@@ -2234,7 +2234,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
      }
  
      internal const float FovMin = 10f, FovMax = 120f;
-@@ -33,6 +38,19 @@ internal static class CameraKnobs
+@@ -33,6 +38,22 @@ internal static class CameraKnobs
          }
          check.Expect(CameraModes.ByMode[0] == CameraModes.Chase && CameraModes.ByMode[1] == CameraModes.TopDown && CameraModes.ByMode[2] == CameraModes.Driving,
            "the mode byte indexes chase, top-down, driving");
@@ -2247,6 +2247,9 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
 +            "the independent first-person profile defaults to the active eye camera");
 +        check.Expect(CameraModes.Eye.ReticleStyle?.Default == 1 && CameraModes.Eye.ShowReticle?.Default == true
 +            && CameraModes.Eye.CleanReticle?.Default == true, "EFP starts with a clean dot");
++        check.Expect(CameraModes.Eye.Diagnostics is { Default: false, Tier: Tier.Advanced, ServerHold: ServerHoldPolicy.Deny }
++            && KnobGroup.Find("efp.diagnostics") == CameraModes.Eye.Diagnostics,
++            "EFP detailed logging is local, advanced and off by default");
 +        check.Expect(CameraModes.Eye.Sens != CameraModes.Driving.Sens && CameraModes.Eye.SideRun.Default
 +            && !CameraModes.Eye.Recenter.Default && CameraModes.Eye.Enabled.ServerHold == ServerHoldPolicy.Deny,
 +            "EFP has local controls and does not modify Driving");
@@ -2254,11 +2257,11 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
          var fov = KnobGroup.Find("chase.fov") as Knob<float>;
          check.Expect(fov != null && fov == CameraModes.Chase.Fov && fov.Default == 45f && fov.Min == FovMin && fov.Max == FovMax, "chase.fov is the 10-120 slider defaulting to 45");
          check.Expect(fov!.TryParse("60", out float v) && v == 60f && CameraModes.TopDown.Fov != fov, "/chase fov 60 parses and names the chase row only");
-@@ -134,6 +152,11 @@ public sealed class CameraModeKnobs
+@@ -134,6 +155,11 @@ public sealed class CameraModeKnobs
  {
      public readonly KnobGroup G;
      public readonly Knob<bool> Enabled, OffsetFit, Drive, Face, SideRun, Recenter;
-+    internal readonly Knob<bool>? JumpPreview, CleanReticle, ShowReticle, SmoothGear, SyncTurns;
++    internal readonly Knob<bool>? Diagnostics, JumpPreview, CleanReticle, ShowReticle, SmoothGear, SyncTurns;
 +    internal readonly Knob<int>? ReticleStyle;
 +#if WINDOWS
 +    internal readonly EfpPresentation? Presentation;
@@ -2266,7 +2269,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
      /// <summary><see cref="Smooth"/> is <see cref="LagPos"/>, the one panel row for the feel; a set carries the rotation
      /// and zoom lag along.</summary>
      public readonly Knob<float> PinYaw, PinPitch, PinDist, Fov, Smooth, LagPos, LagRot, LagZoom, PitchCurve, PitchRef, OffsetX, OffsetY;
-@@ -147,14 +170,41 @@ public sealed class CameraModeKnobs
+@@ -147,14 +173,42 @@ public sealed class CameraModeKnobs
  
      internal CameraModeKnobs(string name, string submenu, int mode, int order, bool moveDefault, bool faceDefault = false)
      {
@@ -2276,7 +2279,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
 +            master: "Use Enhanced First Person", masterDefault: true,
 +            masterHelp: "On uses your character’s animated eye position. Off restores your normal Driving camera and its own settings.",
 +            masterChanged: CameraModes.SwitchProfile,
-+            header: "Choose Driving in NWN. Hold Alt by default to use the cursor on objects or menus. Requires Windows single-player and Alloy.",
++            header: "Select Driving in NWN. Aim to interact or hold the cursor key (Alt by default) to point freely. Requires Alloy in Windows single-player.",
 +            order: order) : KnobGroup.Declare(name, "Camera", submenu, master: "Enable CX camera for this mode",
              masterHelp: "Enables CX camera smoothing, FOV, offsets, movement, and mouse-look for this camera mode. Off uses the game's original camera.",
              header: "NWN switches between Chase, Top-down, and Driving in Options » Controls » Camera Mode, and * toggles Driving at any time. Each camera mode keeps its own settings here.",
@@ -2295,13 +2298,14 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
 +            G.Slider("entrypitch", "Entry pitch", -1f, 179f, 1f, 90f, "deg", Tier.ChatOnly,
 +                help: "90 faces the horizon. Set -1 to keep the current pitch.");
 +            SyncTurns = G.Toggle("syncturns", "Synchronize turns", true,
-+                help: "Keep your visible body and equipment facing with the camera during small delays in turning. Switch off to compare the original motion.");
++                help: "Keep your body and equipment aligned with the camera during small turns. Aiming stays under your control.");
 +            SmoothGear = G.Toggle("smoothgear", "Smooth held equipment", true,
-+                help: "Reduce small hand and weapon jitters at rest and on the move. Leaves aim and attack animations unchanged.");
++                help: "Reduce small shakes in your hands and weapons while standing or moving. Attack animations stay unchanged.");
 +            G.Section("Reticle");
 +            ShowReticle = G.Toggle("reticle", "Show reticle", true, help: "Show an aiming mark in first person.");
 +            ReticleStyle = G.Dropdown("reticlestyle", "Reticle style", new[] { 0, 1, 2, 3, 4 }, 1,
-+                new[] { "Cross", "Dot", "Ring", "Corners", "Cross and ring" }, help: "Shape of the aiming mark.");
++                new[] { "Cross", "Dot", "Ring", "Corners", "Cross and ring" }, help: "Choose the aiming mark. Dot is the default.");
++            ReticleStyle.ShowIf = () => ShowReticle.V;
 +            CleanReticle = G.Toggle("cleanreticle", "Minimal combat feedback", true,
 +                help: "Keep the interaction tint and click pulse. Hide targeting brackets and queue indicators.");
 +            Presentation = new EfpPresentation(G);
@@ -2310,7 +2314,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
          G.Section("View & feel");
          PinYaw = G.Slider("pinyaw", "Pinned heading", -1f, 360f, 1f, -1f, "deg", Tier.ChatOnly,
                            help: "Holds the view for a repeatable measurement. -1 = off.").AllowServer();
-@@ -179,13 +229,21 @@ public sealed class CameraModeKnobs
+@@ -179,13 +233,21 @@ public sealed class CameraModeKnobs
                                help: "Extra downward tilt per meter as you zoom out. Negative values flatten the angle instead; 0 keeps your manual tilt.").AllowServer();
          PitchRef = G.Slider("pitchref", "Tilt reference distance", 1f, 60f, 1f, 10f, "m", Tier.ChatOnly).AllowServer();
          G.Section("Movement");
@@ -2334,12 +2338,15 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
                             help: "When Face camera direction is on, turn keys run sideways instead of rotating the camera. Also applies while camera-locked on a target.").AllowServer();
          Rate = G.Slider("rate", "Recenter speed", 1f, 720f, 5f, 360f, "deg/s", Tier.Advanced,
                          help: "Maximum speed in degrees per second that the camera swings behind you while moving. Higher values recenter faster.").AllowServer();
-@@ -217,13 +275,13 @@ public sealed class CameraModeKnobs
+@@ -216,14 +278,15 @@ public sealed class CameraModeKnobs
+         Action = G.Toggle("action", "Action camera", false, changed: MouseLookService.ActionChanged,
                            help: "Hides the cursor behind a center crosshair so mouse movement steers and aims clicks. Hold the cursor key for menus, or bind a toggle in Camera » Photo & Action.").AllowServer();
          CursorKey = G.KeyBind("cursorkey", "Cursor key", changed: MouseLookService.CursorKeysChanged, def: "Alt",
-                               help: "Hold this key in action camera mode to temporarily show the cursor for menus and UI. Defaults to Alt; Backspace clears it.").AllowServer();
+-                              help: "Hold this key in action camera mode to temporarily show the cursor for menus and UI. Defaults to Alt; Backspace clears it.").AllowServer();
 -        CursorKey.ShowIf = () => Action.V;
 -        CursorKey.KeyPeers = "cursorkey";
++                              help: eye ? "Hold to point at objects or menus. Right-click for more actions. Release to aim again. Backspace clears the key."
++                                  : "Hold this key in action camera mode to temporarily show the cursor for menus and UI. Defaults to Alt; Backspace clears it.").AllowServer();
 +        CursorKey.ShowIf = () => eye || Action.V;
 +        if (!eye) CursorKey.KeyPeers = "cursorkey";
          AltToggle = G.Toggle("alttoggle", "Cursor key toggles", false, Tier.ChatOnly,
@@ -2352,12 +2359,15 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
                              help: "How far from the centre of the screen aim assist looks for a target. 0 turns it into the plain crosshair.").AllowServer();
          AutoTarget = G.Toggle("autotarget", "Cast at crosshair", true, Tier.Advanced,
                                help: "Immediately casts targeted spells, feats, and items at whatever the crosshair highlights without a second click. Friendly heals and buffs cast on yourself when nothing is targeted; ground-targeted spells still let you aim.").AllowServer();
-@@ -235,6 +293,18 @@ public sealed class CameraModeKnobs
+@@ -235,6 +298,21 @@ public sealed class CameraModeKnobs
                             help: "How far the head turns to the side before it stops following the crosshair. 0 stops sideways turning.").AllowServer();
          HeadPitch = G.Slider("headpitch", "Head tilt limit", 0f, 89f, 1f, 30f, "deg", Tier.ChatOnly,
                               help: "How far the head tilts up or down before it stops following the crosshair. 0 keeps it level.").AllowServer();
 +        if (eye)
 +        {
++            G.Section("Troubleshooting");
++            Diagnostics = G.Toggle("diagnostics", "Detailed EFP logging", false, Tier.Advanced,
++                help: "Record camera, body, equipment, interaction and jump measurements in cx.log. Enable before reproducing a problem, then turn off.");
 +            // The eye owns its lens and aim. Keep the reusable mode inputs,
 +            // without offering third-person boom settings or server control.
 +            foreach (Knob row in G.Knobs)
@@ -2371,7 +2381,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
      }
  
      /// <summary><see cref="LagZoom"/>'s floor under the merged row, and its declared default: Smoothing at 0 is
-@@ -254,10 +324,76 @@ public sealed class CameraModeKnobs
+@@ -254,10 +332,81 @@ public sealed class CameraModeKnobs
      /// line, and the first line of the diagnostic one.</summary>
      private static string ModeLine(int mode, string submenu)
          => CameraService.Mode < 0 ? ""
@@ -2398,13 +2408,15 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
 +        Preset = g.Dropdown("focuspreset", "Highlight preset",
 +            new[] { "off", "doors", "objects", "creatures", "all", "custom" }, "custom",
 +            new[] { "Off", "Doors only", "Objects only", "Creatures only", "All interactables", "Custom" },
-+            help: "Choose which focused targets light up. This does not change available actions.");
++            help: "The Objects only preset includes doors, items and loot. Off keeps all interactions available.");
 +        Style = g.Dropdown("focusstyle", "Highlight style",
 +            new[] { "outlineonly", "outline", "glow", "cx" }, "outlineonly",
 +            new[] { "Outline, no fill", "Outline with fill", "Glow", "Follow CX" },
-+            help: "Override selection style while aiming. Follow CX uses Graphics > Selection highlight.");
++            help: "Outline, no fill draws only the edges. Follow CX uses Graphics > Selection highlight.");
 +        Fallback = g.Toggle("focusfallback", "Allow fallback glow", false,
 +            help: "For forced outlines only. Glow when an object cannot be outlined. Off leaves it unlit.");
++        Style.ShowIf = () => Preset.V != "off";
++        Fallback.ShowIf = () => Preset.V != "off" && Style.V is "outlineonly" or "outline";
 +        g.Accordion("Custom highlight categories");
 +        Knob<bool> Include(string key, string label, bool def = false) =>
 +            g.Toggle("include" + key, label, def, help: "Changing this category selects the Custom preset.",
@@ -2429,10 +2441,12 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
 +        Prompts = g.Dropdown("promptscope", "Show labels for",
 +            new[] { "off", "doors", "objects", "creatures", "all", "custom" }, "off",
 +            new[] { "Off", "Doors only", "Objects only", "Creatures only", "All interactables", "Match highlights" },
-+            help: "Enable target name or prompt below to add a label by the reticle. Overhead names are independent.");
++            help: "Choose targets, then enable a name or action below. Match highlights uses the highlight preset. Overhead names stay unchanged.");
 +        ShowName = g.Toggle("focusname", "Show target name", false, help: "Include the name when labels are shown.");
 +        ShowVerb = g.Toggle("focusverb", "Show interaction prompt", false, help: "Include the action when labels are shown.");
 +        Background = g.Toggle("promptbox", "Show label background", false, help: "Draw the dark box behind reticle labels.");
++        ShowName.ShowIf = ShowVerb.ShowIf = () => Prompts.V != "off";
++        Background.ShowIf = () => Prompts.V != "off" && (ShowName.V || ShowVerb.V);
 +    }
 +
 +    private void SelectCustom()
@@ -2442,7 +2456,8 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
 +    }
 +
 +    internal bool Enabled(FocusKind kind) => EfpInteraction.Includes(Preset.V, kind, _include[(int)kind].V);
-+    internal bool Labels(FocusKind kind) => EfpInteraction.Includes(Prompts.V, kind, Enabled(kind));
++    internal bool Labels(FocusKind kind) => Prompts.V == "custom"
++        ? Enabled(kind) : EfpInteraction.Includes(Prompts.V, kind, false);
 +    internal uint Tint(FocusKind kind) => EfpInteraction.Tint(_colors[(int)kind].V, ContextColors.V);
 +}
 +#endif
@@ -2450,7 +2465,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
  /// <summary>The three mode groups, indexed by the engine's camera mode byte (0 chase, 1 top-down, 2 driving; nwscript
  /// calls the third STIFF_CHASE_CAMERA, the game's own UI and feedback call it Driving, so the player-facing name wins).</summary>
  internal static class CameraModes
-@@ -265,12 +401,73 @@ internal static class CameraModes
+@@ -265,12 +414,75 @@ internal static class CameraModes
      internal static readonly CameraModeKnobs Chase, TopDown, Driving;
      internal static readonly CameraModeKnobs[] ByMode;
  
@@ -2481,6 +2496,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
 +    internal static bool EyeClean => Eye.CleanReticle?.V != false;
 +    internal static bool SyncTurns => Eye.SyncTurns?.V == true;
 +    internal static bool SmoothGear => Eye.SmoothGear?.V == true;
++    internal static bool TraceEfp => EyeEnabled && Eye.Diagnostics?.V == true;
 +    internal static bool EyeJump => EyeEnabled && Eye.JumpPreview?.V == true;
 +#else
 +    internal static bool EyeEnabled => false;
@@ -2489,6 +2505,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
 +    internal static bool EyeClean => false;
 +    internal static bool SyncTurns => false;
 +    internal static bool SmoothGear => false;
++    internal static bool TraceEfp => false;
 +    internal static bool EyeJump => false;
 +#endif
 +    internal static CameraModeKnobs For(int mode)
@@ -2524,7 +2541,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..ee188028d51a0805d0c01cbedd37fa5c
      }
  }
  
-@@ -417,7 +614,7 @@ internal static class PhotoMode
+@@ -417,7 +629,7 @@ internal static class PhotoMode
  /// action-camera gate also requires a mode, so that fallback only ever shapes the menu's plain drag capture.</summary>
  internal static class MouseLook
  {
@@ -2848,10 +2865,10 @@ index 0000000000000000000000000000000000000000..303470a5e9c10fcb934e3b5bccf3c3e7
 +}
 diff --git a/managed/Services/Camera/EfpFocus.cs b/managed/Services/Camera/EfpFocus.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..065a3dc87b893e62016a2acade9c5fe9813efff2
+index 0000000000000000000000000000000000000000..59f54f080ff4fd8f56cc4203dfdcf682eef81109
 --- /dev/null
 +++ b/managed/Services/Camera/EfpFocus.cs
-@@ -0,0 +1,320 @@
+@@ -0,0 +1,327 @@
 +using System;
 +using System.Numerics;
 +using System.Runtime.CompilerServices;
@@ -2884,8 +2901,8 @@ index 0000000000000000000000000000000000000000..065a3dc87b893e62016a2acade9c5fe9
 +    internal static string Style => Options.Style.V;
 +    internal static bool Fallback => Options.Fallback.V;
 +    private static uint Tint => Options.Tint(_kind);
-+    private static bool ShowName => Options.Labels(_kind) && Options.ShowName.V;
-+    private static bool ShowVerb => Options.Labels(_kind) && Options.ShowVerb.V;
++    private static bool ShowName => Options.ShowName.V && Options.Labels(_kind);
++    private static bool ShowVerb => Options.ShowVerb.V && Options.Labels(_kind);
 +    private static bool Background => Options.Background.V;
 +#else
 +    internal static bool ShowHighlight => false;
@@ -2947,7 +2964,7 @@ index 0000000000000000000000000000000000000000..065a3dc87b893e62016a2acade9c5fe9
 +                    // scope for native mouse feedback only. Never acquire a reticle target.
 +                    if (!MouseLookService.FreeEye || KnobPanelService.IsOpen || (_depth != 0 && !_pointer)) return 0;
 +                    if (_depth == 0) { _button = value != 0; _pointer = true; }
-+                    if (value != 0 && _freeClicks > 0)
++                    if (value != 0 && _freeClicks > 0 && CameraModes.TraceEfp)
 +                    {
 +                        _freeClicks--;
 +                        try { _log?.Info($"[efp-pointer] button={value} native cursor"); } catch (Exception) { }
@@ -2957,7 +2974,7 @@ index 0000000000000000000000000000000000000000..065a3dc87b893e62016a2acade9c5fe9
 +                case 1:
 +                    if (_pointer) return 0;
 +                    if (!Live(_scene)) return 0;
-+                    if (value != 0 && _clicks > 0)
++                    if (value != 0 && _clicks > 0 && CameraModes.TraceEfp)
 +                    {
 +                        nint player = CameraService.PlayerCreature();
 +                        uint hovered = player == 0 ? TabTargetCore.ObjectInvalid : new CNWCCreature(player).HoveredOid;
@@ -3005,15 +3022,16 @@ index 0000000000000000000000000000000000000000..065a3dc87b893e62016a2acade9c5fe9
 +
 +    internal static void Record(bool hit, in HitResult result)
 +    {
++        if (!_button || !CameraModes.TraceEfp) return;
 +        if (_pointer)
 +        {
-+            if (!_button || _freePicks <= 0) return;
++            if (_freePicks <= 0) return;
 +            _freePicks--;
 +            try { _log?.Info($"[efp-pointer] hit={hit} kind={result.Kind} object={result.Obj.Value}"); }
 +            catch (Exception) { }
 +            return;
 +        }
-+        if (!_button || _picks <= 0) return;
++        if (_picks <= 0) return;
 +        _picks--;
 +        try { _log?.Info($"[efp-focus] pick hit={hit} kind={result.Kind} object={result.Obj.Value} prompt={_root.Value}"); }
 +        catch (Exception) { }
@@ -3129,18 +3147,24 @@ index 0000000000000000000000000000000000000000..065a3dc87b893e62016a2acade9c5fe9
 +            || AimAssist.CursorId() is 29 or 30 or 55 or 56;
 +        if (_root != root || _id != id || _verb != verb)
 +        {
-+            string name = PlateLayout.StripColours(PlateTable.RawName(obj.Ptr, type, id, Native.ObjectName), out _);
-+            name = name.Replace('\r', ' ').Replace('\n', ' ').Trim();
-+            if (name.Length > 56) name = name[..(char.IsHighSurrogate(name[52]) ? 52 : 53)] + "...";
-+            _name = name.Length == 0 || name == "Bad Strref" ? t.Kind.ToString() : name;
++            _name = "";
 +            _verb = verb;
 +            _root = root;
 +            _id = id;
-+            if (_budget > 0)
++            if (_budget > 0 && CameraModes.TraceEfp)
 +            {
 +                _budget--;
 +                _log?.Info($"[efp-focus] target=0x{id:x} kind={t.Kind} action={verb} category={_kind} highlight={ShowHighlight} style={Style} tint={Tint:x6} native={_specialTarget} object={root.Value} hit={hit.Value}");
 +            }
++        }
++        // Resolve a name only for visible name labels. Recheck on a stationary
++        // target so enabling labels does not require aiming away and back.
++        if (_name.Length == 0 && ShowName)
++        {
++            string name = PlateLayout.StripColours(PlateTable.RawName(obj.Ptr, type, id, Native.ObjectName), out _);
++            name = name.Replace('\r', ' ').Replace('\n', ' ').Trim();
++            if (name.Length > 56) name = name[..(char.IsHighSurrogate(name[52]) ? 52 : 53)] + "...";
++            _name = name.Length == 0 || name == "Bad Strref" ? t.Kind.ToString() : name;
 +        }
 +        return true;
 +    }
@@ -3148,7 +3172,7 @@ index 0000000000000000000000000000000000000000..065a3dc87b893e62016a2acade9c5fe9
 +    internal static void Draw(VertexBatch b, GlyphAtlas atlas, float x, float y, float scale)
 +    {
 +        bool name = ShowName, verb = ShowVerb;
-+        if ((!name && !verb) || Focus(_scene).IsNull || _name.Length == 0) return;
++        if ((!name && !verb) || Focus(_scene).IsNull || (name && _name.Length == 0)) return;
 +        float step = MathF.Max(atlas.LineHeight, 16f * scale);
 +        float top = y + 27f * scale;
 +        float half = MathF.Max(name ? UiText.Measure(atlas, _name) : 0f,
@@ -4376,7 +4400,7 @@ index 0000000000000000000000000000000000000000..321f59b102a63824634364613959b0b1
 +}
 diff --git a/managed/Services/Camera/JumpPhysics/JumpPositionService.cs b/managed/Services/Camera/JumpPhysics/JumpPositionService.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..1ee19d3aafd61a49a6cedd341e2ba94ed1cd3fa8
+index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27f711a166
 --- /dev/null
 +++ b/managed/Services/Camera/JumpPhysics/JumpPositionService.cs
 @@ -0,0 +1,631 @@
@@ -4426,7 +4450,7 @@ index 0000000000000000000000000000000000000000..1ee19d3aafd61a49a6cedd341e2ba94e
 +    internal static void ConfigureTrace(ExtenderLog log)
 +    {
 +        _trace = log;
-+        JumpTimingTrace.Configure(log);
++        JumpTimingTrace.Configure(log, static () => CameraModes.TraceEfp);
 +        JumpGroundValidation.SelfCheck(log);
 +        try { JumpTerrainRules.Init(log); }
 +        catch (Exception) { /* Optional corroboration stays unavailable. */ }
@@ -5331,10 +5355,10 @@ index 0000000000000000000000000000000000000000..07ec8d495c99e93ba7fb9cea6ae21400
 +}
 diff --git a/managed/Services/Camera/JumpPhysics/JumpTimingTrace.cs b/managed/Services/Camera/JumpPhysics/JumpTimingTrace.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..6af24f02d006ff14b8eb6128e53b96290f88f0df
+index 0000000000000000000000000000000000000000..94bc6c3414c61e4768c3f1c628589507a89b8699
 --- /dev/null
 +++ b/managed/Services/Camera/JumpPhysics/JumpTimingTrace.cs
-@@ -0,0 +1,145 @@
+@@ -0,0 +1,154 @@
 +using System;
 +using System.Diagnostics;
 +using System.Numerics;
@@ -5355,7 +5379,10 @@ index 0000000000000000000000000000000000000000..6af24f02d006ff14b8eb6128e53b9629
 +    private const float Rise = .01f;
 +    private static (long Tick, Vector3 Bones, float Head) _bones;
 +    private static long _space;
-+    internal static void SpaceDown() => _space = Stopwatch.GetTimestamp();
++    internal static void SpaceDown()
++    {
++        if (Accepting) _space = Stopwatch.GetTimestamp();
++    }
 +
 +    private struct Attempt
 +    {
@@ -5369,15 +5396,21 @@ index 0000000000000000000000000000000000000000..6af24f02d006ff14b8eb6128e53b9629
 +    }
 +
 +    internal static bool Active => _active;
-+    internal static bool Accepting => _log != null;
-+    internal static void Configure(ExtenderLog log) => _log = log;
++    // Finish any attempt already in progress if logging is switched off.
++    private static Func<bool>? _enabled;
++    internal static bool Accepting => _active || _enabled?.Invoke() == true;
++    internal static void Configure(ExtenderLog log, Func<bool> enabled)
++    {
++        _log = log;
++        _enabled = enabled;
++    }
 +
 +    private static float Recent((long Tick, float Z) v, long tick) =>
 +        v.Tick > 0 && v.Tick <= tick && tick - v.Tick <= Stopwatch.Frequency / 5 ? v.Z : float.NaN;
 +
 +    internal static void Key(long tick)
 +    {
-+        if (!Accepting) return;
++        if (_enabled?.Invoke() != true) return;
 +        Pump();
 +        lock (Gate)
 +        {
@@ -5817,10 +5850,10 @@ index 615a1c0080864de93b3b9996eb06be2ceb8c65ba..4ec549cd66b5147976d7907fc242af83
          outHit3[1] = hit.Y;
 diff --git a/managed/Services/Camera/UniversalEyeClearance.cs b/managed/Services/Camera/UniversalEyeClearance.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..5f2c011f01f6af9c2e85d7c0b58c8edf8a2bfdc5
+index 0000000000000000000000000000000000000000..50dfe96821469c9f29210a9b126ca5b319d004a5
 --- /dev/null
 +++ b/managed/Services/Camera/UniversalEyeClearance.cs
-@@ -0,0 +1,355 @@
+@@ -0,0 +1,370 @@
 +using System;
 +using System.Diagnostics;
 +using System.Numerics;
@@ -5852,7 +5885,7 @@ index 0000000000000000000000000000000000000000..5f2c011f01f6af9c2e85d7c0b58c8edf
 +    private static Quaternion _prevTorso;
 +    private static Vector3 _prevLeft, _prevRight;
 +    private static short _prevAnim;
-+    private static bool _poseReady;
++    private static bool _poseReady, _measuring;
 +    private static float _torsoStep, _leftStep, _rightStep;
 +    private static int _poseCount, _poseReports;
 +    private static int _samples, _moving, _unmapped, _adjusted, _reports;
@@ -5988,7 +6021,18 @@ index 0000000000000000000000000000000000000000..5f2c011f01f6af9c2e85d7c0b58c8edf
 +                      GripStabilizer.Supported(animation) && MouseLookService.ActionHeld &&
 +                      !CX.Ui.KnobPanelService.IsOpen && !JumpPositionService.AirborneFor(player);
 +        bool smooth = eligible && CameraModes.SmoothGear;
-+        bool tracePose = eligible && _poseReports < 90;
++        bool diagnostics = CameraModes.TraceEfp;
++        if (diagnostics != _measuring)
++        {
++            _measuring = diagnostics;
++            // Drop incomplete reports across a toggle. Keep session limits and
++            // the active grip filter independent of diagnostic history.
++            ResetTurnWindow();
++            _poseCount = _samples = _moving = _unmapped = _adjusted = 0;
++            _torsoStep = _leftStep = _rightStep = _peak = 0f;
++            consecutive = false;
++        }
++        bool tracePose = diagnostics && eligible && _poseReports < 90;
 +        if (!PoseService.TryCameraRig(player, out var rig, smooth, tracePose) || rig.Root == IntPtr.Zero ||
 +            !Finite(rig.TorsoLocal) || !Finite(rig.RootRotation) ||
 +            (rig.HasHead && (!Finite(rig.HeadWorld) || !Finite(rig.HeadLocal))))
@@ -6048,8 +6092,12 @@ index 0000000000000000000000000000000000000000..5f2c011f01f6af9c2e85d7c0b58c8edf
 +            // Remove the animated root's local rotation, as in CX pose evaluation.
 +            Quaternion obj = rig.RootRotation * Quaternion.Conjugate(PoseRig.Local(rig.Root));
 +            // Record coverage of the former vertical cutoff without gating alignment.
-+            Vector3 sight = Vector3.Transform(-Vector3.UnitZ, rotation);
-+            bool nearVertical = sight.X * sight.X + sight.Y * sight.Y < .001f;
++            bool nearVertical = false;
++            if (diagnostics && _turnReports < 90)
++            {
++                Vector3 sight = Vector3.Transform(-Vector3.UnitZ, rotation);
++                nearVertical = sight.X * sight.X + sight.Y * sight.Y < .001f;
++            }
 +            turn = new(forward, new CNWCObject(player).Orientation, Vector3.Transform(Vector3.UnitY, obj),
 +                       rig.HeadWorld, torsoWorld, need - torsoNeed, animation, CameraModes.SyncTurns, nearVertical);
 +        }
@@ -6062,7 +6110,7 @@ index 0000000000000000000000000000000000000000..5f2c011f01f6af9c2e85d7c0b58c8edf
 +            Vector3 offset = grip.Step(relative, forward, side, animation, dt);
 +            shifted += offset;
 +            _grip = grip;
-+            if (_reports < 60)
++            if (diagnostics && _reports < 60)
 +            {
 +                if (side == 0) _unmapped++;
 +                if (animation > 1) _moving++;
@@ -6144,7 +6192,7 @@ index 0000000000000000000000000000000000000000..5f2c011f01f6af9c2e85d7c0b58c8edf
 +    // or handles are logged. Keep the on/off comparison in separate windows.
 +    internal static void ObserveTurn(in BodyTurn turn, float error, float applied)
 +    {
-+        if (_turnReports >= 90) return;
++        if (_turnReports >= 90 || !CameraModes.TraceEfp) return;
 +        if (_turnEnabled != turn.Enabled)
 +        {
 +            _turnEnabled = turn.Enabled;
@@ -7562,10 +7610,10 @@ index c3f6c557b2f5dd3898c9ae6aa1ac7ff1c0cc2204..f5eb1231d4e22845efe3053a57571a5b
          *keys_ptr.add(TURN_R) = 0;
 diff --git a/rust/cx_host/src/services/camera/efp.rs b/rust/cx_host/src/services/camera/efp.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..ed0796439c528fd3002490412e63d9bc66f65b9c
+index 0000000000000000000000000000000000000000..3e1c7f6c0d19cd2e357e98830373702a11be4847
 --- /dev/null
 +++ b/rust/cx_host/src/services/camera/efp.rs
-@@ -0,0 +1,733 @@
+@@ -0,0 +1,744 @@
 +//! Single-player, Windows Alloy animated eye. The normal camera owns all input and publication.
 +//! The menu hold retains only the validated output and numeric owner IDs, never engine pointers.
 +
@@ -7579,6 +7627,7 @@ index 0000000000000000000000000000000000000000..ed0796439c528fd3002490412e63d9bc
 +static INSTALLED: KnobRef = KnobRef::new(b"efpmod.enabled");
 +static ENABLED: KnobRef = KnobRef::new(b"efp.enabled");
 +
++static DIAGNOSTICS: KnobRef = KnobRef::new(b"efp.diagnostics");
 +static HFOV: KnobRef = KnobRef::new(b"efp.hfov");
 +pub(super) static ENTRY_PITCH: KnobRef = KnobRef::new(b"efp.entrypitch");
 +
@@ -7714,6 +7763,7 @@ index 0000000000000000000000000000000000000000..ed0796439c528fd3002490412e63d9bc
 +    lateral_height: Option<[f32; 2]>,
 +    damped_mm: f32,
 +    zero_step: bool,
++    measuring: bool,
 +}
 +
 +fn owner(actor: &CNWCObject) -> (u32, u32) {
@@ -7747,6 +7797,7 @@ index 0000000000000000000000000000000000000000..ed0796439c528fd3002490412e63d9bc
 +
 +impl MotionWindow {
 +    fn note(&mut self, old: Option<View>, v: View, now: u64, tracked: bool) {
++        let old = old.filter(|p| p.measuring);
 +        if self.owner != v.owner || old.is_none_or(|p| p.held || p.owner != v.owner) {
 +            *self = Self { owner: v.owner, last: now, ..Self::default() };
 +        }
@@ -8027,9 +8078,14 @@ index 0000000000000000000000000000000000000000..ed0796439c528fd3002490412e63d9bc
 +    if local_actor(manager, behavior)? != (player, body) { return Err(Status::Player); }
 +    let delta = core::array::from_fn(|i| eye[i] - lens.eye[i]);
 +    let view = View { eye, rotation, fovy, delta, owner: owner(&actor), held: false,
-+        sample_ms, feet: anchor, head: [hx,hy,hz], near, lateral_height, damped_mm, zero_step };
++        sample_ms, feet: anchor, head: [hx,hy,hz], near, lateral_height, damped_mm, zero_step,
++        measuring: DIAGNOSTICS.bool_or(false) };
 +    bridge::publish(player, eye, rotation, delta);
-+    measure_motion(previous, view, now, tracked);
++    // Skip the statistics lock during normal play. Restart the window
++    // after a gap so time spent with logging off cannot look like a stall.
++    if view.measuring {
++        measure_motion(previous, view, now, tracked);
++    }
 +    Ok((view, attacking, Some(contact)))
 +}
 +
@@ -8103,7 +8159,7 @@ index 0000000000000000000000000000000000000000..ed0796439c528fd3002490412e63d9bc
 +        let v = View { eye: [1.,2.,3.], rotation: [0.,0.,0.,1.], fovy: 67.,
 +            delta: [-0.1,0.,0.], owner: (2,8), held: false,
 +            sample_ms: 1000, feet: [0.;3], head: [0.;3], near: 0.05,
-+            lateral_height: None, damped_mm: 0.0, zero_step: false };
++            lateral_height: None, damped_mm: 0.0, zero_step: false, measuring: true };
 +        assert_eq!(lens_step(0.0, Some(v), v.owner, 1010), Some(0.001));
 +        assert_eq!(lens_step(0.0, Some(v), (2,9), 1010), None);
 +        assert_eq!(lens_step(0.0, Some(v), v.owner, 1100), None);
@@ -8116,6 +8172,9 @@ index 0000000000000000000000000000000000000000..ed0796439c528fd3002490412e63d9bc
 +        assert_eq!((motion.peak, motion.late, motion.reused, motion.shifts), (21, 1, 1, 1));
 +        motion.note(Some(next), View { owner: (2,9), sample_ms: 1300, ..v }, 1300, false);
 +        assert_eq!((motion.peak, motion.frames, motion.shifts, motion.fallback), (0, 1, 0, 1));
++        motion.note(Some(v), next, 1320, true);
++        motion.note(Some(View { measuring: false, ..next }), v, 9000, true);
++        assert_eq!((motion.frames, motion.peak, motion.shifts), (1, 0, 0));
 +        assert!(short_gap(v, v.owner, v.feet, 1200));
 +        assert!(!short_gap(v, v.owner, v.feet, 1201));
 +        assert!(!short_gap(v, (2,9), v.feet, 1001));
@@ -9649,10 +9708,10 @@ index 22cfb67347446dce8d044103baf1d6b476cfa7fc..12fcbcca26c44347a1d7777370c3542b
      let prev = PREV_OVER_UI.swap(over_ui, Ordering::AcqRel);
 diff --git a/tools/efp-gameplay-check/Program.cs b/tools/efp-gameplay-check/Program.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..e9d145e26f32231c45e67950e231a9e1968e9472
+index 0000000000000000000000000000000000000000..2f7ddedcf68b2de6ee1e1cae6738361438e9045c
 --- /dev/null
 +++ b/tools/efp-gameplay-check/Program.cs
-@@ -0,0 +1,255 @@
+@@ -0,0 +1,263 @@
 +using System;
 +using System.Numerics;
 +using CX.Services.Camera;
@@ -9856,7 +9915,12 @@ index 0000000000000000000000000000000000000000..e9d145e26f32231c45e67950e231a9e1
 +test.Expect(!EfpInteraction.TryRay(Vector3.Zero, Vector3.Zero, 10, out _)
 +    && !EfpInteraction.TryRay(Vector3.Zero, Vector3.UnitX, -1, out _)
 +    && !EfpInteraction.TryRay(Vector3.Zero, Vector3.UnitX, float.NaN, out _), "invalid focus rays");
-+JumpTimingTrace.Configure(log);
++bool diagnostics = false;
++JumpTimingTrace.Configure(log, () => diagnostics);
++JumpTimingTrace.SpaceDown();
++JumpTimingTrace.Key(System.Diagnostics.Stopwatch.GetTimestamp());
++test.Expect(!JumpTimingTrace.Active && !JumpTimingTrace.Accepting, "quiet mode skips jump sampling");
++diagnostics = true;
 +foreach (int speed in new[] { 0, 2 })
 +{
 +    JumpTimingTrace.Mark("bones", Vector3.Zero, default, Vector3.UnitZ);
@@ -9882,8 +9946,11 @@ index 0000000000000000000000000000000000000000..e9d145e26f32231c45e67950e231a9e1
 +        && log.Last.Contains("pelvis_min_mm=-10.0") && !log.Last.Contains("_ms=-1.") && log.Last.Contains("extra=1"), "repeatable jump timing and in-flight press");
 +}
 +JumpTimingTrace.Key(System.Diagnostics.Stopwatch.GetTimestamp());
++diagnostics = false;
++test.Expect(JumpTimingTrace.Accepting, "finish in-flight trace");
 +JumpTimingTrace.Mark("terrain_relaunch_deferred");
 +JumpTimingTrace.Pump();
++test.Expect(!JumpTimingTrace.Accepting, "return to quiet mode after the last trace");
 +test.Expect(log.Last.Contains("outcome=terrain_relaunch_deferred") && log.Last.Contains("draw10_ms=-1.00"),
 +    "no invented draw timing for deferred launch");
 +Console.WriteLine($"EFP gameplay checks passed ({Checker.Count})");
