@@ -1,5 +1,12 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 17 · desktop acceptance
+
+- [ ] Load the Revision 16 save with the same sword. In Camera → Enhanced First Person → First-person view, compare Smooth held equipment on, off and on again. Keep field of view and sensitivity fixed. Record frame rate and approximate times.
+- [ ] Face a fixed edge indoors and outdoors. Turn slowly and quickly in both directions, then tilt up and down. Repeat while running. Compare grip, blade tip and background separately. Check stops for drift or overshoot.
+- [ ] Swap to empty hands and a shield or second weapon. Check attack swings, spell use, standing and running jumps, wall approaches, doors and area changes. Check Alt interactions, menus, reticle and ordinary Driving.
+- [ ] Save the matching log and settings privately. Compare [efp-grip] missing, adjusted and peak_mm with [efp-motion]. A window counts 600 eligible samples with smoothing enabled. These counters cannot prove perceived smoothness.
+
 ## Revision 16 · desktop acceptance
 
 - [ ] Verify normal nameplates and speech, custom gray outlines, FOV and movement defaults. No world style menu or top display.

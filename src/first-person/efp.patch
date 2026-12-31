@@ -1806,10 +1806,10 @@ index b293abc9fcf6be35cbd6fc4f2dfae4a2348d00eb..33fbed955c69de0c5f7eb50247187d41
          if (_values.Count > 0) log?.Info($"settings: {_values.Count} key(s) from {_path}");
          // On-device only: off-device the path is the real user's, and the demo never writes it.
 diff --git a/managed/Services/Anim/PoseService.cs b/managed/Services/Anim/PoseService.cs
-index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..a1d99bb55fe76c304b924affa0b8d7de0344717f 100644
+index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..1f8f8ce4bf523652f61c472ff2bebc11dabdda30 100644
 --- a/managed/Services/Anim/PoseService.cs
 +++ b/managed/Services/Anim/PoseService.cs
-@@ -563,6 +563,109 @@ public sealed unsafe class PoseService : IExtenderService
+@@ -563,6 +563,120 @@ public sealed unsafe class PoseService : IExtenderService
      internal static void Kick(IntPtr gob, Vector3 push, float peak) => RustHost.AnimPoseKick(gob, push, peak);
  
      /// <summary>A creature's Gob, through the engine's own accessor: <c>GetModel(0xff, 1)</c>.</summary>
@@ -1839,7 +1839,8 @@ index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..a1d99bb55fe76c304b924affa0b8d7de
 +    {
 +        internal IntPtr Root;
 +        internal Vector3 TorsoLocal, TorsoUp, HeadLocal, HeadWorld;
-+        internal Vector3 JumpBones;
++        internal Vector3 JumpBones, GripWorld;
++        internal int GripSide;
 +        internal Quaternion RootRotation;
 +        internal bool HasHead;
 +    }
@@ -1852,7 +1853,7 @@ index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..a1d99bb55fe76c304b924affa0b8d7de
 +        return (uint)part < SceneDb.MaxParts && SceneDb.Parts.LiveAt(part) ? PoseRig.Handle(part) : 0;
 +    }
 +
-+    internal static bool TryCameraRig(IntPtr creature, out CameraRigSample sample)
++    internal static bool TryCameraRig(IntPtr creature, out CameraRigSample sample, bool sampleGrip = false)
 +    {
 +        sample = default;
 +        if (creature == IntPtr.Zero) return false;
@@ -1864,6 +1865,16 @@ index 2eea52abcacbc78c4e31ff49d9bbc1ddbeb08de6..a1d99bb55fe76c304b924affa0b8d7de
 +        PoseRig.FindBones(PoseRig.Obj(gob), RigMap.Of(gob, RigMap.Appearance(creature)), ref bones);
 +        if (!TryCameraTorso(root, bones.Torso, out Vector3 rootWorld, out Vector3 torso,
 +                            out Quaternion torsoRot, out Quaternion rootRot)) return false;
++        if (sampleGrip)
++        {
++            bool right = bones.RHand != 0 && bones.RHand != root;
++            nint hand = right ? bones.RHand : bones.LHand;
++            if (hand != 0 && hand != root)
++            {
++                PoseRig.World(hand, out sample.GripWorld, out _);
++                sample.GripSide = right ? 1 : -1;
++            }
++        }
 +        sample.Root = root;
 +        sample.TorsoLocal = torso;
 +        sample.TorsoUp = Vector3.Transform(Vector3.UnitZ, torsoRot);
@@ -2190,7 +2201,7 @@ index fe194a94659a16a324acd973311c8bceb6b172bb..fd0ce19b184b2d078d8f69a714d10664
  
      /// <summary>The heading maths and the forward-slot hand-off off-device: the four cardinal keys against a camera
 diff --git a/managed/Services/Camera/CameraKnobs.cs b/managed/Services/Camera/CameraKnobs.cs
-index d0b7506b89750308425566eea041b241f8c4c3e5..dd972f80cdcc4a70fd3974be72062deb9f89daf7 100644
+index d0b7506b89750308425566eea041b241f8c4c3e5..c81234fa3b83d9a29524a98fdd1cbb1a45d0b570 100644
 --- a/managed/Services/Camera/CameraKnobs.cs
 +++ b/managed/Services/Camera/CameraKnobs.cs
 @@ -10,6 +10,11 @@ internal static class CameraKnobs
@@ -2229,7 +2240,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..dd972f80cdcc4a70fd3974be72062deb
  {
      public readonly KnobGroup G;
      public readonly Knob<bool> Enabled, OffsetFit, Drive, Face, SideRun, Recenter;
-+    internal readonly Knob<bool>? JumpPreview, CleanReticle, ShowReticle;
++    internal readonly Knob<bool>? JumpPreview, CleanReticle, ShowReticle, SmoothGear;
 +    internal readonly Knob<int>? ReticleStyle;
 +#if WINDOWS
 +    internal readonly EfpPresentation? Presentation;
@@ -2247,7 +2258,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..dd972f80cdcc4a70fd3974be72062deb
 +            master: "Use Enhanced First Person", masterDefault: true,
 +            masterHelp: "On uses your character’s animated eye position. Off restores your normal Driving camera and its own settings.",
 +            masterChanged: CameraModes.SwitchProfile,
-+            header: "Choose Driving in NWN, then switch between first person and Driving here. Chase and Top-down stay available. Requires Windows single-player and Alloy.",
++            header: "Choose Driving in NWN. Hold Alt by default to use the cursor on objects or menus. Requires Windows single-player and Alloy.",
 +            order: order) : KnobGroup.Declare(name, "Camera", submenu, master: "Enable CX camera for this mode",
              masterHelp: "Enables CX camera smoothing, FOV, offsets, movement, and mouse-look for this camera mode. Off uses the game's original camera.",
              header: "NWN switches between Chase, Top-down, and Driving in Options » Controls » Camera Mode, and * toggles Driving at any time. Each camera mode keeps its own settings here.",
@@ -2265,21 +2276,33 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..dd972f80cdcc4a70fd3974be72062deb
 +                CameraKnobs.FovMax, 1f, 93f, "deg", help: "Viewing angle across the screen in first person.");
 +            G.Slider("entrypitch", "Entry pitch", -1f, 179f, 1f, 90f, "deg", Tier.ChatOnly,
 +                help: "90 faces the horizon. Set -1 to keep the current pitch.");
-+            G.Toggle("shiftrun", "Hold Shift to run", true, help: "Walk forward normally and hold either Shift key to run.");
++            SmoothGear = G.Toggle("smoothgear", "Smooth held equipment", true,
++                help: "Reduce small hand and weapon jitters at rest and on the move. Leaves aim and attack animations unchanged.");
++            G.Section("Reticle");
 +            ShowReticle = G.Toggle("reticle", "Show reticle", true, help: "Show an aiming mark in first person.");
 +            ReticleStyle = G.Dropdown("reticlestyle", "Reticle style", new[] { 0, 1, 2, 3, 4 }, 1,
 +                new[] { "Cross", "Dot", "Ring", "Corners", "Cross and ring" }, help: "Shape of the aiming mark.");
 +            CleanReticle = G.Toggle("cleanreticle", "Minimal combat feedback", true,
 +                help: "Keep the interaction tint and click pulse. Hide targeting brackets and queue indicators.");
-+            JumpPreview = G.Toggle("jumppreview", "Jump with Space", true,
-+                help: "Jump with your current momentum and check the ground on landing.");
 +            Presentation = new EfpPresentation(G);
 +        }
 +#endif
          G.Section("View & feel");
          PinYaw = G.Slider("pinyaw", "Pinned heading", -1f, 360f, 1f, -1f, "deg", Tier.ChatOnly,
                            help: "Holds the view for a repeatable measurement. -1 = off.").AllowServer();
-@@ -183,9 +231,9 @@ public sealed class CameraModeKnobs
+@@ -179,13 +227,21 @@ public sealed class CameraModeKnobs
+                               help: "Extra downward tilt per meter as you zoom out. Negative values flatten the angle instead; 0 keeps your manual tilt.").AllowServer();
+         PitchRef = G.Slider("pitchref", "Tilt reference distance", 1f, 60f, 1f, 10f, "m", Tier.ChatOnly).AllowServer();
+         G.Section("Movement");
++#if WINDOWS
++        if (eye)
++        {
++            G.Toggle("shiftrun", "Hold Shift to run", true, help: "Walk normally and hold either Shift key to run forward.");
++            JumpPreview = G.Toggle("jumppreview", "Jump with Space", true,
++                help: "Press once to jump in place or carry your momentum into a jump.");
++        }
++#endif
+         Drive = G.Toggle("drive", "Move relative to camera", moveDefault,
                           help: "Moves your character forward in the direction the camera faces. Off moves relative to your character's facing instead.").AllowServer();
          Face = G.Toggle("face", "Face camera direction", faceDefault,
                          help: "Keeps your character facing where the camera looks, letting you backpedal and strafe. Off turns your character toward whichever way you move.").AllowServer();
@@ -2291,7 +2314,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..dd972f80cdcc4a70fd3974be72062deb
                             help: "When Face camera direction is on, turn keys run sideways instead of rotating the camera. Also applies while camera-locked on a target.").AllowServer();
          Rate = G.Slider("rate", "Recenter speed", 1f, 720f, 5f, 360f, "deg/s", Tier.Advanced,
                          help: "Maximum speed in degrees per second that the camera swings behind you while moving. Higher values recenter faster.").AllowServer();
-@@ -217,13 +265,13 @@ public sealed class CameraModeKnobs
+@@ -217,13 +273,13 @@ public sealed class CameraModeKnobs
                            help: "Hides the cursor behind a center crosshair so mouse movement steers and aims clicks. Hold the cursor key for menus, or bind a toggle in Camera » Photo & Action.").AllowServer();
          CursorKey = G.KeyBind("cursorkey", "Cursor key", changed: MouseLookService.CursorKeysChanged, def: "Alt",
                                help: "Hold this key in action camera mode to temporarily show the cursor for menus and UI. Defaults to Alt; Backspace clears it.").AllowServer();
@@ -2309,7 +2332,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..dd972f80cdcc4a70fd3974be72062deb
                              help: "How far from the centre of the screen aim assist looks for a target. 0 turns it into the plain crosshair.").AllowServer();
          AutoTarget = G.Toggle("autotarget", "Cast at crosshair", true, Tier.Advanced,
                                help: "Immediately casts targeted spells, feats, and items at whatever the crosshair highlights without a second click. Friendly heals and buffs cast on yourself when nothing is targeted; ground-targeted spells still let you aim.").AllowServer();
-@@ -235,6 +283,18 @@ public sealed class CameraModeKnobs
+@@ -235,6 +291,18 @@ public sealed class CameraModeKnobs
                             help: "How far the head turns to the side before it stops following the crosshair. 0 stops sideways turning.").AllowServer();
          HeadPitch = G.Slider("headpitch", "Head tilt limit", 0f, 89f, 1f, 30f, "deg", Tier.ChatOnly,
                               help: "How far the head tilts up or down before it stops following the crosshair. 0 keeps it level.").AllowServer();
@@ -2328,7 +2351,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..dd972f80cdcc4a70fd3974be72062deb
      }
  
      /// <summary><see cref="LagZoom"/>'s floor under the merged row, and its declared default: Smoothing at 0 is
-@@ -254,10 +314,76 @@ public sealed class CameraModeKnobs
+@@ -254,10 +322,76 @@ public sealed class CameraModeKnobs
      /// line, and the first line of the diagnostic one.</summary>
      private static string ModeLine(int mode, string submenu)
          => CameraService.Mode < 0 ? ""
@@ -2407,7 +2430,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..dd972f80cdcc4a70fd3974be72062deb
  /// <summary>The three mode groups, indexed by the engine's camera mode byte (0 chase, 1 top-down, 2 driving; nwscript
  /// calls the third STIFF_CHASE_CAMERA, the game's own UI and feedback call it Driving, so the player-facing name wins).</summary>
  internal static class CameraModes
-@@ -265,12 +391,69 @@ internal static class CameraModes
+@@ -265,12 +399,71 @@ internal static class CameraModes
      internal static readonly CameraModeKnobs Chase, TopDown, Driving;
      internal static readonly CameraModeKnobs[] ByMode;
  
@@ -2436,12 +2459,14 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..dd972f80cdcc4a70fd3974be72062deb
 +    internal static bool ModHidden => !ModEnabled.V;
 +    internal static int EyeStyle => Eye.ShowReticle?.V == false ? -1 : Eye.ReticleStyle?.V ?? 1;
 +    internal static bool EyeClean => Eye.CleanReticle?.V != false;
++    internal static bool SmoothGear => Eye.SmoothGear?.V == true;
 +    internal static bool EyeJump => EyeEnabled && Eye.JumpPreview?.V == true;
 +#else
 +    internal static bool EyeEnabled => false;
 +    internal static bool ModHidden => true;
 +    internal static int EyeStyle => 0;
 +    internal static bool EyeClean => false;
++    internal static bool SmoothGear => false;
 +    internal static bool EyeJump => false;
 +#endif
 +    internal static CameraModeKnobs For(int mode)
@@ -2477,7 +2502,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..dd972f80cdcc4a70fd3974be72062deb
      }
  }
  
-@@ -417,7 +600,7 @@ internal static class PhotoMode
+@@ -417,7 +610,7 @@ internal static class PhotoMode
  /// action-camera gate also requires a mode, so that fallback only ever shapes the menu's plain drag capture.</summary>
  internal static class MouseLook
  {
@@ -3178,10 +3203,10 @@ index 0000000000000000000000000000000000000000..a4128f5d7ca82ddb0a0f544a00b40ef3
 +}
 diff --git a/managed/Services/Camera/EfpSettings.cs b/managed/Services/Camera/EfpSettings.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..225196bc0e9b8d21aae8ba93bce9e46ada6bd3f6
+index 0000000000000000000000000000000000000000..13e37c44450fbc8e94beabef64362d6d76298996
 --- /dev/null
 +++ b/managed/Services/Camera/EfpSettings.cs
-@@ -0,0 +1,43 @@
+@@ -0,0 +1,46 @@
 +using System.Collections.Generic;
 +
 +namespace CX.Services.Camera;
@@ -3192,6 +3217,9 @@ index 0000000000000000000000000000000000000000..225196bc0e9b8d21aae8ba93bce9e46a
 +{
 +    internal static void Upgrade(Dictionary<string, string> values)
 +    {
++        // The old walking tether was never called by the eye solver.
++        values.Remove("fphead.movetether");
++        values.Remove("fphead.moveahead");
 +        // Retired Revision 15 display controls have no effect on existing label preferences.
 +        values.Remove("efp.worldui");
 +        values.Remove("efp.worldsize");
@@ -3371,10 +3399,10 @@ index 0000000000000000000000000000000000000000..b8a405af3b5d5ab63f60f97ae097b131
 +}
 diff --git a/managed/Services/Camera/FirstPersonVisibility.cs b/managed/Services/Camera/FirstPersonVisibility.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f1c0b68d9b0f3d74bd1257e1ecebe85bf9be25ce
+index 0000000000000000000000000000000000000000..edee5e8d6f678a9b1578be1d9537c50af87ab2c1
 --- /dev/null
 +++ b/managed/Services/Camera/FirstPersonVisibility.cs
-@@ -0,0 +1,259 @@
+@@ -0,0 +1,260 @@
 +using System;
 +using System.Diagnostics;
 +using System.Numerics;
@@ -3441,7 +3469,8 @@ index 0000000000000000000000000000000000000000..f1c0b68d9b0f3d74bd1257e1ecebe85b
 +                {
 +                    body = obj.Value;
 +                    name = SceneDb.ObjSeamModelName[obj.Index] ?? "-";
-+                    PoseService.TryFirstPersonHead(creature, out head);
++                    // A full bone lookup is only needed for head exclusion or diagnostics.
++                    if (Mode.V != 0 || Probe.V) PoseService.TryFirstPersonHead(creature, out head);
 +                }
 +            }
 +        }
@@ -3636,10 +3665,10 @@ index 0000000000000000000000000000000000000000..f1c0b68d9b0f3d74bd1257e1ecebe85b
 +}
 diff --git a/managed/Services/Camera/HeadBoneCamera.cs b/managed/Services/Camera/HeadBoneCamera.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f52299eef806f81b265890651b1fac204737cabe
+index 0000000000000000000000000000000000000000..4d9e53fa7088f01e844d03b7cfc559427a7016f0
 --- /dev/null
 +++ b/managed/Services/Camera/HeadBoneCamera.cs
-@@ -0,0 +1,315 @@
+@@ -0,0 +1,233 @@
 +using System;
 +using System.Numerics;
 +using CX.Engine;
@@ -3660,9 +3689,8 @@ index 0000000000000000000000000000000000000000..f52299eef806f81b265890651b1fac20
 +    internal static readonly Knob<int> Mode;
 +    internal static readonly Knob<bool> AirLock;
 +    internal static readonly Knob<bool> Face;
-+    internal static readonly Knob<bool> MovementTether, EyeLock;
++    internal static readonly Knob<bool> EyeLock;
 +    internal static readonly Knob<float> EyeLockMaxError, VisualShiftMax;
-+    internal static readonly Knob<float> MovementClearance;
 +    internal static readonly Knob<float> Strength, Forward, Up, Response, MaxShift;
 +
 +    private static IntPtr _player, _root;
@@ -3675,7 +3703,7 @@ index 0000000000000000000000000000000000000000..f52299eef806f81b265890651b1fac20
 +    static HeadBoneCamera()
 +    {
 +        G = KnobGroup.Declare("fphead", "Controls", "Camera", order: 520,
-+                              title: "First-person head-bone camera (experimental)");
++                              title: "First-person eye position");
 +        Face = G.Toggle("face", "Mouse-look turns the character", true,
 +                        tier: Tier.Advanced,
 +                        help: "In first person the creature faces the camera's horizontal direction while yaw and pitch remain under mouse control. Client-side experimental facing.");
@@ -3691,12 +3719,6 @@ index 0000000000000000000000000000000000000000..f52299eef806f81b265890651b1fac20
 +                           Tier.Advanced, help: "Fixed camera-relative horizontal offset from the mapped head joint (direct mode).");
 +        Up = G.Slider("up", "Eye above head joint", -0.15f, 0.25f, 0.01f, 0.03f, "m",
 +                      Tier.Advanced, help: "Vertical correction from the mapped head joint (direct mode).");
-+        MovementTether = G.Toggle("movetether", "Keep walking model behind the eye", true,
-+            tier: Tier.Advanced,
-+            help: "In first-person locomotion, keep the final visual eye ahead of the animated head and torso AFTER the world surface guard. No movement or animation writes.");
-+        MovementClearance = G.Slider("moveahead", "Movement eye clearance", 0.13f, 0.35f, 0.01f, 0.22f, "m",
-+            tier: Tier.Advanced,
-+            help: "Forward clearance from the animated head pivot when walking or running. Increase slightly for helmets that extend past the head joint.");
 +        EyeLock = G.Toggle("eyelock", "Anchor eye to animated head each frame", true,
 +            Tier.Advanced, help: "In direct head mode, follow the actual head joint each frame, including jumps; fail open if the rig is implausibly far away.");
 +        EyeLockMaxError = G.Slider("eyelockmax", "Maximum eye-anchor discrepancy", 0.30f, 1.50f, 0.05f, 1.10f, "m",
@@ -3726,7 +3748,6 @@ index 0000000000000000000000000000000000000000..f52299eef806f81b265890651b1fac20
 +    internal static void ResetPresentation()
 +    {
 +        Clear(false);
-+        ResetMovementTether();
 +    }
 +
 +    /// <summary>
@@ -3855,80 +3876,6 @@ index 0000000000000000000000000000000000000000..f52299eef806f81b265890651b1fac20
 +        _facingWrites++;
 +    }
 +
-+    private static long _movementTethers, _movementMisses, _movementSkips, _movementReleaseFrames;
-+    private static float _lastMovementAdvance;
-+    private static IntPtr _tetherPlayer, _tetherRoot;
-+    private static Vector3 _tetherCarry;
-+
-+    private static void ResetMovementTether()
-+    {
-+        _tetherCarry = Vector3.Zero;
-+        _tetherPlayer = _tetherRoot = IntPtr.Zero;
-+        _lastMovementAdvance = 0f;
-+    }
-+
-+    // The world guard MUST have the final say on the rendered eye.
-+    // This calculates a model-relative GOAL before the surface guard runs.
-+    // A walking-to-idle transition fades the extra forward offset rather than
-+    // dropping it in one frame (which caused the movement-release camera jolt).
-+    // Never touch combat, creature coordinates, collision checks or animations.
-+    internal static void KeepMovementModelBehindEye(IntPtr player, float dt, ref Vector3 eye, Quaternion rotation)
-+    {
-+        _lastMovementAdvance = 0f;
-+        if (!MovementTether.V || player == IntPtr.Zero || !Finite(eye) || !Finite(rotation)
-+            || !CameraModes.EyeEnabled
-+            || (AirLock.V && JumpPositionService.AirborneFor(player)))
-+        { ResetMovementTether(); return; }
-+        if (_tetherPlayer != player)
-+        { ResetMovementTether(); _tetherPlayer = player; }
-+
-+        int animation = new CNWCObject(player).Animation;
-+        // Preserve the tested Fix14B attack camera without even a tail offset.
-+        if (animation is >= 0xc9 and <= 0xcd) { ResetMovementTether(); return; }
-+        bool locomotion = animation is (2 or 3 or 4 or 0x4e or 0x4f or 0x54 or 0x55 or 0x56 or 0x57);
-+        if (!locomotion)
-+        {
-+            // At a stop, do not jump back by the entire tether offset.
-+            // This is solely a camera target; WorldGuard still clamps it.
-+            float decay = MathF.Exp(-10f * Math.Clamp(dt, 0f, 0.1f));
-+            _tetherCarry *= decay;
-+            if (_tetherCarry.LengthSquared() < 0.000001f) _tetherCarry = Vector3.Zero;
-+            eye += _tetherCarry;
-+            _lastMovementAdvance = _tetherCarry.Length();
-+            _movementReleaseFrames++;
-+            return;
-+        }
-+        if (!PoseService.TryCameraRig(player, out var rig) || !rig.HasHead
-+            || rig.Root == IntPtr.Zero || !Finite(rig.HeadWorld) || !Finite(rig.HeadLocal)
-+            || !Finite(rig.TorsoLocal) || !Finite(rig.RootRotation)
-+            || rig.RootRotation.LengthSquared() < 0.5f)
-+        { _movementMisses++; ResetMovementTether(); return; }
-+        if (Vector3.DistanceSquared(eye, rig.HeadWorld) > 6.25f)
-+        { _movementSkips++; ResetMovementTether(); return; }
-+        if (_tetherRoot != rig.Root) { _tetherRoot = rig.Root; _tetherCarry = Vector3.Zero; }
-+
-+        Vector3 forward = Vector3.Transform(-Vector3.UnitZ, rotation);
-+        forward.Z = 0f;
-+        if (forward.LengthSquared() < 0.0001f)
-+        {
-+            forward = Vector3.Transform(Vector3.UnitY, rig.RootRotation);
-+            forward.Z = 0f;
-+        }
-+        if (!Finite(forward) || forward.LengthSquared() < 0.0001f)
-+        { _movementMisses++; ResetMovementTether(); return; }
-+        forward = Vector3.Normalize(forward);
-+        Vector3 torsoWorld = rig.HeadWorld
-+            + Vector3.Transform(rig.TorsoLocal - rig.HeadLocal, rig.RootRotation);
-+        float headAdvance = Vector3.Dot(rig.HeadWorld - eye, forward) + MovementClearance.V;
-+        float torsoAdvance = Vector3.Dot(torsoWorld - eye, forward) + MovementClearance.V * 0.75f;
-+        float advance = MathF.Max(0f, MathF.Max(headAdvance, torsoAdvance));
-+        if (!float.IsFinite(advance)) { _movementMisses++; ResetMovementTether(); return; }
-+        _tetherCarry = forward * advance;
-+        eye += _tetherCarry;
-+        _lastMovementAdvance = advance;
-+        if (advance > 0f) _movementTethers++;
-+    }
-+
 +    private static long _postAttackGuards;
 +    /// <summary>After Fix14B attack motion: retain the attack's vertical and
 +    /// lateral camera animation, but prevent the head pivot overtaking the eye
@@ -3953,7 +3900,7 @@ index 0000000000000000000000000000000000000000..f52299eef806f81b265890651b1fac20
 +        $"fphead: mode={Mode.V} face={(Face.V ? 1 : 0)} airlock={(AirLock.V ? 1 : 0)} air={(JumpPositionService.IsAirborne ? 1 : 0)} facingWrites={_facingWrites} strength={Strength.V:0}% headSamples={_samples} " +
 +        $"direct={_direct} relative={_relative} missingRig={_missing} " +
 +        $"clamps={_clamped} modelResets={_resets} shift={_offset.Length():0.000}m " +
-+        "(position-only; eyeLock=" + (EyeLock.V ? "on" : "off") + $" maxError={EyeLockMaxError.V:0.00}m modelBackMax={VisualShiftMax.V:0.00}m postAnim={_postAttackGuards}; moving tether=" + (MovementTether.V ? "on" : "off") + $" clearance={MovementClearance.V:0.00}m tethers={_movementTethers} missing={_movementMisses} stale={_movementSkips} lastAdvance={_lastMovementAdvance:0.000}m easeFrames={_movementReleaseFrames} (world guard last))";
++        "(position-only; eyeLock=" + (EyeLock.V ? "on" : "off") + $" maxError={EyeLockMaxError.V:0.00}m modelBackMax={VisualShiftMax.V:0.00}m postAnim={_postAttackGuards} (world guard last))";
 +}
 diff --git a/managed/Services/Camera/JumpPhysics/AirMomentumMotor.cs b/managed/Services/Camera/JumpPhysics/AirMomentumMotor.cs
 new file mode 100644
@@ -5605,10 +5552,10 @@ index 709f6776a1d3b79d588668d7ef563ebccf4c8f4a..27da44ba74209198781aee7cab204da7
  
 diff --git a/managed/Services/Camera/RigEyeMath.cs b/managed/Services/Camera/RigEyeMath.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f8ab50ef3eaa2be959416a10eb5f73e7d49af2fc
+index 0000000000000000000000000000000000000000..f8534aa039575aba492b864e044338b9e08054af
 --- /dev/null
 +++ b/managed/Services/Camera/RigEyeMath.cs
-@@ -0,0 +1,53 @@
+@@ -0,0 +1,102 @@
 +using System;
 +using System.Numerics;
 +
@@ -5662,6 +5609,55 @@ index 0000000000000000000000000000000000000000..f8ab50ef3eaa2be959416a10eb5f73e7
 +        return Finite(advanced);
 +    }
 +}
++
++/// <summary>Filter small changes in hand position in a yaw-relative frame.
++/// A constant velocity predictor follows a steady sweep without sustained lag.
++/// The returned offset is shared by the local body and all its attachments.</summary>
++internal struct GripStabilizer
++{
++    private int _side;
++    private short _animation;
++    private Vector2 _raw, _position, _velocity;
++
++    internal static bool Supported(short animation) =>
++        animation is 0 or 1 or 2 or 3 or 4 or (>= 0x4e and <= 0x51) or (>= 0x54 and <= 0x57);
++
++    internal Vector3 Step(Vector3 relative, Vector3 forward, int side, short animation, float dt)
++    {
++        Vector3 right = new(forward.Y, -forward.X, 0f);
++        Vector2 raw = new(Vector3.Dot(relative, right), relative.Z);
++        if (side == 0 || !Supported(animation) || !float.IsFinite(relative.LengthSquared())
++            || !float.IsFinite(raw.LengthSquared()))
++        {
++            this = default;
++            return default;
++        }
++        if (_side != side || _animation != animation || !(dt >= .001f && dt <= .05f)
++            || Vector2.DistanceSquared(raw, _raw) > .05f * .05f)
++        {
++            _side = side;
++            _animation = animation;
++            _raw = _position = raw;
++            _velocity = default;
++            return default;
++        }
++
++        // Alpha-beta filter with equal decay poles. Limit the rendered offset
++        // to 12 mm and never spend any of the forward clearance budget.
++        float p = MathF.Exp(-dt / .04f);
++        Vector2 error = raw - (_position + _velocity * dt);
++        Vector2 offset = -p * p * error;
++        _velocity += ((1f - p) * (1f - p) / dt) * error;
++        if (offset.LengthSquared() > .012f * .012f)
++        {
++            offset *= .012f / offset.Length();
++            _velocity = default;
++        }
++        _raw = raw;
++        _position = raw + offset;
++        return right * offset.X + Vector3.UnitZ * offset.Y;
++    }
++}
 diff --git a/managed/Services/Camera/SceneRay.cs b/managed/Services/Camera/SceneRay.cs
 index 615a1c0080864de93b3b9996eb06be2ceb8c65ba..4ec549cd66b5147976d7907fc242af83a7d72a61 100644
 --- a/managed/Services/Camera/SceneRay.cs
@@ -5701,10 +5697,10 @@ index 615a1c0080864de93b3b9996eb06be2ceb8c65ba..4ec549cd66b5147976d7907fc242af83
          outHit3[1] = hit.Y;
 diff --git a/managed/Services/Camera/UniversalEyeClearance.cs b/managed/Services/Camera/UniversalEyeClearance.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..2de6a23ae962c4b85ef9bcca3551afea8bfa8c40
+index 0000000000000000000000000000000000000000..7e5343860cbe8d4abb618bb8e01a3c2d33833014
 --- /dev/null
 +++ b/managed/Services/Camera/UniversalEyeClearance.cs
-@@ -0,0 +1,236 @@
+@@ -0,0 +1,271 @@
 +using System;
 +using System.Diagnostics;
 +using System.Numerics;
@@ -5728,6 +5724,9 @@ index 0000000000000000000000000000000000000000..2de6a23ae962c4b85ef9bcca3551afea
 +    private static readonly Knob<bool> Enabled, Trace;
 +    private static readonly Knob<float> HeadReach, TorsoReach;
 +    private static ExtenderLog? _log;
++    private static GripStabilizer _grip;
++    private static int _samples, _moving, _unmapped, _adjusted, _reports;
++    private static float _peak;
 +    private static long _frames, _missing, _guarded, _rejected, _logged;
 +    private static long _lastLogTick, _lastValidTick;
 +    private static int _lastAnimation = int.MinValue;
@@ -5738,10 +5737,10 @@ index 0000000000000000000000000000000000000000..2de6a23ae962c4b85ef9bcca3551afea
 +    static UniversalEyeClearance()
 +    {
 +        G = KnobGroup.Declare("fpclear", "Controls", "Camera", order: 522,
-+            title: "Adaptive first-person core clearance (Fix14D-C3C)");
++            title: "First-person body clearance");
 +        Enabled = G.Toggle("enabled", "Keep animated local model behind eye", true,
 +            tier: Tier.Advanced,
-+            help: "Validated head/torso clearance, no fixed animation retreat cap. Visual-only.");
++            help: "Keep your head and torso out of view. Required for held equipment smoothing.");
 +        HeadReach = G.Slider("headreach", "Forward head/helmet envelope", 0.10f, 0.40f,
 +            0.01f, 0.21f, "m", Tier.Advanced,
 +            help: "Head clearance envelope, scaled to this character's actual rig.");
@@ -5753,7 +5752,7 @@ index 0000000000000000000000000000000000000000..2de6a23ae962c4b85ef9bcca3551afea
 +        G.Slider("maxextra", "Legacy core limit (unused by C3C)",
 +            0.05f, 0.70f, 0.01f, 0.60f, "m", Tier.ChatOnly,
 +            help: "Compatibility only: ignored by C3C's validated core clearance.");
-+        Trace = G.Toggle("trace", "Bounded adaptive-clearance diagnostics", true,
++        Trace = G.Toggle("trace", "Log body clearance details", false,
 +            tier: Tier.ChatOnly,
 +            help: "Read-only animated-core and safety-rejection samples in cx.log (max 240).");
 +    }
@@ -5771,6 +5770,7 @@ index 0000000000000000000000000000000000000000..2de6a23ae962c4b85ef9bcca3551afea
 +        _lastValidTick = 0;
 +        _lastHeadRelative = _lastTorsoRelative = Vector3.Zero;
 +        _lastSpan = 0f;
++        _grip = default;
 +    }
 +
 +    private static bool Finite(in Vector3 v) =>
@@ -5835,6 +5835,9 @@ index 0000000000000000000000000000000000000000..2de6a23ae962c4b85ef9bcca3551afea
 +                                  in Quaternion rotation, in Vector3 wallCorrection,
 +                                  out bool validatedCore)
 +    {
++        // Only a successful consecutive sample may carry motion forward.
++        GripStabilizer grip = _grip;
++        _grip = default;
 +        validatedCore = false;
 +        if (!Enabled.V || player == IntPtr.Zero || !CameraModes.EyeEnabled ||
 +            HeadBoneCamera.Mode.V != 2 || !HeadBoneCamera.EyeLock.V ||
@@ -5847,7 +5850,11 @@ index 0000000000000000000000000000000000000000..2de6a23ae962c4b85ef9bcca3551afea
 +        if (!float.IsFinite(wallLength)) return Vector3.Zero;
 +        Vector3 wall = wallLength > maxWall && wallLength > 1e-5f
 +            ? wallCorrection * (maxWall / wallLength) : wallCorrection;
-+        if (!PoseService.TryCameraRig(player, out var rig) || rig.Root == IntPtr.Zero ||
++        short animation = new CNWCObject(player).Animation;
++        bool smooth = CameraModes.SmoothGear && wallLength < .0001f &&
++                      GripStabilizer.Supported(animation) && MouseLookService.ActionHeld &&
++                      !CX.Ui.KnobPanelService.IsOpen && !JumpPositionService.AirborneFor(player);
++        if (!PoseService.TryCameraRig(player, out var rig, smooth) || rig.Root == IntPtr.Zero ||
 +            !Finite(rig.TorsoLocal) || !Finite(rig.RootRotation) ||
 +            (rig.HasHead && (!Finite(rig.HeadWorld) || !Finite(rig.HeadLocal))))
 +        { _missing++; return wall; }
@@ -5906,6 +5913,31 @@ index 0000000000000000000000000000000000000000..2de6a23ae962c4b85ef9bcca3551afea
 +        Vector3 shifted = wall - forward * need;
 +        if (!float.IsFinite(need) || !Finite(shifted))
 +        { _rejected++; return wall; }
++        if (smooth && rig.HasHead)
++        {
++            float dt = _validPlayer == player && _validRoot == rig.Root && _lastValidTick != 0
++                ? (float)(tick - _lastValidTick) / Stopwatch.Frequency : 0f;
++            Vector3 relative = rig.GripWorld - eye + shifted;
++            int side = relative.LengthSquared() <= 25f * span * span ? rig.GripSide : 0;
++            Vector3 offset = grip.Step(relative, forward, side, animation, dt);
++            shifted += offset;
++            _grip = grip;
++            if (_reports < 60)
++            {
++                if (side == 0) _unmapped++;
++                if (animation > 1) _moving++;
++                float length = offset.LengthSquared();
++                if (length > 1e-8f) _adjusted++;
++                _peak = MathF.Max(_peak, length);
++                if (++_samples == 600)
++                {
++                    _log?.Info(FormattableString.Invariant($"[efp-grip] samples={_samples} moving={_moving} missing={_unmapped} adjusted={_adjusted} peak_mm={1000f * MathF.Sqrt(_peak):F2}"));
++                    _reports++;
++                    _samples = _moving = _unmapped = _adjusted = 0;
++                    _peak = 0f;
++                }
++            }
++        }
 +        // Commit history ONLY after the full projection and shift validate.
 +        _validPlayer = player; _validRoot = rig.Root;
 +        _lastValidTick = tick; _lastSpan = span;
@@ -5921,7 +5953,6 @@ index 0000000000000000000000000000000000000000..2de6a23ae962c4b85ef9bcca3551afea
 +
 +        if (Trace.V && _log != null && _logged < 240)
 +        {
-+            int animation = new CNWCObject(player).Animation; // diagnostics only
 +            bool changed = _lastPlayer != player || _lastRoot != rig.Root ||
 +                           animation != _lastAnimation;
 +            if ((changed || need > 0.16f || torsoNeed > 0.05f) &&
@@ -9348,10 +9379,10 @@ index 22cfb67347446dce8d044103baf1d6b476cfa7fc..12fcbcca26c44347a1d7777370c3542b
      let prev = PREV_OVER_UI.swap(over_ui, Ordering::AcqRel);
 diff --git a/tools/efp-gameplay-check/Program.cs b/tools/efp-gameplay-check/Program.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..c3a5c79f1f83cc74e286155ab0b2066dbdb8bcd5
+index 0000000000000000000000000000000000000000..00b0edff07d87773c264996dd64115717ff61f21
 --- /dev/null
 +++ b/tools/efp-gameplay-check/Program.cs
-@@ -0,0 +1,148 @@
+@@ -0,0 +1,192 @@
 +using System;
 +using System.Numerics;
 +using CX.Services.Camera;
@@ -9384,6 +9415,45 @@ index 0000000000000000000000000000000000000000..c3a5c79f1f83cc74e286155ab0b2066d
 +RigEyeMath.ApplyCombat(ref pos, ref aim, Vector3.UnitX * .1f, Quaternion.Identity, .1f, .1f, true);
 +test.Expect(Vector3.Distance(pos, new(1.1f, 2.3f, 3.1f)) < .00001f && aim != before
 +    && MathF.Abs(aim.LengthSquared() - 1) < .00001f, "combat offset, lunge and roll");
++// Simulate both turn directions with a small alternating hand error on
++// top of steady movement. Check the rendered offset, never the camera.
++foreach (int hz in new[] { 30, 60, 144 })
++foreach (short animation in new short[] { 0, 1, 2, 4, 0x51, 0x57 })
++foreach (int direction in new[] { -1, 1 })
++{
++    var grip = new GripStabilizer();
++    float sum = 0f;
++    bool safe = true;
++    for (int i = 0; i < hz; i++)
++    {
++        float t = (float)i / hz, yaw = direction * t * 2f;
++        Vector3 forward = new(MathF.Sin(yaw), MathF.Cos(yaw), 0);
++        Vector3 right = new(forward.Y, -forward.X, 0);
++        float jitter = i % 2 == 0 ? .005f : -.005f;
++        Vector3 moving = animation < 2 ? default : right * (.15f * t);
++        Vector3 raw = right * (.23f + jitter) + forward * .31f + moving + Vector3.UnitZ * (-.5f + jitter);
++        Vector3 delta = grip.Step(raw, forward, 1, animation, 1f / hz);
++        safe &= delta.Length() <= .012001f && MathF.Abs(Vector3.Dot(delta, forward)) < .000001f;
++        if (i >= hz / 2) sum += (delta + (right + Vector3.UnitZ) * jitter).Length();
++    }
++    test.Expect(safe && sum < .006f * (hz - hz / 2), $"grip attenuation and clearance {hz}/{animation}/{direction}");
++}
++var filter = new GripStabilizer();
++Vector3 Sample(float x, int side = 1, short anim = 1, float dt = .016f) =>
++    filter.Step(new(x, .2f, -.4f), Vector3.UnitY, side, anim, dt);
++test.Expect(Sample(.1f) == default && Sample(.14f).Length() <= .012001f && Sample(.15f).X < 0,
++    "bounded correction starts on a consecutive sample");
++test.Expect(Sample(.16f, -1) == default && Sample(.15f) == default && Sample(.16f, anim: 4) == default,
++    "hand and animation changes restart the sample");
++test.Expect(Sample(.17f, anim: 0xc9) == default && Sample(.18f, anim: 4) == default &&
++    Sample(.19f, anim: 0xcd) == default && Sample(.20f, anim: 38) == default, "attack and unknown poses pass through");
++test.Expect(Sample(.21f) == default && Sample(.22f, dt: 0) == default && Sample(.23f, dt: .1f) == default
++    && Sample(.4f) == default, "stalls and large hand steps pass through");
++test.Expect(Sample(float.NaN) == default && Sample(.41f) == default && Sample(.42f, 0) == default
++    && Sample(.43f) == default, "missing and invalid samples drop history");
++for (int i = 0; i < 80; i++) Sample(.43f);
++test.Expect(Sample(.43f).Length() < .00001f, "resting hand settles");
++
 +var cfg = new System.Collections.Generic.Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
 +{
 +    ["driving.firstperson"] = "1", ["driving.pindist"] = "0.08", ["driving.offsety"] = "1.65",
@@ -9417,6 +9487,11 @@ index 0000000000000000000000000000000000000000..c3a5c79f1f83cc74e286155ab0b2066d
 +EfpSettings.Upgrade(retired);
 +test.Expect(retired.Count == 2 && retired["efp.focuspreset"] == "custom" && retired["efp.hfov"] == "93",
 +    "remove only the retired display controls");
++retired["fphead.movetether"] = "1";
++retired["fphead.moveahead"] = "0.22";
++retired["efp.smoothgear"] = "0";
++EfpSettings.Upgrade(retired);
++test.Expect(retired.Count == 3 && retired["efp.smoothgear"] == "0", "preserve explicit smoothing opt-out");
 +foreach (FocusKind kind in Enum.GetValues<FocusKind>())
 +{
 +    test.Expect(EfpInteraction.Includes("doors", kind, true) == (kind is FocusKind.Door or FocusKind.Passage),

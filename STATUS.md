@@ -6,6 +6,16 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 **Windows x64 test candidate.** The desktop has revision 16 (`5e700c53`). Keep `873719c6` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
+### Revision 17 · held equipment and settings cleanup
+
+The owner reports Revision 16 working well overall. Sword jitter is easiest to see while turning in place in either direction and may persist while running. Across 34,800 motion samples there were no fallback or reused poses. The 5,400 indoor samples included no wall corrections over 1 cm. The log has no frame-by-frame weapon orientation, so the cause remains open.
+
+Smooth held equipment defaults on. The existing managed rig and body-clearance path samples the right hand (left fallback) and filters small lateral and vertical changes relative to the eye. Move the local body and attachments together in the world colour pass by at most 12 mm. Skip wall contact, airborne jumps, non-locomotion actions and unstable samples. Preserve camera, animation, collision, selection and input. This cannot correct an independent blade rotation. Compare [efp-grip] windows with gameplay.
+
+Removed unused walking tether controls, skipped the extra head lookup when visibility diagnostics and exclusions are off, made verbose clearance logging opt-in and grouped reticle and movement settings. Keep Revision 16 as the rollback.
+
+**Next action** — Verify the Revision 17 Windows package and Revision 16 rollback before installation.
+
 ### Revision 16 · native names, Alt world interaction and indoor camera
 
 Owner feedback on Revision 15 confirmed indoor jitter. Remove the three experimental UI styles and top display. Keep the existing overhead names, dot, gray custom outlines and camera defaults. No party portrait changes. Drop only the four retired world display keys on configuration load. Alt passes native mouse coordinates and the right button through for world feedback. Exclude the local body and attached gear from these scoped picks. Keep UI, spell dispatch, radial actions and ordinary cameras independent.
@@ -16,7 +26,7 @@ Revision 15 logged 31 indoor windows (18,600 active camera samples), no wall cor
 
 Verified artifact SHA-256 33ec4e3e367bb974a02a6b38c532271153db91ca0e2b495e5adb26ae165b52aa and inner package 983d18ffd20efe083d117e2df9735e033f2fa37719a4dcddb528c0461f2b973f. The private 873719c6 rollback was verified before changing version.dll, SHA-256 1c78ca81df3671b9ee1a8ef27751e7cebcdc18df45c4c5a00d1af46672572414. All five DLLs matched and all 104 backed-up profile files, including 97 save files, were unchanged at installation.
 
-**Next action** — Run the [Revision 16 desktop checklist](docs/testing/CHECKLIST.md) with the same indoor route. Aim at one object while holding Alt and click another, check the right-click menu, then release Alt to verify centre targeting. Keep the log after closing the game.
+**Earlier test plan** — Run the [Revision 16 desktop checklist](docs/testing/CHECKLIST.md) with the same indoor route. Aim at one object while holding Alt and click another, check the right-click menu, then release Alt to verify centre targeting. Keep the log after closing the game.
 
 ### Revision 15 · optional world interface and camera diagnostics
 

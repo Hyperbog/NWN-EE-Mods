@@ -4,6 +4,8 @@ EFP adds an animated first-person camera, steering, strafing, jumping and wall h
 
 Select Driving in NWN, then open **CX settings → Camera → Enhanced First Person**. Turn **Use Enhanced First Person** on to use the animated eye or off to return to the separate Driving profile. Chase and Top-down remain available. New profiles use EFP in Driving with a 93° horizontal view, 90° entry pitch, Shift to run, Space to jump and aim assist disabled. Explicit saved settings take precedence.
 
+Under **First-person view**, **Smooth held equipment** is on by default. It reduces small hand movements by shifting the visible body and gear together by up to 12 mm. It requires body clearance and a mapped hand. Turn it off to compare the original motion. Find Shift and Space under **Movement**.
+
 The Enhanced First Person panel offers an outlined **Dot** by default, plus Cross, Ring, Corners and Cross and ring. Hold Alt to use the pointer during play. Check that dialogue and menus release it automatically during testing.
 
 Open **Mod & Asset Manager → Mod Manager** and search for **EFP** under **All** in either Override or Dev. Double-click **Enhanced First Person** or drag it between Active and Inactive. Both views control the same built-in mod across profiles. Disabling the mod hides its settings and restores ordinary Driving. It has no asset load-order rank. The **Use Enhanced First Person** camera switch leaves the settings page available.
