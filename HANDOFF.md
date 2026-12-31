@@ -4,7 +4,7 @@ Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the latest des
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** The desktop has revision 18 (`08761cab`). Keep `bc59d657` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** The desktop has revision 19 (`12b3a8b6`). Keep `08761cab` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
 ### Revision 19 · continuous heading at vertical pitch
 
@@ -12,7 +12,13 @@ The owner found Revision 18 smoother overall but reported orbiting and a snap wh
 
 Revision 19 derives horizontal facing from camera right as CX drive does. Eye placement, clearance and the render and grip corrections share the heading. Combat roll keeps the sight direction. The indoor filter uses the unrolled lateral axis throughout the pitch sweep. The stationary write threshold falls from about 0.115° to 0.0115° for finer slow turns. Keep Revision 18 correction limits, settings, real collision rays and active drive ownership. The previous cutoff now only counts near-vertical turn samples.
 
-**Next action** — Verify the Revision 19 Windows package and Revision 18 rollback before installation.
+[Windows build 52957313652](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52957313652) passed for 12b3a8b6d25aef6dd7813acf20b34402d57fe73c on official CX efe18f7a5d2a11bf99b9db765f6d7d1ed532223f. Applied tree 68c67dc4997222984484f6fdc146ea1a6341623c. Verification included 25 targeted Rust tests, 199 managed gameplay checks, executable symbol checks, both packaging modes and disposable installer checks. Simulations with stubbed dependencies covered 72 clearance and turn checks, 68 focus and cursor checks and 16 settings and picking checks. A copy of the desktop configuration retained all 83 keys.
+
+The isolated half-turn now had no measurable eye jump across the former cutoff. In a simulated 3° slow pan over 600 frames at level pitch, the largest facing step fell from 0.115° to 0.015°. A deliberately late initial model pose produced a transient 5.8 mm grip adjustment. It did not recur with an aligned first pose. In-game movement and smoothness are unverified.
+
+Verified artifact SHA-256 0aa2e089c2d674d164e23a6ee48ea34802e5d973b5a4764a4d82616597cc925e and inner package f62873f6dffc495c0b292de5b11eea629d6a6c7cd5a8eda3ee552c894f20dee5. The private 08761cab rollback was verified before changing version.dll, SHA-256 313881c81bc6a03b485ba634caeb75af409fa7b0bdda2073e48ddc2424eeff80. All five DLLs matched and all 104 backed-up profile files, including 97 save files, were unchanged at installation.
+
+**Next action** — Run the [Revision 19 desktop checklist](docs/testing/CHECKLIST.md). Look fully down, turn around, pause, then slowly raise the view. Check both directions and slow sweeps with the same gear and settings. Retain the log after closing the game.
 
 ### Revision 18 · character and equipment turn synchronization
 
