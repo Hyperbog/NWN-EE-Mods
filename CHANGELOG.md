@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## M11-CX0191 development candidate
 
+- Revision 19 keeps stationary facing, first-person eye placement and body alignment active while looking straight down or up. Preserve indoor smoothing at steep pitch and update facing in smaller increments during slow turns.
+
 - Revision 18 adds Synchronize turns to the first-person view settings. Apply one small heading correction to the local body and gear during idle or locomotion. Log heading differences and movement within the skeleton for comparison.
 
 - Revision 17 adds optional held equipment smoothing during idle and movement. Organize reticle and movement settings, retire two unused walking controls and reduce diagnostic work.

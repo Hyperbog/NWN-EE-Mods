@@ -3708,10 +3708,10 @@ index 0000000000000000000000000000000000000000..9aaa2bb579914085ef900a784ef54072
 +}
 diff --git a/managed/Services/Camera/HeadBoneCamera.cs b/managed/Services/Camera/HeadBoneCamera.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..4d9e53fa7088f01e844d03b7cfc559427a7016f0
+index 0000000000000000000000000000000000000000..1960aea9f39be9573cb5ed5dc16d237441fee30d
 --- /dev/null
 +++ b/managed/Services/Camera/HeadBoneCamera.cs
-@@ -0,0 +1,233 @@
+@@ -0,0 +1,232 @@
 +using System;
 +using System.Numerics;
 +using CX.Engine;
@@ -3866,7 +3866,7 @@ index 0000000000000000000000000000000000000000..4d9e53fa7088f01e844d03b7cfc55942
 +        {
 +            // Bone world location is already animated, including native jump
 +            // and creature locomotion. Offset toward the view, not helmet geometry.
-+            if (!RigEyeMath.TryDirect(rig.HeadWorld, rig.RootRotation, rotation,
++            if (!RigEyeMath.TryDirect(rig.HeadWorld, rotation,
 +                                      Forward.V, Up.V, out Vector3 desiredEye))
 +            { _missing++; return false; }
 +            correction = desiredEye - eye;
@@ -3903,15 +3903,14 @@ index 0000000000000000000000000000000000000000..4d9e53fa7088f01e844d03b7cfc55942
 +        // The native drive step owns facing during movement; avoid a later
 +        // second write with a different camera timestamp.
 +        if (CameraDriveService.Held) return;
-+        Vector3 forward = Vector3.Transform(-Vector3.UnitZ, rotation);
-+        forward.Z = 0f;
-+        if (!Finite(forward) || forward.LengthSquared() < 0.001f) return;
-+        forward = Vector3.Normalize(forward);
++        if (!RigEyeMath.TryHeading(rotation, out Vector3 forward)) return;
 +        var obj = new CNWCObject(player);
 +        // Avoid repeated writes when the movement hook already placed the
 +        // creature on the camera heading; fight neither server or animation unnecessarily.
 +        Vector3 was = obj.Orientation;
-+        if (Finite(was) && Vector3.DistanceSquared(was, forward) < 0.000004f) return;
++        // Ignore only sub-0.012 degree changes. The old 0.115 degree
++        // threshold grouped several frames together on slow mouse sweeps.
++        if (Finite(was) && Vector3.DistanceSquared(was, forward) < 0.00000004f) return;
 +        obj.Orientation = forward;
 +        var creature = new CNWCCreature(player);
 +        creature.FacingTarget = forward;
@@ -5595,10 +5594,10 @@ index 709f6776a1d3b79d588668d7ef563ebccf4c8f4a..27da44ba74209198781aee7cab204da7
  
 diff --git a/managed/Services/Camera/RigEyeMath.cs b/managed/Services/Camera/RigEyeMath.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..9205da4e5290dc38c0aec021dfdcd809f9b63e3b
+index 0000000000000000000000000000000000000000..8254ed4fbc102ed7aed690fd355399e01fb51f82
 --- /dev/null
 +++ b/managed/Services/Camera/RigEyeMath.cs
-@@ -0,0 +1,167 @@
+@@ -0,0 +1,180 @@
 +using System;
 +using System.Numerics;
 +
@@ -5611,16 +5610,31 @@ index 0000000000000000000000000000000000000000..9205da4e5290dc38c0aec021dfdcd809
 +    private static bool Finite(Vector3 p) =>
 +        float.IsFinite(p.X) && float.IsFinite(p.Y) && float.IsFinite(p.Z);
 +
-+    internal static bool TryDirect(Vector3 head, Quaternion rootRotation, Quaternion aim,
++    // CX's unrolled camera rotates +X with yaw alone. This is the same
++    // basis as drive::quat_right, even when the view points straight down.
++    // A combat roll tilts +X, so use the roll-invariant sight line then.
++    internal static bool TryHeading(Quaternion aim, out Vector3 forward)
++    {
++        forward = default;
++        if (!(aim.LengthSquared() is > .99f and < 1.01f)) return false;
++        Vector3 right = Vector3.Transform(Vector3.UnitX, aim);
++        Vector3 f = new(-right.Y, right.X, 0f);
++        if (MathF.Abs(right.Z) > 1e-6f)
++        {
++            Vector3 sight = Vector3.Transform(-Vector3.UnitZ, aim);
++            sight.Z = 0f;
++            if (sight.LengthSquared() > 1e-8f) f = sight;
++        }
++        if (!Finite(f) || f.LengthSquared() < 1e-8f) return false;
++        forward = Vector3.Normalize(f);
++        return true;
++    }
++
++    internal static bool TryDirect(Vector3 head, Quaternion aim,
 +                                   float forward, float up, out Vector3 eye)
 +    {
 +        eye = default;
-+        Vector3 f = Vector3.Transform(-Vector3.UnitZ, aim);
-+        f.Z = 0f;
-+        if (f.LengthSquared() < 0.001f) f = Vector3.Transform(Vector3.UnitY, rootRotation);
-+        f.Z = 0f;
-+        if (!Finite(f) || f.LengthSquared() < 0.001f) return false;
-+        f = Vector3.Normalize(f);
++        if (!TryHeading(aim, out Vector3 f)) return false;
 +        eye = head + f * forward + Vector3.UnitZ * up;
 +        return Finite(eye);
 +    }
@@ -5642,10 +5656,7 @@ index 0000000000000000000000000000000000000000..9205da4e5290dc38c0aec021dfdcd809
 +        advanced = eye;
 +        if (!Finite(eye) || !Finite(head) || Vector3.DistanceSquared(eye, head) > 1.75f * 1.75f)
 +            return false;
-+        Vector3 f = Vector3.Transform(-Vector3.UnitZ, aim);
-+        f.Z = 0f;
-+        if (!Finite(f) || f.LengthSquared() < 0.01f) return false;
-+        f = Vector3.Normalize(f);
++        if (!TryHeading(aim, out Vector3 f)) return false;
 +        float shortfall = forward - Vector3.Dot(eye - head, f);
 +        if (!(shortfall > 0f)) return false;
 +        advanced = eye + f * MathF.Min(shortfall, 0.35f);
@@ -5708,11 +5719,11 @@ index 0000000000000000000000000000000000000000..9205da4e5290dc38c0aec021dfdcd809
 +{
 +    internal readonly Vector2 Aim, Pivot, Torso;
 +    internal readonly float ActorError, SolveError, TorsoSlack;
-+    internal readonly bool Enabled;
++    internal readonly bool Enabled, NearVertical;
 +    internal readonly short Animation;
 +
 +    internal BodyTurn(Vector3 forward, Vector3 actor, Vector3 model, Vector3 head,
-+                      Vector3 torso, float slack, short animation, bool enabled)
++                      Vector3 torso, float slack, short animation, bool enabled, bool nearVertical = false)
 +    {
 +        Aim = new(forward.X, forward.Y);
 +        Pivot = new(head.X, head.Y);
@@ -5721,6 +5732,7 @@ index 0000000000000000000000000000000000000000..9205da4e5290dc38c0aec021dfdcd809
 +        ActorError = Error(Aim, new(actor.X, actor.Y));
 +        SolveError = Error(Aim, new(model.X, model.Y));
 +        Animation = animation;
++        NearVertical = nearVertical;
 +        Enabled = enabled && MathF.Abs(ActorError) < Limit;
 +    }
 +
@@ -5805,10 +5817,10 @@ index 615a1c0080864de93b3b9996eb06be2ceb8c65ba..4ec549cd66b5147976d7907fc242af83
          outHit3[1] = hit.Y;
 diff --git a/managed/Services/Camera/UniversalEyeClearance.cs b/managed/Services/Camera/UniversalEyeClearance.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..777fe63637548eaf656f382879200c18d514d847
+index 0000000000000000000000000000000000000000..5f2c011f01f6af9c2e85d7c0b58c8edf8a2bfdc5
 --- /dev/null
 +++ b/managed/Services/Camera/UniversalEyeClearance.cs
-@@ -0,0 +1,351 @@
+@@ -0,0 +1,355 @@
 +using System;
 +using System.Diagnostics;
 +using System.Numerics;
@@ -5833,9 +5845,10 @@ index 0000000000000000000000000000000000000000..777fe63637548eaf656f382879200c18
 +    private static readonly Knob<float> HeadReach, TorsoReach;
 +    private static ExtenderLog? _log;
 +    private static GripStabilizer _grip;
-+    private static int _turnSamples, _turnApplied, _turnRejected, _turnReports, _turnMoving;
++    private static int _turnSamples, _turnApplied, _turnRejected, _turnReports, _turnMoving, _verticalSamples;
 +    private static float _actorPeak, _solvePeak, _renderPeak, _appliedPeak;
 +    private static bool _turnEnabled;
++    private static float _verticalPeak;
 +    private static Quaternion _prevTorso;
 +    private static Vector3 _prevLeft, _prevRight;
 +    private static short _prevAnim;
@@ -5981,17 +5994,8 @@ index 0000000000000000000000000000000000000000..777fe63637548eaf656f382879200c18
 +            (rig.HasHead && (!Finite(rig.HeadWorld) || !Finite(rig.HeadLocal))))
 +        { _missing++; return wall; }
 +
-+        Vector3 forward = Vector3.Transform(-Vector3.UnitZ, rotation);
-+        forward.Z = 0f;
-+        bool haveYaw = forward.LengthSquared() >= .001f;
-+        if (forward.LengthSquared() < 1e-5f)
-+        {
-+            forward = Vector3.Transform(Vector3.UnitY, rig.RootRotation);
-+            forward.Z = 0f;
-+        }
-+        if (!Finite(forward) || forward.LengthSquared() < 1e-5f)
++        if (!RigEyeMath.TryHeading(rotation, out Vector3 forward))
 +        { _missing++; return wall; }
-+        forward = Vector3.Normalize(forward);
 +
 +        // The actual appearance establishes the clearance scale. This scales
 +        // envelopes, but never imposes a displacement ceiling on valid poses.
@@ -6036,15 +6040,18 @@ index 0000000000000000000000000000000000000000..777fe63637548eaf656f382879200c18
 +        Vector3 shifted = wall - forward * need;
 +        if (!float.IsFinite(need) || !Finite(shifted))
 +        { _rejected++; return wall; }
-+        if (eligible && haveYaw && rig.HasHead && HeadBoneCamera.Face.V && !CameraService.NpcDialogActive &&
++        if (eligible && rig.HasHead && HeadBoneCamera.Face.V && !CameraService.NpcDialogActive &&
 +            _validPlayer == player && _validRoot == rig.Root && tick > _lastValidTick &&
 +            tick - _lastValidTick <= Stopwatch.Frequency / 20)
 +        {
 +            if (tracePose) ObservePose(rig, animation, consecutive);
 +            // Remove the animated root's local rotation, as in CX pose evaluation.
 +            Quaternion obj = rig.RootRotation * Quaternion.Conjugate(PoseRig.Local(rig.Root));
++            // Record coverage of the former vertical cutoff without gating alignment.
++            Vector3 sight = Vector3.Transform(-Vector3.UnitZ, rotation);
++            bool nearVertical = sight.X * sight.X + sight.Y * sight.Y < .001f;
 +            turn = new(forward, new CNWCObject(player).Orientation, Vector3.Transform(Vector3.UnitY, obj),
-+                       rig.HeadWorld, torsoWorld, need - torsoNeed, animation, CameraModes.SyncTurns);
++                       rig.HeadWorld, torsoWorld, need - torsoNeed, animation, CameraModes.SyncTurns, nearVertical);
 +        }
 +        if (smooth && rig.HasHead)
 +        {
@@ -6127,6 +6134,12 @@ index 0000000000000000000000000000000000000000..777fe63637548eaf656f382879200c18
 +        _poseReady = true;
 +    }
 +
++    private static void ResetTurnWindow()
++    {
++        _turnSamples = _turnApplied = _turnRejected = _turnMoving = _verticalSamples = 0;
++        _actorPeak = _solvePeak = _renderPeak = _appliedPeak = _verticalPeak = 0f;
++    }
++
 +    // Called once per world colour pass before the workers start. No positions
 +    // or handles are logged. Keep the on/off comparison in separate windows.
 +    internal static void ObserveTurn(in BodyTurn turn, float error, float applied)
@@ -6135,11 +6148,15 @@ index 0000000000000000000000000000000000000000..777fe63637548eaf656f382879200c18
 +        if (_turnEnabled != turn.Enabled)
 +        {
 +            _turnEnabled = turn.Enabled;
-+            _turnSamples = _turnApplied = _turnRejected = _turnMoving = 0;
-+            _actorPeak = _solvePeak = _renderPeak = _appliedPeak = 0f;
++            ResetTurnWindow();
 +        }
 +        static float Peak(float peak, float v) =>
 +            float.IsFinite(v) ? MathF.Max(peak, MathF.Abs(v) * (180f / MathF.PI)) : peak;
++        if (turn.NearVertical)
++        {
++            _verticalSamples++;
++            _verticalPeak = Peak(_verticalPeak, error);
++        }
 +        _actorPeak = Peak(_actorPeak, turn.ActorError);
 +        _solvePeak = Peak(_solvePeak, turn.SolveError);
 +        _renderPeak = Peak(_renderPeak, error);
@@ -6148,10 +6165,9 @@ index 0000000000000000000000000000000000000000..777fe63637548eaf656f382879200c18
 +        if (!float.IsFinite(error) || MathF.Abs(error) >= MathF.PI / 15f) _turnRejected++;
 +        if (turn.Animation > 1) _turnMoving++;
 +        if (++_turnSamples < 300) return;
-+        _log?.Info(FormattableString.Invariant($"[efp-turn] sync={_turnEnabled} n={_turnSamples} moving={_turnMoving} adjusted={_turnApplied} rejected={_turnRejected} actor_deg={_actorPeak:F3} solve_deg={_solvePeak:F3} render_deg={_renderPeak:F3} applied_deg={_appliedPeak:F3}"));
++        _log?.Info(FormattableString.Invariant($"[efp-turn] sync={_turnEnabled} n={_turnSamples} moving={_turnMoving} adjusted={_turnApplied} rejected={_turnRejected} actor_deg={_actorPeak:F3} solve_deg={_solvePeak:F3} render_deg={_renderPeak:F3} applied_deg={_appliedPeak:F3} vertical={_verticalSamples} vertical_deg={_verticalPeak:F3}"));
 +        _turnReports++;
-+        _turnSamples = _turnApplied = _turnRejected = _turnMoving = 0;
-+        _actorPeak = _solvePeak = _renderPeak = _appliedPeak = 0f;
++        ResetTurnWindow();
 +    }
 +
 +    internal static string Diagnostics() =>
@@ -7546,10 +7562,10 @@ index c3f6c557b2f5dd3898c9ae6aa1ac7ff1c0cc2204..f5eb1231d4e22845efe3053a57571a5b
          *keys_ptr.add(TURN_R) = 0;
 diff --git a/rust/cx_host/src/services/camera/efp.rs b/rust/cx_host/src/services/camera/efp.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..feca8f763586611b221a7eca16fc76ad598dc765
+index 0000000000000000000000000000000000000000..ed0796439c528fd3002490412e63d9bc66f65b9c
 --- /dev/null
 +++ b/rust/cx_host/src/services/camera/efp.rs
-@@ -0,0 +1,723 @@
+@@ -0,0 +1,733 @@
 +//! Single-player, Windows Alloy animated eye. The normal camera owns all input and publication.
 +//! The menu hold retains only the validated output and numeric owner IDs, never engine pointers.
 +
@@ -7884,13 +7900,18 @@ index 0000000000000000000000000000000000000000..feca8f763586611b221a7eca16fc76ad
 +// Retain the exact feet trajectory, camera angles and forward head clearance. Only
 +// the sideways and vertical offsets can lag. Discard discontinuities and clamp the
 +// total displacement from this frame's animation to one centimetre before ray tests.
-+fn steady_eye(eye: [f32;3], feet: [f32;3], back: [f32;3], previous: Option<[f32;2]>, dt: f32)
++fn steady_eye(eye: [f32;3], feet: [f32;3], aim: [f32;4], previous: Option<[f32;2]>, dt: f32)
 +    -> ([f32;3], Option<[f32;2]>, f32)
 +{
-+    let horizontal = back[0]*back[0] + back[1]*back[1];
-+    if !(horizontal > 0.01 && dt > 0.0 && dt < 0.05) { return (eye, None, 0.0); }
-+    let inv = 1.0 / cx_core::math::sqrt_f32(horizontal);
-+    let side = [back[1]*inv, -back[0]*inv];
++    // Use the same unrolled right axis as movement. Unlike the flattened
++    // sight line this remains stable throughout a vertical pitch sweep.
++    let (rx, ry, _) = cx_core::camera::drive::quat_right(aim[0], aim[1], aim[2], aim[3]);
++    let length_sq = rx * rx + ry * ry;
++    if !(length_sq > 0.99 && length_sq < 1.01 && dt > 0.0 && dt < 0.05) {
++        return (eye, None, 0.0);
++    }
++    let inv = 1.0 / cx_core::math::sqrt_f32(length_sq);
++    let side = [rx * inv, ry * inv];
 +    let raw = [(eye[0]-feet[0])*side[0] + (eye[1]-feet[1])*side[1], eye[2]-feet[2]];
 +    let Some(last) = previous else { return (eye, Some(raw), 0.0); };
 +    let dx = last[0]-raw[0];
@@ -7993,7 +8014,7 @@ index 0000000000000000000000000000000000000000..feca8f763586611b221a7eca16fc76ad
 +            && p.delta.iter().all(|d| d.abs() < 0.0001)
 +            && p.feet.iter().zip(point).all(|(a,b)| (a-b).abs() < 0.35))
 +            .and_then(|p| p.lateral_height);
-+        steady_eye(eye, point, back, history, dt)
++        steady_eye(eye, point, aim, history, dt)
 +    } else { (eye, None, 0.0) };
 +    let lens = cx_core::camera::eye_wall::Eye {
 +        actor: unsafe { actor.id() }, root: [feet.x,feet.y,feet.z], eye, forward: back.map(|v| -v),
@@ -8110,22 +8131,27 @@ index 0000000000000000000000000000000000000000..feca8f763586611b221a7eca16fc76ad
 +
 +    #[test]
 +    fn interior_filter_preserves_translation_heading_and_large_motion() {
++        use cx_core::camera::solve::pose_quat;
 +        let first = [0.,-0.25,1.6];
-+        let back = [0.,1.,0.];
-+        let (p, hist, _) = steady_eye(first, [0.;3], back, None, 0.006);
++        let aim = pose_quat(0., 90.);
++        let (p, hist, _) = steady_eye(first, [0.;3], aim, None, 0.006);
 +        assert_eq!(p, first);
 +        let moved = [0.1,-0.25,1.6];
-+        assert_eq!(steady_eye(moved, [0.1,0.,0.], back, hist, 0.006).0, moved);
++        assert_eq!(steady_eye(moved, [0.1,0.,0.], aim, hist, 0.006).0, moved);
 +        let turned = [-0.25,0.,1.6];
-+        assert_eq!(steady_eye(turned, [0.;3], [1.,0.,0.], hist, 0.006).0, turned);
++        let after_turn = steady_eye(turned, [0.;3], pose_quat(-90., 1.), hist, 0.006).0;
++        assert!((after_turn[0] - turned[0]).abs() < 1e-5 && after_turn[1].abs() < 1e-5);
 +        let raw = [0.018,-0.25,1.618];
-+        let (filtered, _, mm) = steady_eye(raw, [0.;3], back, hist, 0.006);
-+        assert!(filtered[0] < raw[0] && filtered[2] < raw[2] && mm > 0.0 && mm <= 10.001);
-+        assert_eq!(filtered[1], raw[1]);
++        for pitch in [0., 1., 1.81, 1.82, 5.7, 5.8, 90., 179., 180.] {
++            let (filtered, next, mm) = steady_eye(raw, [0.;3], pose_quat(0., pitch), hist, 0.006);
++            assert!(next.is_some() && mm > 0.0 && mm <= 10.001);
++            assert!(filtered[0] < raw[0] && filtered[2] < raw[2]);
++            assert_eq!(filtered[1], raw[1]);
++        }
 +        let jump = [0.,-0.25,1.85];
-+        assert_eq!(steady_eye(jump, [0.;3], back, hist, 0.006).0, jump);
-+        assert!(steady_eye(raw, [0.;3], back, hist, 0.1).1.is_none());
-+        assert!(steady_eye(raw, [0.;3], [0.,0.,1.], hist, 0.006).1.is_none());
++        assert_eq!(steady_eye(jump, [0.;3], aim, hist, 0.006).0, jump);
++        assert!(steady_eye(raw, [0.;3], aim, hist, 0.1).1.is_none());
++        assert!(steady_eye(raw, [0.;3], [f32::NAN;4], hist, 0.006).1.is_none());
 +    }
 +
 +    #[test]
@@ -9623,10 +9649,10 @@ index 22cfb67347446dce8d044103baf1d6b476cfa7fc..12fcbcca26c44347a1d7777370c3542b
      let prev = PREV_OVER_UI.swap(over_ui, Ordering::AcqRel);
 diff --git a/tools/efp-gameplay-check/Program.cs b/tools/efp-gameplay-check/Program.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..701a38a7ec3b9e26346fded799693d79bf72f891
+index 0000000000000000000000000000000000000000..e9d145e26f32231c45e67950e231a9e1968e9472
 --- /dev/null
 +++ b/tools/efp-gameplay-check/Program.cs
-@@ -0,0 +1,226 @@
+@@ -0,0 +1,255 @@
 +using System;
 +using System.Numerics;
 +using CX.Services.Camera;
@@ -9653,7 +9679,7 @@ index 0000000000000000000000000000000000000000..701a38a7ec3b9e26346fded799693d79
 +test.Expect(eye.Resolve(1, 2.1f, true, .02f, true) == 2.1f, "no second lift for an animated head");
 +var aim = Quaternion.CreateFromAxisAngle(Vector3.UnitX, MathF.PI / 2);
 +var head = new Vector3(1, 2, 3);
-+test.Expect(RigEyeMath.TryDirect(head, Quaternion.Identity, aim, .2f, .1f, out var pos)
++test.Expect(RigEyeMath.TryDirect(head, aim, .2f, .1f, out var pos)
 +    && Vector3.Distance(pos, new(1, 2.2f, 3.1f)) < .00001f, "direct eye dock");
 +var before = aim;
 +RigEyeMath.ApplyCombat(ref pos, ref aim, Vector3.UnitX * .1f, Quaternion.Identity, .1f, .1f, true);
@@ -9667,6 +9693,35 @@ index 0000000000000000000000000000000000000000..701a38a7ec3b9e26346fded799693d79
 +    return new(-MathF.Sin(a), MathF.Cos(a), 0);
 +}
 +static Vector2 XY(Vector3 v) => new(v.X, v.Y);
++static Quaternion CameraAim(float yaw, float pitch) =>
++    Quaternion.CreateFromAxisAngle(Vector3.UnitZ, yaw * MathF.PI / 180f) *
++    Quaternion.CreateFromAxisAngle(Vector3.UnitX, pitch * MathF.PI / 180f);
++foreach (float pitch in new[] { 0f, 1f, 1.8f, 1.81f, 1.82f, 2f, 5.7f, 5.8f, 90f, 178.2f, 179f, 180f })
++foreach (int sign in new[] { -1, 1 })
++{
++    bool continuous = true;
++    for (int step = 0; step <= 720; step++)
++    {
++        int yaw = sign * step;
++        var q = CameraAim(yaw, pitch);
++        var expected = Facing(yaw);
++        var desired = head + .13f * expected + .03f * Vector3.UnitZ;
++        continuous &= RigEyeMath.TryHeading(q, out var facing) && Vector3.Distance(facing, expected) < 1e-5f
++            && RigEyeMath.TryDirect(head, q, .13f, .03f, out var dock) && Vector3.Distance(dock, desired) < 1e-5f
++            && RigEyeMath.TryAdvance(head, head, q, .13f, out var safe) && Vector3.Distance(safe, head + .13f * expected) < 1e-5f;
++        if (pitch is > 0f and < 180f)
++        {
++            var rolled = q * Quaternion.CreateFromAxisAngle(Vector3.UnitZ, .08f);
++            continuous &= RigEyeMath.TryHeading(rolled, out var combat) && Vector3.Distance(combat, expected) < 1e-4f;
++        }
++    }
++    test.Expect(continuous, $"vertical heading, eye, clearance and combat roll {pitch}/{sign}");
++}
++test.Expect(!RigEyeMath.TryHeading(default, out _) &&
++    !RigEyeMath.TryHeading(new Quaternion(float.NaN, 0, 0, 1), out _), "invalid aim cannot turn the character");
++test.Expect(RigEyeMath.TryDirect(head, CameraAim(180, 1), .13f, .03f, out var low) &&
++    RigEyeMath.TryDirect(head, CameraAim(180, 1.82f), .13f, .03f, out var raised) &&
++    Vector3.Distance(low, raised) < .00001f, "no eye snap after turning around at minimum pitch");
 +Vector3 pivot = new(17f, -5f, 1.6f);
 +foreach (float yaw in new[] { -179f, 0f, 90f, 179f })
 +foreach (float lag in new[] { -5f, -1f, 1f, 5f })

@@ -6,6 +6,14 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 **Windows x64 test candidate.** The desktop has revision 18 (`08761cab`). Keep `bc59d657` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
+### Revision 19 · continuous heading at vertical pitch
+
+The owner found Revision 18 smoother overall but reported orbiting and a snap when looking straight down. During the test, the camera reached 1° and the largest logged render mismatch reached 179.44°. The old stationary facing and eye placement paths stopped sharing camera heading within 1.812° of vertical. The turn gate also disengaged. An isolated half-turn with a fixed head reproduced a 26 cm eye jump at the default offset when pitch crossed back past the cutoff.
+
+Revision 19 derives horizontal facing from camera right as CX drive does. Eye placement, clearance and the render and grip corrections share the heading. Combat roll keeps the sight direction. The indoor filter uses the unrolled lateral axis throughout the pitch sweep. The stationary write threshold falls from about 0.115° to 0.0115° for finer slow turns. Keep Revision 18 correction limits, settings, real collision rays and active drive ownership. The previous cutoff now only counts near-vertical turn samples.
+
+**Next action** — Verify the Revision 19 Windows package and Revision 18 rollback before installation.
+
 ### Revision 18 · character and equipment turn synchronization
 
 Revision 17 footage at 9.53–9.60 s shows the chest detail moving approximately 72 pixels right and back and the blade tip about 35 pixels while the floor continues rotating. The forward leg shifts only a few pixels horizontally. The log recorded 14,400 grip samples without a missing hand. These observations suggest a possible mismatch between the rendered heading and the camera. Movement within the skeleton remains a separate possibility.
@@ -16,7 +24,7 @@ Synchronize turns defaults on. At the local Alloy colour pass, compare the final
 
 Verified artifact SHA-256 3ede9966fd67dfde3fcac762bd72d851dbd4a215ac085f661cf403836323620f and inner package b8d0860f7872224b7876e9022cd85c66a1ec0faf920c7fc610db51529185f993. The private bc59d657 rollback was verified before changing version.dll, SHA-256 b9b2e9362fd2594cc17e3b435a89b599df0121f5475efe8da70aba2a8fccc306. All five DLLs matched and all 104 backed-up profile files, including 97 save files, were unchanged at installation.
 
-**Next action** — Run the [Revision 18 desktop checklist](docs/testing/CHECKLIST.md). Compare Synchronize turns on, off and back on with the original save, both weapons and Smooth held equipment unchanged. Look down during slow and fast turns, then repeat while running. Retain the log after closing the game.
+**Earlier test plan** — Run the [Revision 18 desktop checklist](docs/testing/CHECKLIST.md). Compare Synchronize turns on, off and back on with the original save, both weapons and Smooth held equipment unchanged. Look down during slow and fast turns, then repeat while running. Retain the log after closing the game.
 
 ### Revision 17 · held equipment and settings cleanup
 

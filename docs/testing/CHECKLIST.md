@@ -1,5 +1,12 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 19 · desktop acceptance
+
+- [ ] On the same save with the same equipment and settings, stand on the patterned floor and look all the way down. Turn 180°, hold, then raise the view slowly. Repeat in reverse, spin twice and cross the old cutoff repeatedly. Watch for orbiting, delayed body rotation, helmet intrusion or snapping.
+- [ ] Compare slow sweeps, fast reversals and stops at ordinary pitch and looking up. Watch both weapons, chest, boots and background. Repeat indoors and outside, standing and running.
+- [ ] Check attacks, walls, jumps, dialogue, Alt interactions, doors, menus and regular Driving. Keep Synchronize turns and Smooth held equipment unchanged for the initial comparison.
+- [ ] Preserve matching log and settings. Compare [efp-turn] vertical (eligible samples within 1.812° of vertical), vertical_deg (peak absolute rendered heading difference before correction for those samples), adjusted and rejected against [efp-motion], [efp-pose] and [efp-grip]. Timings are aggregate windows.
+
 ## Revision 18 · desktop acceptance
 
 - [ ] Use the same room, character and two weapons from the Revision 17 video. Keep Smooth held equipment unchanged. Look down far enough to see the chest detail, blades and boots against the floor tiles.

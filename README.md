@@ -4,7 +4,7 @@ EFP adds an animated first-person camera, steering, strafing, jumping and wall h
 
 Select Driving in NWN, then open **CX settings → Camera → Enhanced First Person**. Turn **Use Enhanced First Person** on to use the animated eye or off to return to the separate Driving profile. Chase and Top-down remain available. New profiles use EFP in Driving with a 93° horizontal view, 90° entry pitch, Shift to run, Space to jump and aim assist disabled. Explicit saved settings take precedence.
 
-Under **First-person view**, **Synchronize turns** defaults on. It aligns the visible character and equipment with small camera turns when the model falls behind. Switch it off to compare the previous behaviour. The camera and aim remain under your control.
+Under **First-person view**, **Synchronize turns** defaults on. It aligns the visible character and equipment with small camera turns when the model falls behind. Switch it off to compare the visual correction. Turning while looking straight down or up keeps the same horizontal controls with either setting.
 
 Under **First-person view**, **Smooth held equipment** is on by default. It reduces small hand movements by shifting the visible body and gear together by up to 12 mm. It requires body clearance and a mapped hand. Turn it off to compare the original motion. Find Shift and Space under **Movement**.
 
