@@ -1724,7 +1724,7 @@ index 8f92432c275e65f675b990ea07815fe123dc7e5b..880674759792583cc007056debf135e3
      }
  
 diff --git a/managed/Alloy/Seam/SeamHit.cs b/managed/Alloy/Seam/SeamHit.cs
-index 59b3edd61facf629a78208d4a0b5c2156ca33a54..09c24005229ef743164be8d3337cfcdc5248514c 100644
+index 59b3edd61facf629a78208d4a0b5c2156ca33a54..3a2d041b3fabdb11093c8538cfcc8bbfbf28bd16 100644
 --- a/managed/Alloy/Seam/SeamHit.cs
 +++ b/managed/Alloy/Seam/SeamHit.cs
 @@ -62,7 +62,8 @@ internal static unsafe class SeamHit
@@ -1732,8 +1732,8 @@ index 59b3edd61facf629a78208d4a0b5c2156ca33a54..09c24005229ef743164be8d3337cfcdc
              SeamHitState st = _state;
              int effIgnore = q.Objects && ignoreCount > 0 && ignoreList != null ? ignoreCount : 0;
 -            bool canMemo = RustHost.P17SmHitMemoCanUse(depth, effIgnore);
-+            bool centered = depth == 0 && CX.Services.Camera.EfpFocus.Center(ref q);
-+            bool canMemo = !centered && RustHost.P17SmHitMemoCanUse(depth, effIgnore);
++            bool eyePick = depth == 0 && CX.Services.Camera.EfpFocus.Center(ref q);
++            bool canMemo = !eyePick && RustHost.P17SmHitMemoCanUse(depth, effIgnore);
              WorldStamp stamp = default;
              ulong ignoreHash = 0;
              if (canMemo)
@@ -1741,7 +1741,7 @@ index 59b3edd61facf629a78208d4a0b5c2156ca33a54..09c24005229ef743164be8d3337cfcdc
              try { hit = HitTest.Cast(in q, out r); }
              finally { if (setCount > 0) ClearIgnore(_ignore[depth], st.IgnoreSet[depth], setCount); }
  
-+            if (centered) CX.Services.Camera.EfpFocus.Record(hit, in r);
++            if (eyePick) CX.Services.Camera.EfpFocus.Record(hit, in r);
              if (canMemo) SaveMemo(st, in stamp, in q, ignoreList, effIgnore, ignoreHash, hit, in r);
  
              if (!hit) return HitKind.None;
@@ -2190,7 +2190,7 @@ index fe194a94659a16a324acd973311c8bceb6b172bb..fd0ce19b184b2d078d8f69a714d10664
  
      /// <summary>The heading maths and the forward-slot hand-off off-device: the four cardinal keys against a camera
 diff --git a/managed/Services/Camera/CameraKnobs.cs b/managed/Services/Camera/CameraKnobs.cs
-index d0b7506b89750308425566eea041b241f8c4c3e5..b2558e46f96d418aae14e263120b2646665556f9 100644
+index d0b7506b89750308425566eea041b241f8c4c3e5..dd972f80cdcc4a70fd3974be72062deb9f89daf7 100644
 --- a/managed/Services/Camera/CameraKnobs.cs
 +++ b/managed/Services/Camera/CameraKnobs.cs
 @@ -10,6 +10,11 @@ internal static class CameraKnobs
@@ -2211,8 +2211,8 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..b2558e46f96d418aae14e263120b2646
            "the mode byte indexes chase, top-down, driving");
 +#if WINDOWS
 +        check.Expect(KnobGroup.Find("efpmod.enabled") == CameraModes.ModEnabled && CameraModes.ModEnabled.Default
-+            && CameraModes.Eye.Presentation?.Preset.Default == "custom" && CameraModes.Eye.Presentation.World.Default == "classic" && CameraModes.Eye.Presentation.Style.Default == "outlineonly",
-+            "EFP has a separate built-in mod switch and defaults to Classic and custom outlines");
++            && CameraModes.Eye.Presentation?.Preset.Default == "custom" && CameraModes.Eye.Presentation.Style.Default == "outlineonly",
++            "EFP has a separate built-in mod switch and defaults to custom outlines");
 +        check.Expect(KnobGroup.Find("efp.enabled") == CameraModes.Eye.Enabled && CameraModes.Eye.Enabled.Default
 +            && KnobGroup.Find("driving.firstperson") == null && CameraModes.Eye.G.Submenu == "Enhanced First Person",
 +            "the independent first-person profile defaults to the active eye camera");
@@ -2328,7 +2328,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..b2558e46f96d418aae14e263120b2646
      }
  
      /// <summary><see cref="LagZoom"/>'s floor under the merged row, and its declared default: Smoothing at 0 is
-@@ -254,10 +314,85 @@ public sealed class CameraModeKnobs
+@@ -254,10 +314,76 @@ public sealed class CameraModeKnobs
      /// line, and the first line of the diagnostic one.</summary>
      private static string ModeLine(int mode, string submenu)
          => CameraService.Mode < 0 ? ""
@@ -2344,22 +2344,13 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..b2558e46f96d418aae14e263120b2646
 +// of the two visual filters. All knobs bind once with the existing EFP page.
 +internal sealed class EfpPresentation
 +{
-+    internal readonly Knob<string> Preset, Style, Prompts, World;
-+    internal readonly Knob<int> HudSize, HudTop, HudOpacity;
++    internal readonly Knob<string> Preset, Style, Prompts;
 +    internal readonly Knob<bool> Fallback, ShowName, ShowVerb, Background, ContextColors;
 +    private readonly Knob<bool>[] _include;
 +    private readonly Knob<uint>[] _colors;
 +
 +    internal EfpPresentation(KnobGroup g)
 +    {
-+        g.Section("World interface");
-+        World = g.Dropdown("worldui", "Interface style",
-+            new[] { "classic", "enhanced", "compact" }, "classic",
-+            new[] { "Classic", "Enhanced", "Compact" },
-+            help: "Classic keeps overhead names. Enhanced and Compact move the focused name to the top while aiming. Keep CX nameplates enabled for automatic replacement. Tab targets take priority.");
-+        HudSize = g.Slider("worldsize", "Target display size", 75, 150, 5, 100, "%");
-+        HudTop = g.Slider("worldtop", "Distance from top", 1, 35, 1, 4, "%");
-+        HudOpacity = g.Slider("worldopacity", "Target display opacity", 25, 100, 5, 100, "%");
 +        g.Section("Interaction highlighting");
 +        Preset = g.Dropdown("focuspreset", "Highlight preset",
 +            new[] { "off", "doors", "objects", "creatures", "all", "custom" }, "custom",
@@ -2391,11 +2382,11 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..b2558e46f96d418aae14e263120b2646
 +        _colors = new[] { door, door, Color("usable", "Usable objects", 0xffffff), Color("item", "Items", 0xffffff),
 +            Color("friend", "Conversation", 0x65d9ff), Color("enemy", "Hostile", 0xff4545), Color("loot", "Loot", 0xffffff) };
 +        g.Accordion(null);
-+        g.Section("Classic reticle labels");
++        g.Section("Reticle labels");
 +        Prompts = g.Dropdown("promptscope", "Show labels for",
 +            new[] { "off", "doors", "objects", "creatures", "all", "custom" }, "off",
 +            new[] { "Off", "Doors only", "Objects only", "Creatures only", "All interactables", "Match highlights" },
-+            help: "Classic only. Enable target name or prompt below. Enhanced and Compact use the top display instead.");
++            help: "Enable target name or prompt below to add a label by the reticle. Overhead names are independent.");
 +        ShowName = g.Toggle("focusname", "Show target name", false, help: "Include the name when labels are shown.");
 +        ShowVerb = g.Toggle("focusverb", "Show interaction prompt", false, help: "Include the action when labels are shown.");
 +        Background = g.Toggle("promptbox", "Show label background", false, help: "Draw the dark box behind reticle labels.");
@@ -2416,7 +2407,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..b2558e46f96d418aae14e263120b2646
  /// <summary>The three mode groups, indexed by the engine's camera mode byte (0 chase, 1 top-down, 2 driving; nwscript
  /// calls the third STIFF_CHASE_CAMERA, the game's own UI and feedback call it Driving, so the player-facing name wins).</summary>
  internal static class CameraModes
-@@ -265,12 +400,69 @@ internal static class CameraModes
+@@ -265,12 +391,69 @@ internal static class CameraModes
      internal static readonly CameraModeKnobs Chase, TopDown, Driving;
      internal static readonly CameraModeKnobs[] ByMode;
  
@@ -2486,7 +2477,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..b2558e46f96d418aae14e263120b2646
      }
  }
  
-@@ -417,7 +609,7 @@ internal static class PhotoMode
+@@ -417,7 +600,7 @@ internal static class PhotoMode
  /// action-camera gate also requires a mode, so that fallback only ever shapes the menu's plain drag capture.</summary>
  internal static class MouseLook
  {
@@ -2810,10 +2801,10 @@ index 0000000000000000000000000000000000000000..303470a5e9c10fcb934e3b5bccf3c3e7
 +}
 diff --git a/managed/Services/Camera/EfpFocus.cs b/managed/Services/Camera/EfpFocus.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..120ec643d95c0b3f539d983faf91d37d8f8afd1c
+index 0000000000000000000000000000000000000000..065a3dc87b893e62016a2acade9c5fe9813efff2
 --- /dev/null
 +++ b/managed/Services/Camera/EfpFocus.cs
-@@ -0,0 +1,397 @@
+@@ -0,0 +1,320 @@
 +using System;
 +using System.Numerics;
 +using System.Runtime.CompilerServices;
@@ -2863,20 +2854,10 @@ index 0000000000000000000000000000000000000000..120ec643d95c0b3f539d983faf91d37d
 +    private static uint _lookupId = TabTargetCore.ObjectInvalid;
 +    private static long _retryAfter;
 +    [ThreadStatic] private static int _depth;
-+    [ThreadStatic] private static bool _button;
++    [ThreadStatic] private static bool _button, _pointer;
++    private static int _freeClicks = 48, _freePicks = 48;
 +
-+    private static bool _partyLayout, _statsLayout, _friendly;
-+    private static float _hp = -1f;
-+    private static string _wound = "";
-+    private static string _lastStyle = "";
-+
-+    internal static void Attach(ExtenderLog log)
-+    {
-+        _log = log;
-+        _partyLayout = EngineLayout.Require(log, "EFP party health", "CClientExoAppInternal",
-+            "CGuiInGame", "CPanelPartyBar", "CPanelPartyMember");
-+        _statsLayout = EngineLayout.Require(log, "EFP condition", "CNWCCreatureStats");
-+    }
++    internal static void Attach(ExtenderLog log) => _log = log;
 +
 +    internal static void Reset()
 +    {
@@ -2889,8 +2870,7 @@ index 0000000000000000000000000000000000000000..120ec643d95c0b3f539d983faf91d37d
 +    {
 +        _root = default;
 +        _id = TabTargetCore.ObjectInvalid;
-+        _name = _verb = _wound = "";
-+        _hp = -1f;
++        _name = _verb = "";
 +    }
 +
 +    private static bool Live(DbId scene) =>
@@ -2915,7 +2895,20 @@ index 0000000000000000000000000000000000000000..120ec643d95c0b3f539d983faf91d37d
 +            switch (kind)
 +            {
 +                case 0: return KnobPanelService.IsOpen ? (byte)1 : (byte)0;
++                case 4:
++                    // Rust validated the cursor key, game focus and UI gates. Borrow this
++                    // scope for native mouse feedback only. Never acquire a reticle target.
++                    if (!MouseLookService.FreeEye || KnobPanelService.IsOpen || (_depth != 0 && !_pointer)) return 0;
++                    if (_depth == 0) { _button = value != 0; _pointer = true; }
++                    if (value != 0 && _freeClicks > 0)
++                    {
++                        _freeClicks--;
++                        try { _log?.Info($"[efp-pointer] button={value} native cursor"); } catch (Exception) { }
++                    }
++                    _depth++;
++                    return 1;
 +                case 1:
++                    if (_pointer) return 0;
 +                    if (!Live(_scene)) return 0;
 +                    if (value != 0 && _clicks > 0)
 +                    {
@@ -2929,7 +2922,7 @@ index 0000000000000000000000000000000000000000..120ec643d95c0b3f539d983faf91d37d
 +                    return 1;
 +                case 3: JumpTimingTrace.SpaceDown(); break;
 +                case 2:
-+                    if (_depth > 0 && --_depth == 0) _button = false;
++                    if (_depth > 0 && --_depth == 0) _button = _pointer = false;
 +                    break;
 +            }
 +        }
@@ -2941,7 +2934,19 @@ index 0000000000000000000000000000000000000000..120ec643d95c0b3f539d983faf91d37d
 +    // native segment length, material mask, ignore list, door fades and verdict.
 +    internal static bool Center(ref HitQuery q)
 +    {
-+        if (_depth <= 0 || !q.BoxOnly || !q.Objects || !Live(q.Scene)) return false;
++        if (_depth <= 0 || !q.Objects) return false;
++        if (_pointer)
++        {
++            // Keep the camera's pixel ray, native extent, mask and ignore list. A first-person
++            // view can start inside a helmet or cloak, even when the actor itself is ignored.
++            if (!MouseLookService.FreeEye || KnobPanelService.IsOpen || !SceneDb.Scenes.Valid(q.Scene)
++                || !SceneDb.SceneIsWorld[q.Scene.Index] || q.Scene != DbScene.World()) return false;
++            DbId body = FirstPersonVisibility.TrackedBody;
++            if (body.IsNull || !SceneDb.Objects.Valid(body) || SceneDb.ObjScene[body.Index] != q.Scene) return false;
++            q.PickOwner = body;
++            return true;
++        }
++        if (!q.BoxOnly || !Live(q.Scene)) return false;
 +        float reach = Vector3.Distance(q.From, q.To);
 +        if (!EfpInteraction.TryRay(_eye, _forward, reach, out var end)) return false;
 +        q.From = _eye;
@@ -2953,6 +2958,14 @@ index 0000000000000000000000000000000000000000..120ec643d95c0b3f539d983faf91d37d
 +
 +    internal static void Record(bool hit, in HitResult result)
 +    {
++        if (_pointer)
++        {
++            if (!_button || _freePicks <= 0) return;
++            _freePicks--;
++            try { _log?.Info($"[efp-pointer] hit={hit} kind={result.Kind} object={result.Obj.Value}"); }
++            catch (Exception) { }
++            return;
++        }
 +        if (!_button || _picks <= 0) return;
 +        _picks--;
 +        try { _log?.Info($"[efp-focus] pick hit={hit} kind={result.Kind} object={result.Obj.Value} prompt={_root.Value}"); }
@@ -3067,20 +3080,6 @@ index 0000000000000000000000000000000000000000..120ec643d95c0b3f539d983faf91d37d
 +        // Leave Tab selection, spell and healing feedback to the engine.
 +        _specialTarget = (TabTargetService.LockedOn && TabTargetService.Lock == id)
 +            || AimAssist.CursorId() is 29 or 30 or 55 or 56;
-+#if WINDOWS
-+        _hp = -1f;
-+        _wound = "";
-+        _friendly = t.Attitude == Attitude.Friend;
-+        if (Options.World.V != "classic" && _kind is (FocusKind.Friend or FocusKind.Enemy))
-+        {
-+            if (_partyLayout) _hp = PartyHealth(exo, area.Id, id);
-+            if (_statsLayout && _hp < 0f && NameplateService.Suppressing && NameplateKnobs.HealthBand.V)
-+            {
-+                int band = NameplateNative.DamageLevel(obj.Ptr, type);
-+                if (band >= 0) _wound = PlateLayout.BandText(BandWords.Current, band);
-+            }
-+        }
-+#endif
 +        if (_root != root || _id != id || _verb != verb)
 +        {
 +            string name = PlateLayout.StripColours(PlateTable.RawName(obj.Ptr, type, id, Native.ObjectName), out _);
@@ -3099,93 +3098,8 @@ index 0000000000000000000000000000000000000000..120ec643d95c0b3f539d983faf91d37d
 +        return true;
 +    }
 +
-+    // Same bounded live party view as MapNative. Never retain native addresses or estimate enemy HP.
-+    private static float PartyHealth(CClientExoApp exo, uint area, uint id)
-+    {
-+        var app = exo.Internal;
-+        if (app.IsNull) return -1f;
-+        var gui = app.InGameGui;
-+        if (gui.IsNull) return -1f;
-+        var bar = gui.PartyBarPanel;
-+        if (bar.IsNull || bar.Members == 0 || bar.MemberCount is <= 0 or > 64) return -1f;
-+        nint* members = (nint*)bar.Members;
-+        for (int i = 0; i < bar.MemberCount; i++)
-+        {
-+            var member = new CPanelPartyMember(members[i]);
-+            if (member.IsNull || member.ObjectId != id || member.AreaId != area) continue;
-+            return EfpInteraction.Health(member.Hp, member.MaxHp);
-+        }
-+        return -1f;
-+    }
-+
-+    // Gate the replacement and its matching CX plate on the same live target.
-+    internal static bool ReplacesPlate(uint id)
-+    {
-+#if WINDOWS
-+        return id == _id && Options.World.V != "classic" && !_specialTarget
-+            && !TabTargetService.LockedOn && _name.Length != 0 && Crosshair.Visible
-+            && TextRig.Atlas != null && !Focus(_scene).IsNull && NameplateService.Suppressing;
-+#else
-+        return false;
-+#endif
-+    }
-+
-+#if WINDOWS
-+    private static void WorldLabel(VertexBatch b, GlyphAtlas atlas, float x, float y, float scale)
-+    {
-+        bool compact = Options.World.V == "compact";
-+        uint ink = EfpInteraction.Ink(_kind, _friendly, _hp >= 0f, _verb == "Locked");
-+        float step = MathF.Max(atlas.LineHeight, 16f * scale);
-+        float nw = UiText.Measure(atlas, _name), vw = UiText.Measure(atlas, _verb);
-+        float ww = _wound.Length > 0 ? UiText.Measure(atlas, _wound) : 0f;
-+        float gap = ww > 0f ? 24f * scale : 0f;
-+        float detail = ww + gap + vw;
-+        float half = MathF.Max(compact ? 86f * scale : 142f * scale,
-+            (compact ? nw + detail + 26f * scale : MathF.Max(nw, detail)) * .5f + 16f * scale);
-+        float top = MathF.Round(2f * y * Options.HudTop.V / 100f);
-+        float bottom = top + (compact ? step : 2f * step) + 12f * scale;
-+        float factor = EfpInteraction.Fit(Options.HudSize.V, x, half, y, bottom - top);
-+        int mark = b.VertexCount;
-+        b.Rect(x - half, top, x + half, bottom, .025f, .035f, .045f, compact ? .68f : .78f);
-+        float line = MathF.Max(1f, scale);
-+        b.Rect(x - half, top, x + half, top + line, .82f, .67f, .39f, .92f);
-+        float baseline = top + atlas.Ascent + 5f * scale;
-+        float left = x - (compact ? nw + detail + 26f * scale : nw) * .5f;
-+        UiText.Draw(b, atlas, _name, left, baseline, ink, x + half);
-+        if (!compact) baseline += step;
-+        float start = compact ? left + nw + 26f * scale : x - detail * .5f;
-+        if (ww > 0f)
-+        {
-+            UiText.Draw(b, atlas, _wound, start, baseline, 0xffe7c9u, x + half);
-+            b.Rect(start + ww + gap * .5f, baseline - step * .65f,
-+                start + ww + gap * .5f + line, baseline, .75f, .64f, .46f, .75f);
-+        }
-+        UiText.Draw(b, atlas, _verb, start + ww + gap, baseline, 0xe9c889u, x + half);
-+        if (_hp >= 0f)
-+        {
-+            float h = (compact ? 3f : 5f) * scale;
-+            b.Rect(x - half, bottom - h, x + half, bottom, .23f, .06f, .05f, 1f);
-+            if (_hp > 0f) b.Rect(x - half, bottom - h, x - half + 2f * half * _hp, bottom, .88f, .22f, .18f, 1f);
-+        }
-+        b.ScaleFrom(mark, x, top, factor);
-+        b.ScaleAlphaFrom(mark, Options.HudOpacity.V * .01f);
-+    }
-+#endif
-+
 +    internal static void Draw(VertexBatch b, GlyphAtlas atlas, float x, float y, float scale)
 +    {
-+#if WINDOWS
-+        if (_lastStyle != Options.World.V)
-+        {
-+            _lastStyle = Options.World.V;
-+            _log?.Info($"[efp-world] style={_lastStyle} party={_partyLayout} conditions={_statsLayout} cx={NameplateService.Suppressing}");
-+        }
-+        if (Options.World.V != "classic")
-+        {
-+            if (ReplacesPlate(_id)) WorldLabel(b, atlas, x, y, scale);
-+            return;
-+        }
-+#endif
 +        bool name = ShowName, verb = ShowVerb;
 +        if ((!name && !verb) || Focus(_scene).IsNull || _name.Length == 0) return;
 +        float step = MathF.Max(atlas.LineHeight, 16f * scale);
@@ -3213,10 +3127,10 @@ index 0000000000000000000000000000000000000000..120ec643d95c0b3f539d983faf91d37d
 +}
 diff --git a/managed/Services/Camera/EfpInteraction.cs b/managed/Services/Camera/EfpInteraction.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..7e0cdbb0bbb684cc391bcb758f1c0347379df88c
+index 0000000000000000000000000000000000000000..a4128f5d7ca82ddb0a0f544a00b40ef310fd9c71
 --- /dev/null
 +++ b/managed/Services/Camera/EfpInteraction.cs
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,45 @@
 +using System.Numerics;
 +
 +namespace CX.Services.Camera;
@@ -3225,21 +3139,6 @@ index 0000000000000000000000000000000000000000..7e0cdbb0bbb684cc391bcb758f1c0347
 +
 +internal static class EfpInteraction
 +{
-+    internal static float Health(int hp, int max) =>
-+        max > 0 ? System.Math.Clamp(hp / (float)max, 0f, 1f) : -1f;
-+
-+    internal static float Fit(int size, float x, float half, float y, float height) =>
-+        System.MathF.Min(size * .01f, System.MathF.Min(.88f * x / half, .8f * y / height));
-+
-+    internal static uint Ink(FocusKind kind, bool friendly, bool party, bool locked) => kind switch
-+    {
-+        FocusKind.Enemy => 0xff9586u,
-+        FocusKind.Friend when party => 0x91e6ffu,
-+        FocusKind.Friend when friendly => 0x95edb4u,
-+        FocusKind.Loot => 0xddd5c6u,
-+        _ => locked ? 0xffcd75u : 0xfff3dcu
-+    };
-+
 +    internal static string Door(bool locked, bool open, bool transition) =>
 +        open ? (transition ? "Enter" : "Close") : locked ? "Locked" : "Open";
 +
@@ -3279,10 +3178,10 @@ index 0000000000000000000000000000000000000000..7e0cdbb0bbb684cc391bcb758f1c0347
 +}
 diff --git a/managed/Services/Camera/EfpSettings.cs b/managed/Services/Camera/EfpSettings.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..f5a55b80e301b181dc3475a8982b05086f5c6561
+index 0000000000000000000000000000000000000000..225196bc0e9b8d21aae8ba93bce9e46ada6bd3f6
 --- /dev/null
 +++ b/managed/Services/Camera/EfpSettings.cs
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,43 @@
 +using System.Collections.Generic;
 +
 +namespace CX.Services.Camera;
@@ -3293,6 +3192,11 @@ index 0000000000000000000000000000000000000000..f5a55b80e301b181dc3475a8982b0508
 +{
 +    internal static void Upgrade(Dictionary<string, string> values)
 +    {
++        // Retired Revision 15 display controls have no effect on existing label preferences.
++        values.Remove("efp.worldui");
++        values.Remove("efp.worldsize");
++        values.Remove("efp.worldtop");
++        values.Remove("efp.worldopacity");
 +        bool legacy = values.ContainsKey("driving.firstperson");
 +        void Move(string old, string current)
 +        {
@@ -5621,19 +5525,21 @@ index 0000000000000000000000000000000000000000..16f4c96cf06722e2e83c2c92f95050b0
 +        float.IsFinite(Speed)&&Speed>0f&&Speed<=AirMomentumMotor.MaxSpeed;
 +}
 diff --git a/managed/Services/Camera/MouseLookService.cs b/managed/Services/Camera/MouseLookService.cs
-index 709f6776a1d3b79d588668d7ef563ebccf4c8f4a..3389ad445d685108e58bcbab758ef88fd02da147 100644
+index 709f6776a1d3b79d588668d7ef563ebccf4c8f4a..27da44ba74209198781aee7cab204da7933a6449 100644
 --- a/managed/Services/Camera/MouseLookService.cs
 +++ b/managed/Services/Camera/MouseLookService.cs
-@@ -20,6 +20,8 @@ public sealed unsafe partial class MouseLookService : IExtenderService
+@@ -20,6 +20,10 @@ public sealed unsafe partial class MouseLookService : IExtenderService
      internal const uint SdlkLAlt = 0x400000E2, SdlkRAlt = 0x400000E6;  // not-an-offset: SDL key/event code
  
      internal static bool ActionHeld => RustHost.MouseLookActionHeld;
++    internal static bool FreeEye => !ActionHeld && CameraModes.EyeEnabled && CameraService.Mode == 2
++        && !CameraService.GateUp && !RustHost.FreeCamActive && FirstPersonVisibility.CurrentEye;
 +    internal static bool EyeAiming => ActionHeld && CameraModes.EyeEnabled && CameraService.Mode == 2
 +        && !CameraService.GateUp && !RustHost.FreeCamActive && FirstPersonVisibility.CurrentEye;
      private static int ToggleCode => ToggleCodeIn(CameraService.Mode);
      internal static int ToggleCodeIn(int mode) => RustHost.MouseLookToggleCodeIn(mode);
      internal static bool ActionAllowedIn(int mode) => RustHost.MouseLookActionAllowedIn(mode);
-@@ -45,7 +47,7 @@ public sealed unsafe partial class MouseLookService : IExtenderService
+@@ -45,7 +49,7 @@ public sealed unsafe partial class MouseLookService : IExtenderService
      {
          for (int i = 0; i < CameraModes.ByMode.Length; i++)
          {
@@ -5642,7 +5548,7 @@ index 709f6776a1d3b79d588668d7ef563ebccf4c8f4a..3389ad445d685108e58bcbab758ef88f
              if (name.Trim().Equals("Alt", StringComparison.OrdinalIgnoreCase))
                  RustHost.MouseLookSetCursorKeys(i, (int)SdlkLAlt, (int)SdlkRAlt);
              else
-@@ -152,17 +154,49 @@ internal static class Crosshair
+@@ -152,17 +156,49 @@ internal static class Crosshair
          if (sheet == null) return;
          int id = AimAssist.CursorId();
          byte fam = (uint)id < (uint)Family.Length ? Family[id] : FamPlain;
@@ -6056,31 +5962,6 @@ index bbc79421c1c4d0add1dc28e90bd12a5acc0bfb6d..e2af72dba6d01c75ee9e74f14ce0cfef
      {
          var t = new Thing { Id = id, Pos = obj.Position };
          switch (obj.Type)
-diff --git a/managed/Services/Nameplate/NameplateService.cs b/managed/Services/Nameplate/NameplateService.cs
-index b9b1e4367850a2976e693c148ef121a3f0910a6d..f2cec57bfbe76bce6408066c773ebbf90a3ac5af 100644
---- a/managed/Services/Nameplate/NameplateService.cs
-+++ b/managed/Services/Nameplate/NameplateService.cs
-@@ -312,10 +312,19 @@ public sealed unsafe class NameplateService : IExtenderService
-         for (int i = 0; i < count; i++)
-         {
-             PlateTable.Entry e = _table.Visible[i];
-+            // Keep module overrides and spoken text. Exclude replaced boxes from separation and hit testing.
-+            bool replaced = e.OverrideMode == 0 && EfpFocus.ReplacesPlate(e.Id);
-+            if (replaced && !e.ShowBubble)
-+            {
-+                _boxIn[i] = false;
-+                _boxA[i] = _boxStackH[i] = 0f;
-+                _boxX[i] = _boxBaseY[i] = _boxY[i] = _boxW[i] = _boxH[i] = 0f;
-+                continue;
-+            }
-             float w, h, stackH = 0f;
-             if (e.ShowBubble)
-             {
--                bool stacked = stackPlate && e.Plated && PlateHasContent(e);
-+                bool stacked = !replaced && stackPlate && e.Plated && PlateHasContent(e);
-                 Use(NameplateKnobs.Bubble);
-                 MeasureBubble(e, bubble, scale, bubble.LineHeight, stacked, background, in style, out w, out h);
-                 if (stacked)
 diff --git a/managed/Services/Quickbar/QuickbarService.Cx.cs b/managed/Services/Quickbar/QuickbarService.Cx.cs
 index 145a31cd6f24662c03e713b820b5e77911988f2b..0c888722161cb4d0f34e40137fe7c46c26c3e273 100644
 --- a/managed/Services/Quickbar/QuickbarService.Cx.cs
@@ -6535,29 +6416,6 @@ index e0e38ef49f19e904392ca4cf7675e8bfe8749e78..7ac65878b1ce9737bde6e30939c46367
  
      /// <summary>Where the panel draws and takes input: in game, at the main menu, or over the in-game Options
      /// panel (the gear's two surfaces) -- never the loading screen. The ESC menu with a sub-panel up hides it;
-diff --git a/managed/Ui/VertexBatch.cs b/managed/Ui/VertexBatch.cs
-index 7b48569b9d9d5e8dd05a9d9dc42bd1c7ea8fb2fe..2a3ffcc74f6ca609e1770d547fe893c8afaf491b 100644
---- a/managed/Ui/VertexBatch.cs
-+++ b/managed/Ui/VertexBatch.cs
-@@ -65,6 +65,18 @@ public sealed class VertexBatch
-         for (int i = Math.Max(0, fromVertex) * Floats + 7; i < v.Length; i += Floats) v[i] *= k;
-     }
- 
-+    // Transform only the new HUD vertices around their top centre. Reticle and feedback stay pixel exact.
-+    internal void ScaleFrom(int start, float x, float y, float factor)
-+    {
-+        Flush();
-+        Span<float> v = CollectionsMarshal.AsSpan(_v);
-+        for (int i = Math.Max(0, start) * Floats; i < v.Length; i += Floats)
-+        {
-+            v[i] = x + (v[i] - x) * factor;
-+            v[i + 1] = y + (v[i + 1] - y) * factor;
-+        }
-+    }
-+
-     /// <summary>Close the open outlined run: its halos, then its bodies.</summary>
-     private void Flush()
-     {
 diff --git a/rust/cx_core/src/alloy/db/stage.rs b/rust/cx_core/src/alloy/db/stage.rs
 index af6337f0340c3c2f54d159fbdbfe8192ff109c4b..2d1aaaee2e41d5a3fb70d6aa1ffa40ccb261fdd4 100644
 --- a/rust/cx_core/src/alloy/db/stage.rs
@@ -7413,10 +7271,10 @@ index c3f6c557b2f5dd3898c9ae6aa1ac7ff1c0cc2204..f5eb1231d4e22845efe3053a57571a5b
          *keys_ptr.add(TURN_R) = 0;
 diff --git a/rust/cx_host/src/services/camera/efp.rs b/rust/cx_host/src/services/camera/efp.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf33047a2f6
+index 0000000000000000000000000000000000000000..feca8f763586611b221a7eca16fc76ad598dc765
 --- /dev/null
 +++ b/rust/cx_host/src/services/camera/efp.rs
-@@ -0,0 +1,639 @@
+@@ -0,0 +1,723 @@
 +//! Single-player, Windows Alloy animated eye. The normal camera owns all input and publication.
 +//! The menu hold retains only the validated output and numeric owner IDs, never engine pointers.
 +
@@ -7561,6 +7419,10 @@ index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf3
 +    feet: [f32;3],
 +    head: [f32;3],
 +    near: f32,
++    // Filter history is in the look-relative frame, never world space.
++    lateral_height: Option<[f32; 2]>,
++    damped_mm: f32,
++    zero_step: bool,
 +}
 +
 +fn owner(actor: &CNWCObject) -> (u32, u32) {
@@ -7587,6 +7449,9 @@ index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf3
 +    shifts: u32,
 +    max_shift: f32,
 +    max_local: f32,
++    damped: u32,
++    max_mm: f32,
++    zero_steps: u32,
 +}
 +
 +impl MotionWindow {
@@ -7597,6 +7462,9 @@ index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf3
 +        let gap = now.saturating_sub(self.last);
 +        self.last = now;
 +        self.frames += 1;
++        self.damped += u32::from(v.damped_mm > 0.05);
++        self.max_mm = self.max_mm.max(v.damped_mm);
++        self.zero_steps += u32::from(v.zero_step);
 +        self.peak = self.peak.max(gap);
 +        self.late += u32::from(gap >= 17);
 +        self.reused += u32::from(v.sample_ms < now);
@@ -7628,9 +7496,10 @@ index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf3
 +        done
 +    };
 +    crate::runtime::log::global_info(&alloc::format!(
-+        "[efp-motion] area=0x{:x} n={} gap17={} peak_ms={} reuse={} fallback={} wall_steps_cm_gt1={} max_wall_cm={:.2} max_relative_cm={:.2}",
++        "[efp-motion] area=0x{:x} n={} gap17={} peak_ms={} reuse={} fallback={} wall_steps_cm_gt1={} max_wall_cm={:.2} max_relative_cm={:.2} damped={} max_filter_mm={:.2} zero_dt={}",
 +        report.owner.1, report.frames, report.late, report.peak, report.reused, report.fallback,
-+        report.shifts, report.max_shift * 100.0, report.max_local * 100.0
++        report.shifts, report.max_shift * 100.0, report.max_local * 100.0,
++        report.damped, report.max_mm, report.zero_steps
 +    ));
 +}
 +
@@ -7737,6 +7606,38 @@ index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf3
 +    Ok(View { held: true, ..view })
 +}
 +
++// Retain the exact feet trajectory, camera angles and forward head clearance. Only
++// the sideways and vertical offsets can lag. Discard discontinuities and clamp the
++// total displacement from this frame's animation to one centimetre before ray tests.
++fn steady_eye(eye: [f32;3], feet: [f32;3], back: [f32;3], previous: Option<[f32;2]>, dt: f32)
++    -> ([f32;3], Option<[f32;2]>, f32)
++{
++    let horizontal = back[0]*back[0] + back[1]*back[1];
++    if !(horizontal > 0.01 && dt > 0.0 && dt < 0.05) { return (eye, None, 0.0); }
++    let inv = 1.0 / cx_core::math::sqrt_f32(horizontal);
++    let side = [back[1]*inv, -back[0]*inv];
++    let raw = [(eye[0]-feet[0])*side[0] + (eye[1]-feet[1])*side[1], eye[2]-feet[2]];
++    let Some(last) = previous else { return (eye, Some(raw), 0.0); };
++    let dx = last[0]-raw[0];
++    let dz = last[1]-raw[1];
++    let len = cx_core::math::sqrt_f32(dx*dx + dz*dz);
++    if !(0.00001..0.045).contains(&len) { return (eye, Some(raw), 0.0); }
++    let gain = cx_core::math::exp_f32(-dt / 0.014).min(0.010 / len);
++    let (x, z) = (dx*gain, dz*gain);
++    ([eye[0]+side[0]*x, eye[1]+side[1]*x, eye[2]+z],
++        Some([raw[0]+x,raw[1]+z]), len*gain*1000.0)
++}
++
++// A second Follow solve in the same clock tick can carry zero elapsed time.
++// Only a recent live view of this same actor can qualify. Re-read the actual
++// pose and collision below, without advancing movement or reusing a held view.
++fn lens_step(dt: f32, previous: Option<View>, who: (u32,u32), now: u64) -> Option<f32> {
++    if dt.is_finite() && dt > 0.0 { return Some(dt); }
++    if dt == 0.0 && previous.is_some_and(|p| p.owner == who && !p.held && !p.zero_step
++        && now.saturating_sub(p.sample_ms) <= 32) { return Some(0.001); }
++    None
++}
++
 +/// Called only inside the validated, completed Alloy Follow callback on the game thread.
 +pub(super) fn resolve(manager: &AtomicPtr<c_void>, installation: Option<(u32, u64)>,
 +                      behavior: isize, mode: i32, dt: f32, aim: [f32; 4],
@@ -7769,14 +7670,16 @@ index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf3
 +        return Ok((view, false, None));
 +    }
 +    if !mouse_look::driving_view_allowed() { return Err(Status::Input); }
-+    if !dt.is_finite() || dt <= 0.0 { return Err(Status::Session); }
++    let zero_step = dt == 0.0;
 +    let (player, body) = live?;
 +    let actor = CNWCObject::new(player);
 +    let feet = unsafe { actor.position() };
 +    let point = [feet.x,feet.y,feet.z];
 +    let now = crate::platform::clock::monotonic_ms();
-+    let (sample, tracked, sample_ms, anchor) = match bridge::db_eye(camera, serial, behavior, body, player, dt, aim) {
-+        Some((sample, tracked)) => (sample, tracked, now, point),
++    let who = owner(&actor);
++    let dt = lens_step(dt, previous, who, now).ok_or(Status::Session)?;
++    let (sample, tracked, sample_ms, anchor, fresh) = match bridge::db_eye(camera, serial, behavior, body, player, dt, aim) {
++        Some((sample, tracked)) => (sample, tracked, now, point, true),
 +        None => {
 +            // Only bridge short stationary pose gaps. Re-run collision against
 +            // the live world and body, including on the very first reused frame.
@@ -7786,7 +7689,7 @@ index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf3
 +                || crate::runtime::game_gate::screen_fade() { return Err(Status::Pose); }
 +            (bridge::EyeSample { root: point, head: v.head, near: v.near,
 +                rotation: v.rotation, eye: core::array::from_fn(|i| v.eye[i]-v.delta[i]),
-+                ..Default::default() }, true, v.sample_ms, v.feet)
++                ..Default::default() }, true, v.sample_ms, v.feet, false)
 +        }
 +    };
 +    let bridge::EyeSample { root: [x,y,z], head: [hx,hy,hz], near, width, height, rotation, eye } = sample;
@@ -7804,6 +7707,19 @@ index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf3
 +        w as f32 / h as f32
 +    };
 +    let fovy = vertical_fov(HFOV.f32_or(90.0), aspect);
++    // Use the same area flag as SceneFeed. Skip combat, jumps, menus, missing
++    // poses and contact recovery. A new scene starts with no smoothing history.
++    let interior = unsafe { CNWCArea::new(actor.area_ptr()).flags() & 1 != 0 };
++    let eligible = interior && tracked && fresh && !jumping && !attacking && !zero_step
++        && !panel && mouse_look::driving_input_owned() && !game_gate::screen_fade();
++    let (eye, lateral_height, damped_mm) = if eligible {
++        let history = previous.filter(|p| !p.held && p.owner == who && wall.is_some()
++            && now.saturating_sub(p.sample_ms) < 50
++            && p.delta.iter().all(|d| d.abs() < 0.0001)
++            && p.feet.iter().zip(point).all(|(a,b)| (a-b).abs() < 0.35))
++            .and_then(|p| p.lateral_height);
++        steady_eye(eye, point, back, history, dt)
++    } else { (eye, None, 0.0) };
 +    let lens = cx_core::camera::eye_wall::Eye {
 +        actor: unsafe { actor.id() }, root: [feet.x,feet.y,feet.z], eye, forward: back.map(|v| -v),
 +        near, aspect, fovy, dt, slide: !jumping && !attacking && mouse_look::driving_input_owned(),
@@ -7815,7 +7731,7 @@ index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf3
 +    if local_actor(manager, behavior)? != (player, body) { return Err(Status::Player); }
 +    let delta = core::array::from_fn(|i| eye[i] - lens.eye[i]);
 +    let view = View { eye, rotation, fovy, delta, owner: owner(&actor), held: false,
-+        sample_ms, feet: anchor, head: [hx,hy,hz], near };
++        sample_ms, feet: anchor, head: [hx,hy,hz], near, lateral_height, damped_mm, zero_step };
 +    bridge::publish(player, eye, rotation, delta);
 +    measure_motion(previous, view, now, tracked);
 +    Ok((view, attacking, Some(contact)))
@@ -7890,7 +7806,13 @@ index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf3
 +    fn options_hold_only_the_current_actors_last_solved_view() {
 +        let v = View { eye: [1.,2.,3.], rotation: [0.,0.,0.,1.], fovy: 67.,
 +            delta: [-0.1,0.,0.], owner: (2,8), held: false,
-+            sample_ms: 1000, feet: [0.;3], head: [0.;3], near: 0.05 };
++            sample_ms: 1000, feet: [0.;3], head: [0.;3], near: 0.05,
++            lateral_height: None, damped_mm: 0.0, zero_step: false };
++        assert_eq!(lens_step(0.0, Some(v), v.owner, 1010), Some(0.001));
++        assert_eq!(lens_step(0.0, Some(v), (2,9), 1010), None);
++        assert_eq!(lens_step(0.0, Some(v), v.owner, 1100), None);
++        assert_eq!(lens_step(0.0, Some(View { zero_step: true, ..v }), v.owner, 1001), None);
++        assert_eq!(lens_step(f32::NAN, Some(v), v.owner, 1001), None);
 +        let mut motion = MotionWindow::default();
 +        motion.note(None, v, 1000, true);
 +        let next = View { delta: [0.;3], ..v };
@@ -7909,6 +7831,26 @@ index 0000000000000000000000000000000000000000..b8b00ae71716d58e543d0cbcad24aaf3
 +        assert!(paused.held);
 +        assert_eq!((paused.eye, paused.rotation, paused.fovy, paused.delta),
 +                   (v.eye, v.rotation, v.fovy, v.delta));
++    }
++
++    #[test]
++    fn interior_filter_preserves_translation_heading_and_large_motion() {
++        let first = [0.,-0.25,1.6];
++        let back = [0.,1.,0.];
++        let (p, hist, _) = steady_eye(first, [0.;3], back, None, 0.006);
++        assert_eq!(p, first);
++        let moved = [0.1,-0.25,1.6];
++        assert_eq!(steady_eye(moved, [0.1,0.,0.], back, hist, 0.006).0, moved);
++        let turned = [-0.25,0.,1.6];
++        assert_eq!(steady_eye(turned, [0.;3], [1.,0.,0.], hist, 0.006).0, turned);
++        let raw = [0.018,-0.25,1.618];
++        let (filtered, _, mm) = steady_eye(raw, [0.;3], back, hist, 0.006);
++        assert!(filtered[0] < raw[0] && filtered[2] < raw[2] && mm > 0.0 && mm <= 10.001);
++        assert_eq!(filtered[1], raw[1]);
++        let jump = [0.,-0.25,1.85];
++        assert_eq!(steady_eye(jump, [0.;3], back, hist, 0.006).0, jump);
++        assert!(steady_eye(raw, [0.;3], back, hist, 0.1).1.is_none());
++        assert!(steady_eye(raw, [0.;3], [0.,0.,1.], hist, 0.006).1.is_none());
 +    }
 +
 +    #[test]
@@ -8069,7 +8011,7 @@ index ca074fd1596f82575324764f8370e4fc67b008f9..b0e2a24d4bac7c074da5b5afd1ba1995
  pub mod ghost_guard;
  pub mod head_track;
 diff --git a/rust/cx_host/src/services/camera/mouse_look.rs b/rust/cx_host/src/services/camera/mouse_look.rs
-index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..bf081030e4751f42d2fcd714fc2bd9b7354c5412 100644
+index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34f030640d 100644
 --- a/rust/cx_host/src/services/camera/mouse_look.rs
 +++ b/rust/cx_host/src/services/camera/mouse_look.rs
 @@ -318,9 +318,27 @@ const fn action_gate_open_for(
@@ -8207,7 +8149,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..bf081030e4751f42d2fcd714fc2bd9b7
      let raw = SdlRawEvent::new(ev);
      match unsafe { raw.ev_type() } {
          SDL_MOUSEMOTION => {
-@@ -632,14 +714,41 @@ fn on_action_event(ev: isize) -> i32 {
+@@ -632,14 +714,51 @@ fn on_action_event(ev: isize) -> i32 {
          }
          _ => {}
      }
@@ -8222,11 +8164,21 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..bf081030e4751f42d2fcd714fc2bd9b7
  
 +// Only native world feedback and captured mouse buttons may redirect a pick.
 +// Keep nested engine calls balanced and leave spell targeting and UI alone.
++// An intentionally released gameplay pointer gets the engine's actual pixel ray.
++// Menus, chat, spell dispatch, loss of focus and ordinary Driving remain native.
++fn world_pointer() -> bool {
++    !action_held() && super::service::first_person_active() && cursor_freed(mode())
++        && action_gate_open() && !game_gate::screen_fade()
++        && crate::services::ui::ui_input::app_focused()
++}
++
 +struct FeedbackScope(bool);
 +
 +impl FeedbackScope {
 +    fn enter(button: u32) -> Self {
-+        Self(eye_aiming() && !target_fire_in_flight() && super::bridge::focus_event(1, button))
++        if target_fire_in_flight() { return Self(false); }
++        if eye_aiming() { return Self(super::bridge::focus_event(1, button)); }
++        Self(world_pointer() && super::bridge::focus_event(4, button))
 +    }
 +}
 +
@@ -8249,7 +8201,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..bf081030e4751f42d2fcd714fc2bd9b7
      let lost_focus = unsafe { raw_pre.ev_type() } == SDL_WINDOWEVENT
          && unsafe { raw_pre.window_kind() } == SDL_WINDOW_FOCUS_LOST;
      if lost_focus {
-@@ -666,12 +775,19 @@ pub unsafe extern "C" fn on_win_message(ev: isize) -> i32 {
+@@ -666,12 +785,26 @@ pub unsafe extern "C" fn on_win_message(ev: isize) -> i32 {
      if want != action_held() {
          set_action(want);
      }
@@ -8267,10 +8219,17 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..bf081030e4751f42d2fcd714fc2bd9b7
 +    if eye_ui_owns_pointer() {
 +        return unsafe { forward_win(ev) };
 +    }
++    let ty = unsafe { raw_pre.ev_type() };
++    if matches!(ty, SDL_MOUSEMOTION | SDL_MOUSEBUTTONDOWN | SDL_MOUSEBUTTONUP) && world_pointer() {
++        // Do not arm right-drag look while the player is asking for the native radial menu.
++        let button = if ty == SDL_MOUSEBUTTONDOWN { u32::from(unsafe { raw_pre.button() }) } else { 0 };
++        let _scope = FeedbackScope::enter(button);
++        return unsafe { forward_win(ev) };
++    }
      let raw = SdlRawEvent::new(ev);
      let ty = unsafe { raw.ev_type() };
      let (cur_state, cur_btn, ox, oy) = {
-@@ -848,6 +964,7 @@ unsafe extern "C" fn on_pick_hostile(
+@@ -848,6 +981,7 @@ unsafe extern "C" fn on_pick_hostile(
      if unsafe { override_pick(obj, point, &mut v) } {
          return v;
      }
@@ -8278,7 +8237,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..bf081030e4751f42d2fcd714fc2bd9b7
      let r = if let Some(orig) =
          unsafe { read_slot::<fns::FeedbackHitCheckHostileFn>(&PICK_HOSTILE_ORIG) }
      {
-@@ -869,6 +986,7 @@ unsafe extern "C" fn on_pick_non_hostile(
+@@ -869,6 +1003,7 @@ unsafe extern "C" fn on_pick_non_hostile(
      if unsafe { override_pick(obj, point, &mut v) } {
          return v;
      }
@@ -8286,7 +8245,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..bf081030e4751f42d2fcd714fc2bd9b7
      let r = if let Some(orig) =
          unsafe { read_slot::<fns::FeedbackHitCheckNonHostileFn>(&PICK_NON_HOSTILE_ORIG) }
      {
-@@ -1099,7 +1217,7 @@ fn clear_assist() {
+@@ -1099,7 +1234,7 @@ fn clear_assist() {
  unsafe extern "C" fn on_aim_assist_tick(_ctx: usize) {
      let m = mode();
      let px = mode_assist_px(m);
@@ -9389,10 +9348,10 @@ index 22cfb67347446dce8d044103baf1d6b476cfa7fc..12fcbcca26c44347a1d7777370c3542b
      let prev = PREV_OVER_UI.swap(over_ui, Ordering::AcqRel);
 diff --git a/tools/efp-gameplay-check/Program.cs b/tools/efp-gameplay-check/Program.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..98da5c9a9ce3c97835afd75091383221e565dc04
+index 0000000000000000000000000000000000000000..c3a5c79f1f83cc74e286155ab0b2066dbdb8bcd5
 --- /dev/null
 +++ b/tools/efp-gameplay-check/Program.cs
-@@ -0,0 +1,155 @@
+@@ -0,0 +1,148 @@
 +using System;
 +using System.Numerics;
 +using CX.Services.Camera;
@@ -9451,20 +9410,13 @@ index 0000000000000000000000000000000000000000..98da5c9a9ce3c97835afd75091383221
 +EfpSettings.Upgrade(cfg);
 +test.Expect(cfg["efp.enabled"] == "0" && cfg["driving.offsety"] == "2"
 +    && cfg["driving.pindist"] == "0.08", "prefer explicit selection and keep custom third-person tuning");
-+test.Expect(EfpInteraction.Health(6, 8) == .75f && EfpInteraction.Health(100, 80) == 1f,
-+    "party bar handles missing and temporary HP");
-+test.Expect(EfpInteraction.Health(-2, 10) == 0f && EfpInteraction.Health(10, 0) < 0f,
-+    "no invented HP when maximum is unavailable");
-+test.Expect(EfpInteraction.Ink(FocusKind.Enemy, false, false, false) == 0xff9586u &&
-+    EfpInteraction.Ink(FocusKind.Friend, true, true, false) != EfpInteraction.Ink(FocusKind.Friend, true, false, false),
-+    "hostile and party names stay distinct from conversation");
-+test.Expect(EfpInteraction.Ink(FocusKind.Door, false, false, true) != EfpInteraction.Ink(FocusKind.Door, false, false, false),
-+    "locks are distinct");
-+foreach (int width in new[] { 800, 1280, 1920, 3440 })
-+{
-+    float fit = EfpInteraction.Fit(150, width / 2f, 700f, 300f, 120f);
-+    test.Expect(fit > 0f && fit <= 1.5f && fit * 1400f <= width * .881f, "top bar fits long names");
-+}
++var retired = new System.Collections.Generic.Dictionary<string, string> {
++    ["efp.worldui"]="compact", ["efp.worldsize"]="110", ["efp.worldtop"]="1",
++    ["efp.worldopacity"]="90", ["efp.focuspreset"]="custom", ["efp.hfov"]="93"
++};
++EfpSettings.Upgrade(retired);
++test.Expect(retired.Count == 2 && retired["efp.focuspreset"] == "custom" && retired["efp.hfov"] == "93",
++    "remove only the retired display controls");
 +foreach (FocusKind kind in Enum.GetValues<FocusKind>())
 +{
 +    test.Expect(EfpInteraction.Includes("doors", kind, true) == (kind is FocusKind.Door or FocusKind.Passage),

@@ -6,6 +6,14 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 **Windows x64 test candidate.** The desktop has revision 15 (`873719c6`). Keep `545f84bf` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
+### Revision 16 · native names, Alt world interaction and indoor camera
+
+Owner feedback on Revision 15 confirmed indoor jitter. Remove the three experimental UI styles and top display. Keep the existing overhead names, dot, gray custom outlines and camera defaults. No party portrait changes. Drop only the four retired world display keys on configuration load. Alt passes native mouse coordinates and the right button through for world feedback. Exclude the local body and attached gear from these scoped picks. Keep UI, spell dispatch, radial actions and ordinary cameras independent.
+
+Revision 15 logged 31 indoor windows (18,600 active camera samples), no wall correction, no fallback or reused poses, and 16 gaps of 17 ms or more. The two largest indoor relative steps, 7.65 and 7.78 cm, occurred around combat. A session refusal was followed by re-entry about 9 ms later. The cause of visible jitter is unconfirmed. Only damp small lateral and vertical eye offsets indoors, by at most 10 mm before existing collision tests. Preserve actor translation and aim, bypass large changes, attacks and jumps, and allow one recent same-actor zero-time lens update. Compare [efp-motion] and [efp-pointer] against gameplay.
+
+**Next action** — Verify the Revision 16 Windows package and Revision 15 rollback before installation.
+
 ### Revision 15 · optional world interface and camera diagnostics
 
 The owner confirmed the Revision 14 manager row enables and disables EFP correctly. The desktop settings are the new EFP defaults. Keep Classic with the dot and no extra prompts. Enhanced and Compact replace only the focused CX plate while aiming, with speech, overrides, interaction, native Tab priority and normal Driving retained. Use party HP where available and wound descriptions elsewhere. Party portrait replacement remains separate.
@@ -16,7 +24,7 @@ The owner noticed intermittent jitter inside buildings. Revision 14 logged 156 a
 
 Verified artifact SHA-256 6b73dbddfbcf5063f57c693e754e793c3addc76d2bc5da3c37e1aaa95dfe428f and inner package c4fa8e150f7a4eea1390f17152e59456e2e7b767a9ef5879f833408aca15bde7. The private 545f84bf rollback was verified before replacing only version.dll, SHA-256 8a7646fe00931ee78697b106e0408190029503b1c27fa6e6d88c74d1f29a5260. All five DLLs match the manifest. All 104 backed-up profile files, including 97 save files, were unchanged at installation. Preserve global CX graphics, audio and input settings. Keep the reviewed upstream pin until an upgrade is separately approved.
 
-**Next action** — Run the [Revision 15 desktop checklist](docs/testing/CHECKLIST.md). Compare Classic, Enhanced and Compact, check speech, controls and restore behavior, then repeat one indoor and outdoor route with approximate timestamps. Preserve cx.log after closing NWN.
+**Earlier test plan** — Run the [Revision 15 desktop checklist](docs/testing/CHECKLIST.md). Compare Classic, Enhanced and Compact, check speech, controls and restore behavior, then repeat one indoor and outdoor route with approximate timestamps. Preserve cx.log after closing NWN.
 
 ### Revision 14 · active and inactive lists, door outlines
 

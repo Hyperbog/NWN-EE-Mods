@@ -1,5 +1,12 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 16 · desktop acceptance
+
+- [ ] Verify normal nameplates and speech, custom gray outlines, FOV and movement defaults. No world style menu or top display.
+- [ ] Aim at one object and hold Alt. Hover another door, item, chest or character off centre. Check left-click and right-click actions, inventory, quickbar, dialogue and spells. Release Alt and verify that the dot and centre clicks return. Repeat in ordinary Driving.
+- [ ] Compare camera movement on the same save outdoors and inside the same building. Turn in place, walk straight and strafe alongside a wall. Test combat, standing and running jumps, stairs, doors, menus and clipping. Record approximate times for any jitter.
+- [ ] Retain the matching log and settings. Check [efp-pointer] button and hit records plus [efp-motion] damped, max_filter_mm, zero_dt, gap17 and max_wall_cm per area.
+
 ## Revision 15 · desktop acceptance
 
 - [ ] Verify Classic on launch. Compare the dot, gray outlines and existing CX nameplates with 545f84bf. Check mod activation and ordinary Driving.
