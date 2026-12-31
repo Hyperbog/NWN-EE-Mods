@@ -2,7 +2,7 @@ Enhanced First Person (EFP) @VERSION@ -- Windows x64 development preview
 Distribution commit: @SOURCE_COMMIT@
 Based on NWNCX:EE by Michał Piasecki and contributors: https://github.com/nwncxee/cx
 
-Revision 20 test build based on official CX v0.19.1
+Revision 21 test build based on official CX v0.19.1
 Windows x64, NWN:EE 8193.37-17, single-player, Alloy and Driving camera.
 This preview requires an existing compatible CX installation. CI artifacts
 are unpublished. The release installer only works for published packages.
@@ -48,6 +48,8 @@ In the EFP panel, show advanced settings. Under Troubleshooting, enable
 Detailed EFP logging before reproducing the problem. Close the game and
 save logs/cx.log from your NWN profile before the next launch. Turn logging
 off again after testing. A new session resets the diagnostic limits.
+Normal logging keeps short jump outcomes. Enable detailed logging before
+takeoff to collect jump timing and bounded terrain traces for failures.
 
 SUPPORT / LICENSES
 EFP issues: https://github.com/Hyperbog/NWN-EE-Mods/issues

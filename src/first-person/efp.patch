@@ -4152,10 +4152,10 @@ index 0000000000000000000000000000000000000000..97da88f289bb9ca0feb32744a10e667e
 +}
 diff --git a/managed/Services/Camera/JumpPhysics/JumpGroundAudit.cs b/managed/Services/Camera/JumpPhysics/JumpGroundAudit.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..8479272dc1c2c7a898702798ec131e512fd5a3da
+index 0000000000000000000000000000000000000000..bc0c7eb304fff8992a43a6042163b16b4e8d2652
 --- /dev/null
 +++ b/managed/Services/Camera/JumpPhysics/JumpGroundAudit.cs
-@@ -0,0 +1,63 @@
+@@ -0,0 +1,70 @@
 +using System;
 +using System.Numerics;
 +using System.Diagnostics;
@@ -4170,7 +4170,8 @@ index 0000000000000000000000000000000000000000..8479272dc1c2c7a898702798ec131e51
 +    private readonly Sample[] _samples = new Sample[Capacity];
 +    private int _next, _count, _dumps;
 +    private long _seen;
-+    internal bool WantsTerrain => _dumps < DumpLimit;
++    private bool _enabled;
++    internal bool WantsTerrain => _enabled && _dumps < DumpLimit;
 +    internal readonly record struct TerrainObservation(string? Status, Vector3 Point = default,
 +        Vector3 Normal = default, int Surface = -1, int Part = -1, int Face = -1, uint Scene = 0);
 +    private struct Sample
@@ -4184,13 +4185,19 @@ index 0000000000000000000000000000000000000000..8479272dc1c2c7a898702798ec131e51
 +        internal TerrainObservation Terrain;
 +        internal string? Validation;
 +    }
-+    internal void Reset() { _next = _count = 0; _seen = 0; }
++    // Sample the setting at takeoff. A toggle never mixes two half flights.
++    internal void Reset(bool enabled)
++    {
++        _enabled = enabled;
++        _next = _count = 0;
++        _seen = 0;
++    }
 +    internal void Record(Vector3? before, Vector3 after, Vector2 air, Vector2 support,
 +        float expected, float ground, float floor, float time, float velocity,
 +        float stepXY, float stepZ, float limit, bool refused, bool missing, bool priorMissing,
 +        TerrainObservation terrain = default, string? validation = null)
 +    {
-+        if (_dumps >= DumpLimit) return;
++        if (!WantsTerrain) return;
 +        _samples[_next] = new Sample { Number = ++_seen, Tick = Stopwatch.GetTimestamp(),
 +            Before = before, After = after, Air = air, Support = support,
 +            Expected = expected, Ground = ground, Floor = floor, Time = time,
@@ -4203,7 +4210,7 @@ index 0000000000000000000000000000000000000000..8479272dc1c2c7a898702798ec131e51
 +    private static string V(Vector2 v) => FormattableString.Invariant($"{v.X:F6},{v.Y:F6}");
 +    internal void Dump(string reason, Action<string> emit)
 +    {
-+        if (_dumps >= DumpLimit) return;
++        if (!WantsTerrain) return;
 +        int dump = ++_dumps;
 +        emit($"[efp-ground] begin dump={dump} reason={reason} seen={_seen} retained={_count} discarded={_seen - _count} freq={Stopwatch.Frequency}");
 +        for (int i = 0; i < _count; i++)
@@ -4314,10 +4321,10 @@ index 0000000000000000000000000000000000000000..8a2344c8b258a35d086fe6f2e6d78f47
 +}
 diff --git a/managed/Services/Camera/JumpPhysics/JumpGroundValidation.cs b/managed/Services/Camera/JumpPhysics/JumpGroundValidation.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..321f59b102a63824634364613959b0b16c70a265
+index 0000000000000000000000000000000000000000..b0081a2c61db50fcdc902f3d1c1cc977a26014c9
 --- /dev/null
 +++ b/managed/Services/Camera/JumpPhysics/JumpGroundValidation.cs
-@@ -0,0 +1,80 @@
+@@ -0,0 +1,98 @@
 +using System;
 +using System.Numerics;
 +using static CX.Services.Camera.JumpGroundAudit;
@@ -4365,6 +4372,24 @@ index 0000000000000000000000000000000000000000..321f59b102a63824634364613959b0b1
 +        return MathF.Abs(hit.Point.Z - (ground + dz)) <= Match;
 +    }
 +
++    internal static bool FlatReturn(Vector3? before, Vector3 actual, Vector2 air,
++        float expected, float ground, float velocity, bool refused, bool missing, bool priorMissing)
++        => missing && !priorMissing && velocity < 0f &&
++           Candidate(before, actual, expected, ground, velocity, refused, missing) &&
++           MathF.Abs(actual.Z - expected) <= Match && MathF.Abs(actual.Z - ground) <= Match &&
++           Vector2.DistanceSquared(XY(before!.Value), XY(actual)) <= .05f * .05f &&
++           Vector2.DistanceSquared(air, XY(actual)) <= .05f * .05f;
++
++    // Read-only classification at the existing point of surrender. Never
++    // reuse this as permission to move the actor or adopt a new support.
++    internal static bool NativeFloor(Vector3 current, Vector3 observed, Vector2 support,
++        float ground, uint scene, bool walkable, TerrainObservation hit)
++        => current == observed && Finite(current) && scene != 0 && scene == hit.Scene &&
++           walkable && ValidFace(hit) && hit.Normal.Z >= .9999f &&
++           Vector2.DistanceSquared(XY(current), support) <= .05f * .05f &&
++           Vector2.DistanceSquared(XY(current), XY(hit.Point)) <= Match * Match &&
++           MathF.Abs(current.Z - ground) <= Match && MathF.Abs(current.Z - hit.Point.Z) <= Match;
++
 +    internal static bool UnsettledRetry(Vector3 actor, TerrainObservation aborted, TerrainObservation now)
 +        => Finite(actor) && SameFace(aborted, now) &&
 +           Vector2.DistanceSquared(XY(actor), XY(now.Point)) <= Match * Match &&
@@ -4400,10 +4425,10 @@ index 0000000000000000000000000000000000000000..321f59b102a63824634364613959b0b1
 +}
 diff --git a/managed/Services/Camera/JumpPhysics/JumpPositionService.cs b/managed/Services/Camera/JumpPhysics/JumpPositionService.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27f711a166
+index 0000000000000000000000000000000000000000..027648f397dfc4887c108d6a6cd7ea3629cb74a7
 --- /dev/null
 +++ b/managed/Services/Camera/JumpPhysics/JumpPositionService.cs
-@@ -0,0 +1,631 @@
+@@ -0,0 +1,672 @@
 +using System;
 +using System.Diagnostics;
 +using System.Numerics;
@@ -4413,7 +4438,7 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +namespace CX.Services.Camera;
 +
 +/// <summary>
-+/// Phase 3: native CREATURE-POSITION experiment. Called exactly once by the
++/// Integrates local jump motion. Called exactly once by the
 +/// existing world-camera solve, which runs even when the player stands still.
 +/// Does not adjust eye height or rendered model matrices; it changes actual
 +/// local CNWCCreature.Position and DesiredPos through the existing engine API.
@@ -4439,11 +4464,14 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +
 +    private static int _jumps, _lands, _corrections, _aborts, _correctionStreak, _walkReapplies;
 +
-+    // J1: observer only. Never feeds a sample back into the motor or native writes.
++    // The optional flight audit never feeds samples into the motor.
 +    private static ExtenderLog? _trace;
 +    private static readonly JumpGroundAudit _groundAudit = new();
 +    private static (IntPtr Area, uint Scene) _terrainScope;
-+    private static bool _terrainLocalBefore;
++    private static string _authorityBefore = "unknown";
++    private static Vector3? _nativeFloorCandidate;
++    private static int _handoffs;
++    private static string _walkValidation = "none";
 +    private static JumpGroundAudit.TerrainObservation _abortedSurface;
 +    private static long _launchAt, _nextWalkSample;
 +    private static float _nativeWalkZ;
@@ -4461,6 +4489,14 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +        JumpTimingTrace.Mark(reason, position, new Vector3(_floor, _groundZ, _expectedZ),
 +            new Vector3(_rise, _velocity, _airTime));
 +        if (_trace == null) return;
++        if (!CameraModes.TraceEfp)
++        {
++            if (reason is "land_on_ground" or "native_floor_handoff" or "restore_to_ground"
++                or "native_jump_write_refused" or "unverified_restore_skipped" or "terrain_relaunch_deferred"
++                || reason.EndsWith("_abort", StringComparison.Ordinal))
++                _trace.Info($"[efp-jump] id={_jumps} outcome={reason} air_ms={_airTime * 1000f:F0} validation={_walkValidation}");
++            return;
++        }
 +        double sinceMs = _launchAt == 0 ? 0d
 +            : (Stopwatch.GetTimestamp() - _launchAt) * 1000d / Stopwatch.Frequency;
 +        _trace.Info($"JumpSlope-J4: event={reason} t_ms={sinceMs:F1} " +
@@ -4472,7 +4508,7 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +            $"rise={_rise:F3} flight_z={_floor + _rise:F3} " +
 +            $"ground_gap={_floor + _rise - _groundZ:F3} air_t={_airTime:F3} " +
 +            $"vz={_velocity:F3} " +
-+            $"corrections={_corrections} reapplies={_walkReapplies} aborts={_aborts}");
++            $"validation={_walkValidation} corrections={_corrections} reapplies={_walkReapplies} aborts={_aborts}");
 +        if (reason is "native_ground_slope_abort" or "native_ground_discontinuity_abort"
 +            or "unverified_ground_contact_abort" or "unverified_walk_authority_abort"
 +            or "world_fall_guard_abort" or "unverified_restore_skipped")
@@ -4638,9 +4674,11 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +            _nativeWalkStepXY = _nativeWalkStepZ = 0f;
 +            _nativeWalkStepLimit = GroundStepAllowance;
 +            _groundSampleMissing = false;
-+            _groundAudit.Reset();
++            _groundAudit.Reset(CameraModes.TraceEfp);
++            _nativeFloorCandidate = null;
++            _walkValidation = "none";
 +            _terrainScope = default;
-+            _terrainLocalBefore = false;
++            _authorityBefore = "unknown";
 +            try { _terrainScope = JumpTerrainRules.Scope(module, player); }
 +            catch (Exception) { /* Legacy path remains available. */ }
 +            Trace("launch", current);
@@ -4689,11 +4727,14 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +            if (_groundSampleMissing && !JumpGroundProvenance.SameSupport(
 +                new Vector2(current.X, current.Y), _lastAcceptedWalkXY))
 +            {
-+                Trace("unverified_ground_contact_abort", current);
-+                _airborne = false;
-+                _haveGroundSample = false;
++                // Native walking already owns this position. Never call Land
++                // or write Z here, even for a corroborated flat return.
++                bool settled = AtNativeFloor(module, player, current);
++                _airborne = _haveGroundSample = false;
 +                JumpPreview.Reset();
-+                _aborts++;
++                if (settled) _handoffs++;
++                else _aborts++;
++                Trace(settled ? "native_floor_handoff" : "unverified_ground_contact_abort", current);
 +                return;
 +            }
 +            Trace("world_contact_tick", current);
@@ -4830,10 +4871,10 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +    internal static Vector3? BeforeWalk(IntPtr creature)
 +    {
 +        if (!AirborneFor(creature) || CameraDriveService.AirIdentity(CameraService.Module(),creature)!=_flightOwner) return null;
-+        _terrainLocalBefore = false;
++        _authorityBefore = "unknown";
 +        Vector3 before = new CNWCObject(creature).Position;
 +        if (!Finite(before)) return null;
-+        try { _terrainLocalBefore = JumpTerrainRules.Local(_module, creature, _terrainScope); }
++        try { _authorityBefore = JumpTerrainRules.Authority(_module, creature, _terrainScope); }
 +        catch (Exception) { /* Legacy path remains available. */ }
 +        if (JumpTimingTrace.Active)
 +            ObservePosition("walk_before", creature, new Vector3(_air.Position.X, _air.Position.Y, _expectedZ));
@@ -4852,6 +4893,21 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +            var hit = JumpTerrainProbe.Observe(current, current.Z, _groundZ, _floor, validation: true);
 +            return JumpGroundValidation.UnsettledRetry(current, _abortedSurface, hit) &&
 +                JumpTerrainRules.Walkable(hit.Surface) && JumpTerrainRules.Local(module, player, _terrainScope);
++        }
++        catch (Exception) { return false; }
++    }
++
++    private static bool AtNativeFloor(IntPtr module, IntPtr player, Vector3 current)
++    {
++        if (_nativeFloorCandidate is not Vector3 observed || current != observed ||
++            _terrainScope.Scene == 0) return false;
++        try
++        {
++            if (JumpTerrainRules.Scope(module, player) != _terrainScope) return false;
++            var hit = JumpTerrainProbe.Observe(current, _expectedZ, _groundZ, _floor, validation: true);
++            return hit.Status == "walkmesh_hit" && hit.Scene == _terrainScope.Scene &&
++                JumpGroundValidation.NativeFloor(current, observed, _lastAcceptedWalkXY, _groundZ,
++                    _terrainScope.Scene, JumpTerrainRules.Walkable(hit.Surface), hit);
 +        }
 +        catch (Exception) { return false; }
 +    }
@@ -4903,8 +4959,10 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +            bool geometryCandidate = JumpGroundValidation.Candidate(before, actual,
 +                _expectedZ, _groundZ, _velocity, guardRefused, missing);
 +            bool slopeAbort = !missing && MathF.Abs(_nativeWalkStepZ) > _nativeWalkStepLimit;
-+            bool local = (geometryCandidate || slopeAbort) && _terrainLocalBefore &&
-+                JumpTerrainRules.Local(_module, creature, _terrainScope);
++            string authority = _authorityBefore;
++            if ((geometryCandidate || slopeAbort) && authority == "local")
++                authority = JumpTerrainRules.Authority(_module, creature, _terrainScope);
++            bool local = (geometryCandidate || slopeAbort) && authority == "local";
 +            bool candidate = geometryCandidate && local;
 +            if (candidate || (slopeAbort && local) || _groundAudit.WantsTerrain)
 +                terrain = JumpTerrainProbe.Observe(actual, _expectedZ, _groundZ, _floor, validation: candidate || (slopeAbort && local));
@@ -4931,20 +4989,25 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +                    _abortedSurface = terrain;
 +            }
 +            else if (geometryCandidate)
-+                validation = !local ? "nonlocal" : terrain.Scene != _terrainScope.Scene ? "scope" :
++                validation = !local ? authority : terrain.Scene != _terrainScope.Scene ? "scope" :
 +                    terrain.Status != "walkmesh_hit" ? "no_hit" : "material";
 +        }
 +        catch (Exception) { validation = "query_fault"; }
-+        _terrainLocalBefore = false;
-+        try
++        _authorityBefore = "unknown";
++        _nativeFloorCandidate = JumpGroundValidation.FlatReturn(before, actual, _air.Position,
++            _expectedZ, _groundZ, _velocity, guardRefused, missing, _groundSampleMissing) ? actual : null;
++        _walkValidation = validation;
++        if (_groundAudit.WantsTerrain)
 +        {
-+            _groundAudit.Record(before, actual, _air.Position, _lastAcceptedWalkXY,
-+                _expectedZ, _groundZ, _floor, _airTime, _velocity,
-+                _nativeWalkStepXY, _nativeWalkStepZ, _nativeWalkStepLimit,
-+                guardRefused, missing, _groundSampleMissing,
-+                terrain, validation);
++            try
++            {
++                _groundAudit.Record(before, actual, _air.Position, _lastAcceptedWalkXY,
++                    _expectedZ, _groundZ, _floor, _airTime, _velocity,
++                    _nativeWalkStepXY, _nativeWalkStepZ, _nativeWalkStepLimit,
++                    guardRefused, missing, _groundSampleMissing, terrain, validation);
++            }
++            catch (Exception) { /* Diagnostic must not change movement. */ }
 +        }
-+        catch (Exception) { /* Diagnostic must not change movement. */ }
 +        if (decision == JumpGroundValidation.Decision.RetainSupport)
 +        {
 +            _groundSampleMissing = true;
@@ -4970,11 +5033,14 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +            }
 +            return;
 +        }
-+        long sampledAt = Stopwatch.GetTimestamp();
-+        if (sampledAt >= _nextWalkSample)
++        if (CameraModes.TraceEfp)
 +        {
-+            _nextWalkSample = sampledAt + Math.Max(1L, Stopwatch.Frequency / 12);
-+            Trace("native_walk_before_bridge", actual);
++            long sampledAt = Stopwatch.GetTimestamp();
++            if (sampledAt >= _nextWalkSample)
++            {
++                _nextWalkSample = sampledAt + Math.Max(1L, Stopwatch.Frequency / 12);
++                Trace("native_walk_before_bridge", actual);
++            }
 +        }
 +        // Fail before accepting the suspect Z or writing another airborne
 +        // position: repeated small vertical steps otherwise evade J2's
@@ -5032,7 +5098,7 @@ index 0000000000000000000000000000000000000000..64e03885caefbaf172d70515b96b0f27
 +    // If the host repeatedly overwrites Z, this is a client-authority failure,
 +    // not something that can be fixed by moving the model or camera again.
 +    internal static string Diagnostics()
-+        => $"native jump: jumps={_jumps} landed={_lands} corrected={_corrections} "
++        => $"native jump: jumps={_jumps} landed={_lands} native={_handoffs} corrected={_corrections} "
 +         + $"rejected={_aborts} rise={_rise:0.000} walkReapplies={_walkReapplies} airInput={_airSteerFrames} blocked={_airBlockedSteps}";
 +}
 diff --git a/managed/Services/Camera/JumpPhysics/JumpPresentationSync.cs b/managed/Services/Camera/JumpPhysics/JumpPresentationSync.cs
@@ -5276,10 +5342,10 @@ index 0000000000000000000000000000000000000000..bc7f9679d60fcdbfcb740eee01f378f7
 +}
 diff --git a/managed/Services/Camera/JumpPhysics/JumpTerrainRules.cs b/managed/Services/Camera/JumpPhysics/JumpTerrainRules.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..07ec8d495c99e93ba7fb9cea6ae2140065ddacda
+index 0000000000000000000000000000000000000000..1c45b1a8c3b4984a07e3abdb1d81720fa9a686d5
 --- /dev/null
 +++ b/managed/Services/Camera/JumpPhysics/JumpTerrainRules.cs
-@@ -0,0 +1,73 @@
+@@ -0,0 +1,77 @@
 +using System;
 +using CX.Alloy.Db;
 +using CX.Engine;
@@ -5317,10 +5383,14 @@ index 0000000000000000000000000000000000000000..07ec8d495c99e93ba7fb9cea6ae21400
 +    }
 +
 +    internal static bool Local(IntPtr module, IntPtr creature, (IntPtr Area, uint Scene) scope)
++        => Authority(module, creature, scope) == "local";
++
++    internal static string Authority(IntPtr module, IntPtr creature, (IntPtr Area, uint Scene) scope)
 +    {
-+        if (scope.Area == IntPtr.Zero || scope.Scene == 0 || Scope(module, creature) != scope) return false;
++        if (scope.Area == IntPtr.Zero || scope.Scene == 0) return "no_scope";
++        if (Scope(module, creature) != scope) return "scope_changed";
 +        var c = new CNWCCreature(creature);
-+        return c.CorrectionMs == 0 && c.PathFromServer == 0;
++        return c.CorrectionMs != 0 ? "correction" : c.PathFromServer != 0 ? "native_path" : "local";
 +    }
 +
 +    internal static bool Walkable(int surface) => TryWalkable(surface, out bool walkable) && walkable;
@@ -5355,7 +5425,7 @@ index 0000000000000000000000000000000000000000..07ec8d495c99e93ba7fb9cea6ae21400
 +}
 diff --git a/managed/Services/Camera/JumpPhysics/JumpTimingTrace.cs b/managed/Services/Camera/JumpPhysics/JumpTimingTrace.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..94bc6c3414c61e4768c3f1c628589507a89b8699
+index 0000000000000000000000000000000000000000..435ae52fdea9f5fc8d029726f10da327e513bd54
 --- /dev/null
 +++ b/managed/Services/Camera/JumpPhysics/JumpTimingTrace.cs
 @@ -0,0 +1,154 @@
@@ -5475,7 +5545,7 @@ index 0000000000000000000000000000000000000000..94bc6c3414c61e4768c3f1c628589507
 +                    _a.Eye = now; break;
 +                case "render" when _a.Actor != 0 && _a.Draw == 0 && a.Z >= _a.DrawBase + Rise:
 +                    _a.Draw = now; break;
-+                case "land_on_ground": case "restore_to_ground": case "gate_closed": case "discard":
++                case "native_floor_handoff": case "land_on_ground": case "restore_to_ground": case "gate_closed": case "discard":
 +                case "terrain_relaunch_deferred": case "native_jump_write_refused": case "exception":
 +                    Finish(now, kind); break;
 +                case "edge_reset" when _a.Launch == 0: Finish(now, kind); break;
@@ -9708,10 +9778,10 @@ index 22cfb67347446dce8d044103baf1d6b476cfa7fc..12fcbcca26c44347a1d7777370c3542b
      let prev = PREV_OVER_UI.swap(over_ui, Ordering::AcqRel);
 diff --git a/tools/efp-gameplay-check/Program.cs b/tools/efp-gameplay-check/Program.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..2f7ddedcf68b2de6ee1e1cae6738361438e9045c
+index 0000000000000000000000000000000000000000..cfc7babd6b77452191e91e51556b6be34e76f8a8
 --- /dev/null
 +++ b/tools/efp-gameplay-check/Program.cs
-@@ -0,0 +1,263 @@
+@@ -0,0 +1,312 @@
 +using System;
 +using System.Numerics;
 +using CX.Services.Camera;
@@ -9721,6 +9791,49 @@ index 0000000000000000000000000000000000000000..2f7ddedcf68b2de6ee1e1cae67383614
 +var log = new ExtenderLog();
 +JumpGroundValidation.SelfCheck(log);
 +var test = new Checker(log);
++// Relative replay of the three flat returns observed on Revision 20.
++var floorHit = new JumpGroundAudit.TerrainObservation("walkmesh_hit",
++    new(0, 0, 4), Vector3.UnitZ, 4, 1, 0, 12);
++var native = floorHit.Point;
++foreach (var (step, height, walk) in new[] {
++    (.019545f, 3.999238f, .011998f), (.041451f, 4.000769f, .030797f), (.032122f, 3.999723f, .026401f) })
++{
++    var pre = new Vector3(-walk, 0, height);
++    var prior = new Vector2(-step, 0);
++    bool missing = JumpGroundProvenance.Missing(pre, native, height, false);
++    test.Expect(missing && !JumpGroundProvenance.SameSupport(Vector2.Zero, prior), "prior floor cannot be reused");
++    test.Expect(JumpGroundValidation.FlatReturn(pre, native, new(-walk, 0), height, 4, -5, false, missing, false)
++        && JumpGroundValidation.NativeFloor(native, native, prior, 4, 12, true, floorHit), "native flat return");
++    test.Expect(JumpGroundValidation.Classify(pre, native, new(-walk, 0), prior, height, 4,
++        -5, false, missing, false, true, floorHit) == JumpGroundValidation.Decision.Legacy,
++        "handoff cannot promote a nonlocal walk to a writable landing");
++}
++bool Return(float velocity = -5, bool refused = false, bool priorMissing = false, float gap = 0)
++    => JumpGroundValidation.FlatReturn(native, native, new(gap, 0), 4, 4, velocity, refused, true, priorMissing);
++test.Expect(!Return(1) && !Return(refused: true) && !Return(priorMissing: true)
++    && !Return(gap: .051f), "reject ascent, refusal, repeated missing support and long movement");
++bool Settled(Vector3 current, JumpGroundAudit.TerrainObservation surface, bool allowed = true, float step = .02f)
++    => JumpGroundValidation.NativeFloor(current, native, new(step, 0), 4, 12, allowed, surface);
++test.Expect(!Settled(native, floorHit, false) && !Settled(native, floorHit, step: .051f)
++    && !Settled(native + Vector3.UnitX * .0005f, floorHit), "refuse blocked material, long step or changed actor position");
++foreach (var bad in new[] { default, floorHit with { Status = "miss" }, floorHit with { Scene = 17 },
++    floorHit with { Point = native + Vector3.UnitZ * .002f }, floorHit with { Point = native + Vector3.UnitX },
++    floorHit with { Normal = new(0, .6f, .8f) }, floorHit with { Point = new(float.NaN, 0, 4) } })
++    test.Expect(!Settled(native, bad), "ambiguous floor keeps the rejection");
++var audit = new JumpGroundAudit();
++int auditLines = 0;
++void ObserveFlight(bool enabled)
++{
++    audit.Reset(enabled);
++    audit.Record(native, native, default, default, 4, 4, 4, .74f, -5, .02f, 0, .1f, false, true, false);
++    audit.Dump("sample", _ => auditLines++);
++}
++for (int i = 0; i < 10; i++) ObserveFlight(false);
++test.Expect(!audit.WantsTerrain && auditLines == 0, "quiet jumps use no audit budget");
++ObserveFlight(true);
++test.Expect(audit.WantsTerrain && auditLines == 3, "enabled flight emits one bounded sample");
++for (int i = 0; i < 10; i++) ObserveFlight(true);
++test.Expect(!audit.WantsTerrain && auditLines == 3 * JumpGroundAudit.DumpLimit, "terrain diagnostics stop at cap");
 +test.Expect(JumpBallistics.AcceptFrame(0.125f) && !JumpBallistics.AcceptFrame(float.NaN)
 +    && !JumpBallistics.AcceptFrame(0.26f), "reject suspended frames");
 +test.Expect(JumpBallistics.LaunchElapsed(.12f, .01f) == .01f, "only integrate elapsed input");
@@ -9953,6 +10066,12 @@ index 0000000000000000000000000000000000000000..2f7ddedcf68b2de6ee1e1cae67383614
 +test.Expect(!JumpTimingTrace.Accepting, "return to quiet mode after the last trace");
 +test.Expect(log.Last.Contains("outcome=terrain_relaunch_deferred") && log.Last.Contains("draw10_ms=-1.00"),
 +    "no invented draw timing for deferred launch");
++diagnostics = true;
++JumpTimingTrace.Key(System.Diagnostics.Stopwatch.GetTimestamp());
++JumpTimingTrace.Mark("launch");
++JumpTimingTrace.Mark("native_floor_handoff");
++JumpTimingTrace.Pump();
++test.Expect(!JumpTimingTrace.Active && log.Last.Contains("outcome=native_floor_handoff"), "native handoff ends timing");
 +Console.WriteLine($"EFP gameplay checks passed ({Checker.Count})");
 +
 +namespace CX.Framework

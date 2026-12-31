@@ -1,5 +1,12 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 21 · moving jumps and logging
+
+- [ ] Keep the same save, equipment and movement settings. Start with detailed logging off. Alternate several standing, walking and running jumps on level ground. Jump again just after landing. Watch for a height snap, movement interruption or missed press.
+- [ ] Repeat across the previous flat route and upstairs and downstairs, including near walls. Check combat, area changes, turning straight down and Alt interactions against Revision 20.
+- [ ] Expect short [efp-jump] outcomes in normal mode. Turn Detailed EFP logging on before the next jump and repeat. Compare launch, landing and native_floor_handoff times. Investigate any unverified_ground_contact_abort with its validation reason. Detailed terrain dumps are bounded and only occur for selected failures.
+- [ ] After testing restore the logging preference and preserve the log before restarting.
+
 ## Revision 20 · release preparation
 
 - [ ] Use the Revision 19 character, equipment and route. Start with detailed EFP logging off. Compare stationary turns at full downward pitch, slow reversals, indoor running, wall contact, combat, jumps and transitions.
