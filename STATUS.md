@@ -4,7 +4,7 @@ Desktop preflight verified three x64 runtime sets and a private save/configurati
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** The desktop has revision 15 (`873719c6`). Keep `545f84bf` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** The desktop has revision 16 (`5e700c53`). Keep `873719c6` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
 ### Revision 16 · native names, Alt world interaction and indoor camera
 
@@ -12,7 +12,11 @@ Owner feedback on Revision 15 confirmed indoor jitter. Remove the three experime
 
 Revision 15 logged 31 indoor windows (18,600 active camera samples), no wall correction, no fallback or reused poses, and 16 gaps of 17 ms or more. The two largest indoor relative steps, 7.65 and 7.78 cm, occurred around combat. A session refusal was followed by re-entry about 9 ms later. The cause of visible jitter is unconfirmed. Only damp small lateral and vertical eye offsets indoors, by at most 10 mm before existing collision tests. Preserve actor translation and aim, bypass large changes, attacks and jumps, and allow one recent same-actor zero-time lens update. Compare [efp-motion] and [efp-pointer] against gameplay.
 
-**Next action** — Verify the Revision 16 Windows package and Revision 15 rollback before installation.
+[Windows build 52899639158](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52899639158) passed for 5e700c534d1ce508fee64dd039624faf03a0272e on official CX efe18f7a5d2a11bf99b9db765f6d7d1ed532223f. Applied tree 53295a153f4c1c7204c8163b0bbd74b2bbc62950. Verification included 25 targeted Rust tests, 75 managed gameplay checks, Windows executable symbol checks, both packaging modes and the disposable installer checks. Local simulations with stubbed game dependencies passed 68 focus and cursor checks plus 16 configuration and picking checks. The saved configuration copy retained every key except the retired display settings. Alt world interaction and indoor smoothness still require gameplay confirmation.
+
+Verified artifact SHA-256 33ec4e3e367bb974a02a6b38c532271153db91ca0e2b495e5adb26ae165b52aa and inner package 983d18ffd20efe083d117e2df9735e033f2fa37719a4dcddb528c0461f2b973f. The private 873719c6 rollback was verified before changing version.dll, SHA-256 1c78ca81df3671b9ee1a8ef27751e7cebcdc18df45c4c5a00d1af46672572414. All five DLLs matched and all 104 backed-up profile files, including 97 save files, were unchanged at installation.
+
+**Next action** — Run the [Revision 16 desktop checklist](docs/testing/CHECKLIST.md) with the same indoor route. Aim at one object while holding Alt and click another, check the right-click menu, then release Alt to verify centre targeting. Keep the log after closing the game.
 
 ### Revision 15 · optional world interface and camera diagnostics
 
