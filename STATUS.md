@@ -4,7 +4,15 @@ Desktop preflight verified three x64 runtime sets and a private save/configurati
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** The desktop has revision 19 (`12b3a8b6`). Keep `08761cab` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** Revision 20 (`3131cd25`) is installed. Revision 19 (`12b3a8b6`) is the stable, player-approved desktop baseline and immediate rollback. Keep the e8f640ae, 5ce489f2 and 87f8f076 comparisons. Character-specific movement and embedded-host wall stops remain open comparisons. Publication remains on hold.
+
+### Revision 20 · controls and diagnostic overhead
+
+[Windows build 52963240876](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52963240876) passed for 3131cd256caeb7cd52b840fc9be131f54ed3f2d7. The installed version.dll SHA-256 is 8c3e0fcbb8b7fb86993e886b01a02833c2cce9f116a41a019bce9a10cefe8e04. See the [verification record](docs/testing/RESULTS/EFP-REVISION-20.md) for official CX pins, package hashes, tests and rollback. All five DLLs matched and all 104 profile files were unchanged at installation.
+
+Keep the Revision 19 camera and grip math. Hidden names skip lookup, action labels work independently and the EFP panel hides controls that do not apply. Detailed EFP logging defaults off under Advanced. Enable it before reproducing an issue to collect motion, turn, grip, pose, interaction and jump timing reports. Standard CX output and separate trace controls remain available.
+
+**Next action** — Run the [Revision 20 desktop checklist](docs/testing/CHECKLIST.md) and preserve the log from each session. Gameplay acceptance and performance measurement are pending.
 
 ### Revision 19 · continuous heading at vertical pitch
 
@@ -18,7 +26,7 @@ The isolated half-turn now had no measurable eye jump across the former cutoff. 
 
 Verified artifact SHA-256 0aa2e089c2d674d164e23a6ee48ea34802e5d973b5a4764a4d82616597cc925e and inner package f62873f6dffc495c0b292de5b11eea629d6a6c7cd5a8eda3ee552c894f20dee5. The private 08761cab rollback was verified before changing version.dll, SHA-256 313881c81bc6a03b485ba634caeb75af409fa7b0bdda2073e48ddc2424eeff80. All five DLLs matched and all 104 backed-up profile files, including 97 save files, were unchanged at installation.
 
-**Next action** — Run the [Revision 19 desktop checklist](docs/testing/CHECKLIST.md). Look fully down, turn around, pause, then slowly raise the view. Check both directions and slow sweeps with the same gear and settings. Retain the log after closing the game.
+**Desktop result** — The owner reported smooth play. In four reports covering 817 near-vertical samples there were no rejected corrections. The camera separation did not recur in the playtest. Revision 19 is the accepted desktop baseline.
 
 ### Revision 18 · character and equipment turn synchronization
 
