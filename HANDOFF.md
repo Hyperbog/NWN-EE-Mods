@@ -4,15 +4,19 @@ Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the latest des
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** The desktop has revision 14 (`545f84bf`). Keep `ab0121b3` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** The desktop has revision 15 (`873719c6`). Keep `545f84bf` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
 ### Revision 15 · optional world interface and camera diagnostics
 
 The owner confirmed the Revision 14 manager row enables and disables EFP correctly. The desktop settings are the new EFP defaults. Keep Classic with the dot and no extra prompts. Enhanced and Compact replace only the focused CX plate while aiming, with speech, overrides, interaction, native Tab priority and normal Driving retained. Use party HP where available and wound descriptions elsewhere. Party portrait replacement remains separate.
 
-The owner noticed intermittent jitter inside buildings. Revision 14 logged 156 active camera summaries without recorded engine pull-ins or yaw jumps. Frame windows near three transfers peaked at 120.8, 62.2 and 32.9 ms. A later window in the first destination also reached 100.4 ms. The logs cannot isolate the cause or classify every area. Keep camera motion and collision unchanged while comparing per-area [efp-motion] reports to [frame] on the same route.
+The owner noticed intermittent jitter inside buildings. Revision 14 logged 156 active camera summaries without recorded engine pull-ins or yaw jumps. CX marked the destinations interior, exterior, interior. Corresponding 900-frame windows peaked at 120.8, 62.2 and 32.9 ms. The later 100.4 ms window included a window restore and focus regain. Excluding startup, transfer and lost-focus windows, 8 of 14,400 indoor frames and 40 of 70,200 outdoor frames exceeded 16.7 ms. These mixed activity samples cannot isolate the perceived jitter. Keep camera motion and collision unchanged while comparing per-area [efp-motion] reports to [frame] on the same route.
 
-**Next action** — Verify the Revision 15 package and fresh rollback before installing.
+[Windows build 52894646047](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52894646047) passed for 873719c6c7992e906eed95bb67d2fae4ce835750 on official CX efe18f7a5d2a11bf99b9db765f6d7d1ed532223f. Applied EFP tree 1b6047ad2e9a77caf72564fc61b56d801f0f3c4d. Checks included 24 Rust tests, 82 managed gameplay checks, both package modes, disposable installer tests and local executable symbol checks. With game dependencies simulated, 55 focus and UI checks and 16 settings and picking checks passed, along with nine manager interactions. Simulation cannot establish in-game appearance or smoothness.
+
+Verified artifact SHA-256 6b73dbddfbcf5063f57c693e754e793c3addc76d2bc5da3c37e1aaa95dfe428f and inner package c4fa8e150f7a4eea1390f17152e59456e2e7b767a9ef5879f833408aca15bde7. The private 545f84bf rollback was verified before replacing only version.dll, SHA-256 8a7646fe00931ee78697b106e0408190029503b1c27fa6e6d88c74d1f29a5260. All five DLLs match the manifest. All 104 backed-up profile files, including 97 save files, were unchanged at installation. Preserve global CX graphics, audio and input settings. Keep the reviewed upstream pin until an upgrade is separately approved.
+
+**Next action** — Run the [Revision 15 desktop checklist](docs/testing/CHECKLIST.md). Compare Classic, Enhanced and Compact, check speech, controls and restore behavior, then repeat one indoor and outdoor route with approximate timestamps. Preserve cx.log after closing NWN.
 
 ### Revision 14 · active and inactive lists, door outlines
 
