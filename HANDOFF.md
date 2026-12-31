@@ -4,7 +4,7 @@ Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the latest des
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** The desktop has revision 13 (`ab0121b3`). Keep `cace4824` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** The desktop has revision 14 (`545f84bf`). Keep `ab0121b3` as the immediate rollback and e8f640ae as the camera reference. Gameplay acceptance is pending. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
 ### Revision 14 · active and inactive lists, door outlines
 
@@ -12,7 +12,13 @@ The owner confirmed correct arrival facing in ab0121b3. Keep that camera and the
 
 Default to Doors only, white Outline, no fill with fallback glow off, and reticle labels off. The new preset replaces the former efp.highlight flag. Keep the CX style unchanged. Custom categories group containers with usable placeables and distinguish local and transition doors. Verify actual outline visibility, multiple simultaneous targets and Tab/spell priority. CX shares one fill opacity across a frame's outline mask. Preserve ab0121b3 as the immediate rollback.
 
-**Next action** — Verify the Revision 14 Windows package and backup before installing.
+[Windows build 52865171532](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/52865171532) passed for 545f84bf38c349cac63f2d830a459c837de98ae1 on official CX efe18f7a5d2a11bf99b9db765f6d7d1ed532223f with EFP tree fcaf1cd32aa690729de044ecc65ab98e36dfdd87. Checks included 24 Rust tests and the managed gameplay suite. Local simulations with game dependencies stubbed passed 39 focus checks and nine manager checks including drag, keyboard, search and package order. Both packaging modes, executable symbol checks and disposable install tests passed.
+
+Verified artifact SHA-256 a74d404373db45cd7c3425d4f5cf84897e271363e2141d90043fee3d831a4166 and inner package aff93071a36161c3cc575a90c57cb753f8a4deb609ff3806f3568450858f11f8. Refreshed and verified the private ab0121b3 rollback before installing only version.dll, SHA-256 40b17948b9c54a75b885cbede431f77161e875a6d8a31568707bae25052fd460. All five DLLs matched the manifest. All 104 backed-up profile files, including 97 save files, were unchanged.
+
+The owner wants to keep refining the classic aesthetic as the default and explore an optional top-centre target display and left party portraits. This is a design study outside Revision 14. Keep speech, Tab, native portrait interactions and automatic fallback intact. Use visible wound descriptions where exact HP is unavailable. Avoid a generic mana meter.
+
+**Next action** — Run the [Revision 14 desktop checklist](docs/testing/CHECKLIST.md). Verify real Active and Inactive rows, door-only outlines, hidden EFP labels, interaction with a locked chest, arrival facing and persistence. Preserve the log and settings after closing NWN.
 
 ### Revision 13 · arrivals, highlights and mod control
 
