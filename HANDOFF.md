@@ -4,7 +4,15 @@ Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the latest des
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** Revision 20 (`3131cd25`) is installed. Revision 19 (`12b3a8b6`) is the stable, player-approved desktop baseline and immediate rollback. Keep the e8f640ae, 5ce489f2 and 87f8f076 comparisons. Character-specific movement and embedded-host wall stops remain open comparisons. Publication remains on hold.
+**Windows x64 test candidate.** Revision 21 (`e3606393`) is installed. Use Revision 20 (`3131cd25`) for immediate rollback. Keep Revision 19 (`12b3a8b6`) as the stable camera baseline and preserve the earlier comparisons. Character-specific movement and embedded-host wall stops remain open. Publication remains on hold.
+
+### Revision 21 · native jump handoff and terrain diagnostics
+
+[Windows CI](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/53010073985) passed for e3606393083f9914ea1af681dbf1cc8f5f24b9be. Installed version.dll SHA-256 e206c9ce5bbda689d4087bff0ae2342af6ecc72235534fa22b91953195c6d2c8. See the [verification record](docs/testing/RESULTS/EFP-REVISION-21.md) for the pinned package, landing replay and backup evidence. All five runtime files matched and the profile remained unchanged.
+
+Compare [efp-jump] outcomes in normal mode. A flat native_floor_handoff leaves NWN in control without writing an extra position. For detailed timing and terrain records enable Detailed EFP logging before jumping. Retain [official CX v0.19.1](src/first-person/BUILD_PLAN.json) until the [v0.19.2 pose port](docs/testing/RESULTS/EFP-CX-0192.md) is separately reviewed.
+
+**Next action** — Run the [Revision 21 desktop checklist](docs/testing/CHECKLIST.md) and preserve the log. Gameplay acceptance remains pending.
 
 ### Revision 20 · controls and diagnostic overhead
 
@@ -12,7 +20,7 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 Keep the Revision 19 camera and grip math. Hidden names skip lookup, action labels work independently and the EFP panel hides controls that do not apply. Detailed EFP logging defaults off under Advanced. Enable it before reproducing an issue to collect motion, turn, grip, pose, interaction and jump timing reports. Standard CX output and separate trace controls remain available.
 
-**Next action** — Run the [Revision 20 desktop checklist](docs/testing/CHECKLIST.md) and preserve the log from each session. Gameplay acceptance and performance measurement are pending.
+**Desktop result** — The player reported smooth play. Neither session recorded camera pull-ins or sudden yaw jumps. Three of 39 jumps ended local control on a flat floor. Keep this tested build as the immediate rollback.
 
 ### Revision 19 · continuous heading at vertical pitch
 
