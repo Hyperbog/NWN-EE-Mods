@@ -4,13 +4,15 @@ Desktop preflight verified three x64 runtime sets and a private save/configurati
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** Revision 23 is prepared for native CI. Revision 22 (242e9ed8) is installed and backed up. Preserve Revision 19 (12b3a8b6) as the camera baseline. Character-specific movement and embedded-host wall stops remain open. Publication remains on hold.
+**Windows x64 test candidate.** Revision 23 (`f2ff6225`) is installed. Use Revision 22 (`242e9ed8`) for immediate rollback. Preserve Revision 19 (`12b3a8b6`) as the stable camera baseline. Character-specific movement and embedded-host wall stops remain open. Publication remains on hold.
 
 ### Revision 23 · self-use quickbar outlines
 
-Hold Target Self on the CX quickbar. Configure Steady, Gentle pulse or Off, color, width and depleted actions in EFP targeting. Official CX remains pinned to v0.19.1.
+[Windows CI](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/53140411539) passed for f2ff6225390a6427c8e25ade9f094fd0a879efff. Installed version.dll SHA-256 b4b8de6524603e24309320c93f9f0de8d7da49dcdefdf0b380fa34ba1e4efea9. See the [verification record](docs/testing/RESULTS/EFP-REVISION-23.md) for the package, checks and rollback. All five runtime hashes matched and the profile was unchanged. Official CX stays at v0.19.1.
 
-**Next action** — Verify the Windows artifact and installation before the [Revision 23 playtest](docs/testing/CHECKLIST.md).
+Hold the existing Target Self key to preview compatible actions on the CX quickbar. Adjust style, color, width and depleted slots in Camera → Enhanced First Person → Targeting. Normal [efp-self] records distinguish hold and tap. Verify recipients and costs in game.
+
+**Next action** — Run the [Revision 23 desktop checklist](docs/testing/CHECKLIST.md) with spells and item powers, then preserve the log. Gameplay acceptance is pending.
 
 ### Revision 22 · explicit self-targeting
 
