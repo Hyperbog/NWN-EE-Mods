@@ -4,6 +4,8 @@ All notable changes to Enhanced First Person will be documented here using the [
 
 ## M11-CX0191 development candidate
 
+- Revision 23 outlines known self-use actions on the CX quickbar while Target Self is held. Choose Steady, Gentle pulse or Off, adjust color and thickness and optionally include depleted slots. Normal logging records up to 64 explicit self-pick results per session, distinguishing hold and tap. The existing key and native targeting behavior are unchanged.
+
 - Revision 22 adds Target Self for native creature-target actions. Hold Mouse 4 during activation or tap while choosing a target. The key and reticle hint are configurable. Detailed logging records cursor outcomes. Camera, jump behavior and official CX v0.19.1 remain unchanged.
 
 - Revision 21 distinguishes a corroborated return to flat ground under native control from an unresolved jump. Both paths leave the native position untouched. Normal play keeps compact jump results and skips diagnostic terrain casts and per-step history. Detailed mode identifies the terrain validation reason. Official CX remains pinned to v0.19.1.

@@ -4,7 +4,13 @@ Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the latest des
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** Revision 22 (`242e9ed8`) is installed. Use Revision 21 (`e3606393`) for immediate rollback. Keep Revision 19 (`12b3a8b6`) as the stable camera baseline. Character-specific movement and embedded-host wall stops remain open. Publication remains on hold.
+**Windows x64 test candidate.** Revision 23 is prepared for native CI. Revision 22 (242e9ed8) is installed and backed up. Preserve Revision 19 (12b3a8b6) as the camera baseline. Character-specific movement and embedded-host wall stops remain open. Publication remains on hold.
+
+### Revision 23 · self-use quickbar outlines
+
+Hold Target Self on the CX quickbar. Configure Steady, Gentle pulse or Off, color, width and depleted actions in EFP targeting. Official CX remains pinned to v0.19.1.
+
+**Next action** — Verify the Windows artifact and installation before the [Revision 23 playtest](docs/testing/CHECKLIST.md).
 
 ### Revision 22 · explicit self-targeting
 
@@ -12,7 +18,7 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 Hold Mouse 4 during activation or tap it with the native target cursor open. Rebind under Camera → Enhanced First Person → Targeting. Detailed EFP logging tracks [efp-self] cursor results. Verify actual effects and item charges in game. UI paths with direct dispatch may bypass this cursor.
 
-**Next action** — Play the [Revision 22 desktop checklist](docs/testing/CHECKLIST.md), starting with Mage Armor near an ally. Preserve the log. Gameplay acceptance remains pending.
+**Desktop result** — The player confirmed self-use with a remapped control. No individual dispatch lines with detailed logging off. One jump landed normally at 755 ms. None of the 21 active Driving camera reports showed a pull-in or sudden yaw change. Retain this build as rollback.
 
 ### Revision 21 · native jump handoff and terrain diagnostics
 

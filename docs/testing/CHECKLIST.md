@@ -1,5 +1,13 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 23 · self-use quickbar outlines
+
+- [ ] Use the CX quickbar. Hold the existing Target Self binding with Mage Armor, a heal, Fireball and Magic Missile visible. Expect borders only on the first two. Look at a locked ally and verify the chosen recipient with and without the modifier. Release and cancel to check cleanup.
+- [ ] Check potion, healer's kit, scroll, wand, feat and spell-like ability slots. Try different powers of the same item. Check unassigned, disabled and empty slots. Watch for inappropriate outlines on custom powers.
+- [ ] Try Off, Steady and Gentle pulse. Change color and width, hide the Self reticle hint, then enable depleted outlines. Check zero-count dimming, equipment borders, label visibility, loose rows, bar switching, drag and key assignment.
+- [ ] Tap the binding on a live targeting cursor. Confirm one use and no lingering outline. Compare [efp-self] source=hold and source=tap lines in normal logging. Check Tab lock, area targeting, Alt, dialogue, pause, focus loss, area changes and ordinary Driving with EFP off.
+- [ ] Recheck jumps immediately after load, on flat ground and on stairs. Check downward turns and held gear. Preserve cx.log after exit.
+
 ## Revision 22 · Target Self
 
 - [ ] With an ally under the dot and then locked, hold Mouse 4 and activate Mage Armor from the quickbar. Check one use and your own effects. Repeat without the button to check normal ally selection.

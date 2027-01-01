@@ -1793,6 +1793,23 @@ index 0f7490e098c17be19007997a122a86f6f5ecb60e..b8c9f8a13b26ddf9d75b396dcad6bcdd
      internal static bool MouseLookActionHeld => cxrs_mouse_look_action_held() != 0;
      internal static bool MouseLookCrosshairVisible => cxrs_mouse_look_crosshair_visible() != 0;
      internal static int MouseLookToggleCodeIn(int m) => cxrs_mouse_look_toggle_code_in(m);
+diff --git a/managed/Framework/RustHost.RadialQuickbar.cs b/managed/Framework/RustHost.RadialQuickbar.cs
+index 14e518f13d47b3c6943c695827a91a5cb9204a20..e0457df2cfeb13eda7cd5609254aa8ded8a3638e 100644
+--- a/managed/Framework/RustHost.RadialQuickbar.cs
++++ b/managed/Framework/RustHost.RadialQuickbar.cs
+@@ -380,6 +380,12 @@ public static unsafe partial class RustHost
+     private static extern byte cxrs_quickbar_put_snapshot_slot(
+         nint panel, byte slot, nint button, byte slotType, uint item, uint item2, int param, long spell, uint target);
+ 
++    [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
++    private static extern byte cxrs_quickbar_self_use(byte kind, int baseItem, int mask, byte featSelf);
++
++    internal static bool QuickbarSelfUse(byte kind, int baseItem, int mask, bool featSelf = false)
++        => cxrs_quickbar_self_use(kind, baseItem, mask, featSelf ? (byte)1 : (byte)0) != 0;
++
+     [DllImport(Lib, CallingConvention = CallingConvention.Cdecl)]
+     private static extern byte cxrs_quickbar_suppresses_spell_bg(int baseItem);
+ 
 diff --git a/managed/Framework/Settings.cs b/managed/Framework/Settings.cs
 index b293abc9fcf6be35cbd6fc4f2dfae4a2348d00eb..33fbed955c69de0c5f7eb50247187d415b174fd3 100644
 --- a/managed/Framework/Settings.cs
@@ -2219,7 +2236,7 @@ index fe194a94659a16a324acd973311c8bceb6b172bb..fd0ce19b184b2d078d8f69a714d10664
  
      /// <summary>The heading maths and the forward-slot hand-off off-device: the four cardinal keys against a camera
 diff --git a/managed/Services/Camera/CameraKnobs.cs b/managed/Services/Camera/CameraKnobs.cs
-index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45124f05de 100644
+index d0b7506b89750308425566eea041b241f8c4c3e5..c291469ba033a5845bbf5bd227646d8eaa450d08 100644
 --- a/managed/Services/Camera/CameraKnobs.cs
 +++ b/managed/Services/Camera/CameraKnobs.cs
 @@ -10,6 +10,11 @@ internal static class CameraKnobs
@@ -2234,7 +2251,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45
      }
  
      internal const float FovMin = 10f, FovMax = 120f;
-@@ -33,6 +38,25 @@ internal static class CameraKnobs
+@@ -33,6 +38,29 @@ internal static class CameraKnobs
          }
          check.Expect(CameraModes.ByMode[0] == CameraModes.Chase && CameraModes.ByMode[1] == CameraModes.TopDown && CameraModes.ByMode[2] == CameraModes.Driving,
            "the mode byte indexes chase, top-down, driving");
@@ -2250,6 +2267,10 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45
 +        check.Expect(CameraModes.Eye.TargetSelf is { Default: "Mouse4", ServerHold: ServerHoldPolicy.Deny }
 +            && CameraModes.Eye.SelfHint?.Default == true && CameraModes.Driving.TargetSelf == null,
 +            "Target Self is local to the EFP profile with a rebindable thumb button");
++        check.Expect(CameraModes.Eye.SelfBarStyle is { Default: 1, ServerHold: ServerHoldPolicy.Deny }
++            && CameraModes.Eye.SelfBarWidth?.Default == 2 && CameraModes.Eye.SelfBarColor?.Default == 0x80e8ffffu
++            && CameraModes.Eye.SelfBarDepleted?.Default == false && CameraModes.Driving.SelfBarStyle == null,
++            "EFP quickbar defaults to a local steady ice-blue border on available self actions");
 +        check.Expect(CameraModes.Eye.Diagnostics is { Default: false, Tier: Tier.Advanced, ServerHold: ServerHoldPolicy.Deny }
 +            && KnobGroup.Find("efp.diagnostics") == CameraModes.Eye.Diagnostics,
 +            "EFP detailed logging is local, advanced and off by default");
@@ -2260,7 +2281,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45
          var fov = KnobGroup.Find("chase.fov") as Knob<float>;
          check.Expect(fov != null && fov == CameraModes.Chase.Fov && fov.Default == 45f && fov.Min == FovMin && fov.Max == FovMax, "chase.fov is the 10-120 slider defaulting to 45");
          check.Expect(fov!.TryParse("60", out float v) && v == 60f && CameraModes.TopDown.Fov != fov, "/chase fov 60 parses and names the chase row only");
-@@ -134,6 +158,13 @@ public sealed class CameraModeKnobs
+@@ -134,6 +162,16 @@ public sealed class CameraModeKnobs
  {
      public readonly KnobGroup G;
      public readonly Knob<bool> Enabled, OffsetFit, Drive, Face, SideRun, Recenter;
@@ -2270,11 +2291,14 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45
 +    internal readonly EfpPresentation? Presentation;
 +    internal readonly Knob<string>? TargetSelf;
 +    internal readonly Knob<bool>? SelfHint;
++    internal readonly Knob<int>? SelfBarStyle, SelfBarWidth;
++    internal readonly Knob<uint>? SelfBarColor;
++    internal readonly Knob<bool>? SelfBarDepleted;
 +#endif
      /// <summary><see cref="Smooth"/> is <see cref="LagPos"/>, the one panel row for the feel; a set carries the rotation
      /// and zoom lag along.</summary>
      public readonly Knob<float> PinYaw, PinPitch, PinDist, Fov, Smooth, LagPos, LagRot, LagZoom, PitchCurve, PitchRef, OffsetX, OffsetY;
-@@ -147,14 +178,47 @@ public sealed class CameraModeKnobs
+@@ -147,14 +185,57 @@ public sealed class CameraModeKnobs
  
      internal CameraModeKnobs(string name, string submenu, int mode, int order, bool moveDefault, bool faceDefault = false)
      {
@@ -2319,12 +2343,22 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45
 +                help: "Hold while using a spell, feat or item, or press once while choosing its target. Uses your character if allowed. Choose an unused key or thumb button. Backspace clears the binding.");
 +            SelfHint = G.Toggle("selfhint", "Show Self below reticle", true,
 +                help: "Shows Self while the Target Self key is held. The game still checks whether the action can target you.");
++            SelfBarStyle = G.Dropdown("selfbar", "Self-use outlines", new[] { 0, 1, 2 }, 1,
++                new[] { "Off", "Steady", "Gentle pulse" },
++                help: "Hold Target Self to mark known self-use actions on the CX quickbar. Unrecognized powers stay unmarked. NWN checks the final target.");
++            SelfBarColor = G.Swatch("selfbarcolor", "Outline color", 0x80e8ffffu,
++                help: "Choose the color and opacity of the inner quickbar outline.");
++            SelfBarWidth = G.Slider("selfbarwidth", "Outline thickness", 1, 3, 1, 2, "px",
++                help: "Width in screen pixels. Equipped and active mode borders stay visible.");
++            SelfBarDepleted = G.Toggle("selfbarempty", "Include depleted actions", false,
++                help: "Show a dim outline when the slot reports zero uses. This does not enable the action.");
++            SelfBarColor.ShowIf = SelfBarWidth.ShowIf = SelfBarDepleted.ShowIf = () => SelfBarStyle.V != 0;
 +        }
 +#endif
          G.Section("View & feel");
          PinYaw = G.Slider("pinyaw", "Pinned heading", -1f, 360f, 1f, -1f, "deg", Tier.ChatOnly,
                            help: "Holds the view for a repeatable measurement. -1 = off.").AllowServer();
-@@ -179,13 +243,21 @@ public sealed class CameraModeKnobs
+@@ -179,13 +260,21 @@ public sealed class CameraModeKnobs
                                help: "Extra downward tilt per meter as you zoom out. Negative values flatten the angle instead; 0 keeps your manual tilt.").AllowServer();
          PitchRef = G.Slider("pitchref", "Tilt reference distance", 1f, 60f, 1f, 10f, "m", Tier.ChatOnly).AllowServer();
          G.Section("Movement");
@@ -2348,7 +2382,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45
                             help: "When Face camera direction is on, turn keys run sideways instead of rotating the camera. Also applies while camera-locked on a target.").AllowServer();
          Rate = G.Slider("rate", "Recenter speed", 1f, 720f, 5f, 360f, "deg/s", Tier.Advanced,
                          help: "Maximum speed in degrees per second that the camera swings behind you while moving. Higher values recenter faster.").AllowServer();
-@@ -216,14 +288,15 @@ public sealed class CameraModeKnobs
+@@ -216,14 +305,15 @@ public sealed class CameraModeKnobs
          Action = G.Toggle("action", "Action camera", false, changed: MouseLookService.ActionChanged,
                            help: "Hides the cursor behind a center crosshair so mouse movement steers and aims clicks. Hold the cursor key for menus, or bind a toggle in Camera » Photo & Action.").AllowServer();
          CursorKey = G.KeyBind("cursorkey", "Cursor key", changed: MouseLookService.CursorKeysChanged, def: "Alt",
@@ -2369,7 +2403,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45
                              help: "How far from the centre of the screen aim assist looks for a target. 0 turns it into the plain crosshair.").AllowServer();
          AutoTarget = G.Toggle("autotarget", "Cast at crosshair", true, Tier.Advanced,
                                help: "Immediately casts targeted spells, feats, and items at whatever the crosshair highlights without a second click. Friendly heals and buffs cast on yourself when nothing is targeted; ground-targeted spells still let you aim.").AllowServer();
-@@ -235,6 +308,21 @@ public sealed class CameraModeKnobs
+@@ -235,6 +325,21 @@ public sealed class CameraModeKnobs
                             help: "How far the head turns to the side before it stops following the crosshair. 0 stops sideways turning.").AllowServer();
          HeadPitch = G.Slider("headpitch", "Head tilt limit", 0f, 89f, 1f, 30f, "deg", Tier.ChatOnly,
                               help: "How far the head tilts up or down before it stops following the crosshair. 0 keeps it level.").AllowServer();
@@ -2391,7 +2425,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45
      }
  
      /// <summary><see cref="LagZoom"/>'s floor under the merged row, and its declared default: Smoothing at 0 is
-@@ -254,10 +342,81 @@ public sealed class CameraModeKnobs
+@@ -254,10 +359,81 @@ public sealed class CameraModeKnobs
      /// line, and the first line of the diagnostic one.</summary>
      private static string ModeLine(int mode, string submenu)
          => CameraService.Mode < 0 ? ""
@@ -2475,7 +2509,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45
  /// <summary>The three mode groups, indexed by the engine's camera mode byte (0 chase, 1 top-down, 2 driving; nwscript
  /// calls the third STIFF_CHASE_CAMERA, the game's own UI and feedback call it Driving, so the player-facing name wins).</summary>
  internal static class CameraModes
-@@ -265,12 +424,75 @@ internal static class CameraModes
+@@ -265,12 +441,75 @@ internal static class CameraModes
      internal static readonly CameraModeKnobs Chase, TopDown, Driving;
      internal static readonly CameraModeKnobs[] ByMode;
  
@@ -2551,7 +2585,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45
      }
  }
  
-@@ -417,7 +639,7 @@ internal static class PhotoMode
+@@ -417,7 +656,7 @@ internal static class PhotoMode
  /// action-camera gate also requires a mode, so that fallback only ever shapes the menu's plain drag capture.</summary>
  internal static class MouseLook
  {
@@ -2875,10 +2909,10 @@ index 0000000000000000000000000000000000000000..303470a5e9c10fcb934e3b5bccf3c3e7
 +}
 diff --git a/managed/Services/Camera/EfpFocus.cs b/managed/Services/Camera/EfpFocus.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..b906c10ea78ed4085fa22e9cbcc18a474a59de41
+index 0000000000000000000000000000000000000000..b61d4e04f0e686e2be214505496430618b9769b2
 --- /dev/null
 +++ b/managed/Services/Camera/EfpFocus.cs
-@@ -0,0 +1,368 @@
+@@ -0,0 +1,373 @@
 +using System;
 +using System.Numerics;
 +using System.Runtime.CompilerServices;
@@ -2909,6 +2943,7 @@ index 0000000000000000000000000000000000000000..b906c10ea78ed4085fa22e9cbcc18a47
 +    private static string? _selfBinding;
 +    private static int _selfCode, _selfLogs = 64;
 +    private static bool _selfHint;
++    internal static bool SelfHeld => _selfHint && CameraModes.EyeEnabled;
 +
 +    private static bool SelfKey(int code)
 +    {
@@ -2950,6 +2985,9 @@ index 0000000000000000000000000000000000000000..b906c10ea78ed4085fa22e9cbcc18a47
 +
 +    internal static void Reset()
 +    {
++#if WINDOWS
++        _selfHint = false;
++#endif
 +        _owner = _scene = _lookupRoot = default;
 +        _lookupId = TabTargetCore.ObjectInvalid;
 +        Clear();
@@ -3016,15 +3054,16 @@ index 0000000000000000000000000000000000000000..b906c10ea78ed4085fa22e9cbcc18a47
 +                case 5: return SelfKey(unchecked((int)value)) ? (byte)1 : (byte)0;
 +                case 6: _selfHint = value != 0; break;
 +                case 7:
-+                    if (CameraModes.TraceEfp && _selfLogs > 0)
++                    if (_selfLogs > 0)
 +                    {
 +                        _selfLogs--;
-+                        string outcome = value switch
++                        string input = (value & 256) == 0 ? "hold" : "tap";
++                        string outcome = (value & 255) switch
 +                        {
 +                            2 => "ineligible", 3 => "cursor_still_open",
 +                            4 => "cursor_resolved", _ => "unavailable"
 +                        };
-+                        _log?.Info($"[efp-self] target=player result={outcome}");
++                        _log?.Info($"[efp-self] source={input} target=player result={outcome}");
 +                    }
 +                    break;
 +#endif
@@ -3296,6 +3335,36 @@ index 0000000000000000000000000000000000000000..a4128f5d7ca82ddb0a0f544a00b40ef3
 +        end = eye + direction * reach;
 +        float length = direction.LengthSquared();
 +        return length >= .99f && length <= 1.01f && reach > 0f && float.IsFinite(end.LengthSquared());
++    }
++}
+diff --git a/managed/Services/Camera/EfpQuickbar.cs b/managed/Services/Camera/EfpQuickbar.cs
+new file mode 100644
+index 0000000000000000000000000000000000000000..43c83a8ef6415fd90341f42e8f2f543599cb20b9
+--- /dev/null
++++ b/managed/Services/Camera/EfpQuickbar.cs
+@@ -0,0 +1,24 @@
++using System;
++
++namespace CX.Services.Camera;
++
++// Paint parameters for a visible CX row. No saved objects, timers or input handling.
++internal readonly record struct EfpQuickbar(uint Rgb, float Alpha, int Width, bool ShowDepleted)
++{
++    internal static EfpQuickbar Style(int mode, uint rgba, int width, bool depleted, long now)
++    {
++        if (mode is not (1 or 2)) return default;
++        float alpha = (rgba & 255) / 255f;
++        if (mode == 2) alpha *= .775f + .225f * MathF.Cos((now % 1900) * (MathF.Tau / 1900f));
++        return new(rgba >> 8, alpha, Math.Clamp(width, 1, 3), depleted);
++    }
++
++    internal float Opacity(bool disabled, ReadOnlySpan<char> count)
++    {
++        count = count.Trim();
++        int slash = count.IndexOf('/');
++        if (slash >= 0) count = count[..slash].TrimEnd();
++        if (count.SequenceEqual("0")) return ShowDepleted ? Alpha * .4f : 0;
++        return disabled ? 0 : Alpha;
 +    }
 +}
 diff --git a/managed/Services/Camera/EfpSettings.cs b/managed/Services/Camera/EfpSettings.cs
@@ -6366,8 +6435,199 @@ index bbc79421c1c4d0add1dc28e90bd12a5acc0bfb6d..e2af72dba6d01c75ee9e74f14ce0cfef
      {
          var t = new Thing { Id = id, Pos = obj.Position };
          switch (obj.Type)
+diff --git a/managed/Services/Quickbar/QuickbarNative.cs b/managed/Services/Quickbar/QuickbarNative.cs
+index a8cfb4d517300b124a8e573740d9c702c60c0b92..f21db77f395319ee4077f5825202bb3049669867 100644
+--- a/managed/Services/Quickbar/QuickbarNative.cs
++++ b/managed/Services/Quickbar/QuickbarNative.cs
+@@ -26,6 +26,7 @@ internal static unsafe partial class QuickbarNative
+         public bool SwapReady;
+         /// <summary>Item cast-spell background icon layout and symbols resolved; off, item slots draw the item alone.</summary>
+         public bool ItemBgReady;
++        public bool FeatPreviewReady;
+         public string Caught = "";
+         /// <summary>The count label's text as its lines spell it (<see cref="CountRaw"/>) and as the bar shows it.</summary>
+         public readonly string[] Icon = new string[Buttons], CountRaw = new string[Buttons], Count = new string[Buttons];
+@@ -83,6 +84,10 @@ internal static unsafe partial class QuickbarNative
+                       && EngineLayout.Require(log, "CX quickbar item spell background",
+                                               "CNWRules", "CTwoDimArrays", "CNWCItem", "CNWItemProperty",
+                                               "CNWSpellArray", "CNWSpell", "CGameObject");
++#if WINDOWS
++        _s.FeatPreviewReady = _s.ItemBgReady && EngineLayout.Require(log, "EFP feat preview", "CNWFeat")
++            && SymbolMap.Require(log, "EFP feat preview", SymbolMap.RulesGetFeat);
++#endif
+         if (RustHost.QuickbarInitNative(hooks,
+             (nuint)(delegate* unmanaged[Cdecl]<int, int, int>)&OnRustHit,
+             (nuint)(delegate* unmanaged[Cdecl]<IntPtr, void>)&OnRustCatchTip)) return true;
+@@ -203,8 +208,13 @@ internal static unsafe partial class QuickbarNative
+ 
+     /// <summary>Button <paramref name="b"/> of <paramref name="panel"/> as it stands. The game thread, inside the present; allocates
+     /// only when the button's icon or count changed since the last read.</summary>
+-    public static QuickSlot Read(IntPtr panel, int b)
++    public static QuickSlot Read(IntPtr panel, int b) => Read(panel, b, false, out _);
++
++    // Only the visible CX slot pass requests classification. Share the button,
++    // item lookup and cached spell property with the normal icon path.
++    internal static QuickSlot Read(IntPtr panel, int b, bool preview, out bool eligible)
+     {
++        eligible = false;
+         IntPtr p = Button(panel, b);
+         if (p == IntPtr.Zero) return default;
+         var qb = new CGuiQuickButton(p);
+@@ -215,7 +225,15 @@ internal static unsafe partial class QuickbarNative
+         int param = qb.Param;
+         long spell = type == TypeSpell || type == TypeSla ? qb.Spell : 0;
+         ulong commandSig = type == TypeCommandLine ? RustHost.QuickbarCommandSig(p) : 0;
+-        string icon = type == TypeItem ? ItemSpellIcon(item, item2, param, b) : DecodeIcon(qb.Icon, b);
++        string icon;
++        if (type == TypeItem)
++            icon = ItemSpellIcon(item, item2, param, b, preview, out eligible);
++        else
++        {
++            icon = DecodeIcon(qb.Icon, b);
++            if (preview && type is TypeSpell or TypeSla or TypeFeat)
++                eligible = SelfAction(type, spell, param);
++        }
+         return new QuickSlot(type, item, item2, param, (new CGuiObject(p).Flags & FlagDisabled) != 0, outline, icon, Count(qb, b), spell, commandSig);
+     }
+ 
+@@ -240,6 +258,12 @@ internal static unsafe partial class QuickbarNative
+     {
+         subType = 0; subRadial = NoSubRadial;
+         if (item.IsNull || SuppressesSpellBackground(item.BaseItem)) return false;
++        return ReadPower(item, param, out subType, out subRadial);
++    }
++
++    private static bool ReadPower(CNWCItem item, int param, out ushort subType, out byte subRadial)
++    {
++        subType = 0; subRadial = NoSubRadial;
+         int propIndex = RustHost.QuickbarUnpackCastSpellParam(param, out byte sr);
+         if (propIndex < 0) return false;
+         int count = item.ActivePropertyCount;
+@@ -276,6 +300,12 @@ internal static unsafe partial class QuickbarNative
+ 
+     /// <summary>Resolve a spell (and optional sub-radial variant) icon resref span, or empty when invalid.</summary>
+     internal static ReadOnlySpan<byte> SpellIconResRef(CNWSpellArray spells, int spellId, byte subRadial)
++    {
++        CNWSpell power = ResolvePower(spells, spellId, subRadial);
++        return power.IsNull ? default : power.IconResRef;
++    }
++
++    private static CNWSpell ResolvePower(CNWSpellArray spells, int spellId, byte subRadial)
+     {
+         CNWSpell spell = spells.SpellAt(spellId);
+         if (spell.IsNull) return default;
+@@ -286,25 +316,103 @@ internal static unsafe partial class QuickbarNative
+             spell = spells.SpellAt((int)subs[subRadial]);
+             if (spell.IsNull) return default;
+         }
+-        return spell.IconResRef;
++        return spell;
++    }
++
++    private const byte TypeFeat = 4;
++
++    private static bool SelfAction(byte type, long packed, int param)
++    {
++        if (!_s.ItemBgReady || RulesSym == IntPtr.Zero) return false;
++        var rules = new CNWRules(*(IntPtr*)RulesSym);
++        if (rules.IsNull || rules.SpellArray.IsNull) return false;
++        if (type != TypeFeat)
++        {
++            RustHost.SpellUnpackId(packed, out ushort spellId, out _, out _, out _, out _);
++            CNWSpell spell = rules.SpellArray.SpellAt(spellId);
++            return !spell.IsNull && RustHost.QuickbarSelfUse(type, -1, spell.TargetType);
++        }
++        if (!_s.FeatPreviewReady || param == -1) return false;
++        ushort id = unchecked((ushort)param);
++        var feat = new CNWFeat(rules.RulesGetFeat(id));
++        if (feat.IsNull) return false;
++        CNWSpell power = rules.SpellArray.SpellAt(unchecked((int)feat.SpellId));
++        // The high word selects a feat's sub-radial. Never substitute another
++        // variant's target flags if the selected one is missing.
++        uint choice = unchecked((uint)param) >> 16;
++        if (choice != 0)
++        {
++            if (power.IsNull) return false;
++            foreach (uint sub in power.SubRadialList)
++            {
++                CNWSpell candidate = rules.SpellArray.SpellAt(unchecked((int)sub));
++                if (!candidate.IsNull && (candidate.FeatId >> 16) == choice)
++                    return RustHost.QuickbarSelfUse(type, -1, candidate.TargetType);
++            }
++            return false;
++        }
++        return RustHost.QuickbarSelfUse(type, -1, power.IsNull ? -1 : power.TargetType, feat.TargetSelf == 1);
++    }
++
++    // Scrolls without a specific quickslot property can only be classified
++    // when their active property list identifies a single cast power.
++    private static bool SingleScrollPower(CNWCItem item, out ushort subType)
++    {
++        subType = 0;
++        if (item.BaseItem is not (75 or 105)) return false;
++        int n = item.ActivePropertyCount;
++        CNWItemProperty props = item.ActiveProperties;
++        if (n <= 0 || n > NoProperty || props.IsNull) return false;
++        bool found = false;
++        for (int i = 0; i < n; i++)
++        {
++            if (props[i].PropertyName != PropertyCastSpell) continue;
++            if (found) return false;
++            subType = props[i].SubType;
++            found = true;
++        }
++        return found;
+     }
+ 
+-    private static string ItemSpellIcon(uint itemOid, uint itemOid2, int param, int b)
++    private static string ItemSpellIcon(uint itemOid, uint itemOid2, int param, int b, bool preview, out bool eligible)
+     {
+-        if (!_s.ItemBgReady || !HasItem(itemOid) || HasItem(itemOid2) || (param & NoProperty) == NoProperty) return "";
++        eligible = false;
++        bool assigned = (param & NoProperty) != NoProperty;
++        if (!_s.ItemBgReady || !HasItem(itemOid) || HasItem(itemOid2) || (!assigned && !preview)) return "";
+         IntPtr app = PlayerIdentity.App(), rulesPtr = RulesSym == IntPtr.Zero ? IntPtr.Zero : *(IntPtr*)RulesSym;
+         if (app == IntPtr.Zero || rulesPtr == IntPtr.Zero) return "";
+         IntPtr go = EngineFn.GetGameObject(app, itemOid);
+         if (go == IntPtr.Zero || new CGameObject(go).Type != GameObjItem) return "";
+-        IntPtr itemPtr = new CGameObject(go).AsNWCItem();
+-        if (itemPtr == IntPtr.Zero || !TryReadCastSpellProp(new CNWCItem(itemPtr), param, out ushort subType, out byte subRadial)) return "";
++        var item = new CNWCItem(new CGameObject(go).AsNWCItem());
++        if (item.IsNull) return "";
++        bool draw = assigned && !SuppressesSpellBackground(item.BaseItem);
++        if (preview && item.Identified == 0) preview = false;
++        if (!draw && !preview) return "";
++        byte subRadial = NoSubRadial;
++        ushort subType;
++        if (assigned)
++        {
++            if (!ReadPower(item, param, out subType, out subRadial))
++            {
++                // A kit has a native Use action even without any spell property.
++                eligible = preview && item.BaseItem == 39 && RustHost.QuickbarSelfUse(TypeItem, item.BaseItem, -1);
++                return "";
++            }
++        }
++        else if (!SingleScrollPower(item, out subType))
++        {
++            eligible = RustHost.QuickbarSelfUse(TypeItem, item.BaseItem, -1);
++            return "";
++        }
+         var rules = new CNWRules(rulesPtr);
+         CNWSpellArray spells = rules.SpellArray;
+         IntPtr arrays = rules.TwoDimArrays;
+         IntPtr table = arrays == IntPtr.Zero ? IntPtr.Zero : new CTwoDimArrays(arrays).ItemPropCastSpell;
+         if (spells.IsNull || table == IntPtr.Zero) return "";
+         int spellId = CachedSpellId(b, table, subType, &LookupItemPropSpellId);
+-        return DecodeIcon(SpellIconResRef(spells, spellId, subRadial), b);
++        CNWSpell power = ResolvePower(spells, spellId, subRadial);
++        eligible = preview && !power.IsNull && RustHost.QuickbarSelfUse(TypeItem, item.BaseItem, power.TargetType);
++        return draw && !power.IsNull ? DecodeIcon(power.IconResRef, b) : "";
+     }
+ 
+     /// <summary>The most lines and bytes a line of a count label is read to: a count is a number or a mark, a command label a few words.</summary>
 diff --git a/managed/Services/Quickbar/QuickbarService.Cx.cs b/managed/Services/Quickbar/QuickbarService.Cx.cs
-index 145a31cd6f24662c03e713b820b5e77911988f2b..0c888722161cb4d0f34e40137fe7c46c26c3e273 100644
+index 145a31cd6f24662c03e713b820b5e77911988f2b..8ccb49ba3fb866483757403f7581e6254a169f79 100644
 --- a/managed/Services/Quickbar/QuickbarService.Cx.cs
 +++ b/managed/Services/Quickbar/QuickbarService.Cx.cs
 @@ -437,7 +437,7 @@ public sealed unsafe partial class QuickbarService
@@ -6409,6 +6669,49 @@ index 145a31cd6f24662c03e713b820b5e77911988f2b..0c888722161cb4d0f34e40137fe7c46c
          IntPtr panel = QuickbarNative.Panel();
          float hx0 = 0f, hy0 = 0f, hx1 = 0f, hy1 = 0f;
  
+@@ -550,6 +560,15 @@ public sealed unsafe partial class QuickbarService
+         }
+ 
+         uint labelCol = Tx2, countCol = Hi;
++        Camera.EfpQuickbar marks = default;
++#if WINDOWS
++        if (!_cx.Binding && !_cx.SlotDrag && Camera.EfpFocus.SelfHeld)
++        {
++            var eye = Camera.CameraModes.Eye;
++            marks = Camera.EfpQuickbar.Style(eye.SelfBarStyle!.V, eye.SelfBarColor!.V,
++                eye.SelfBarWidth!.V, eye.SelfBarDepleted!.V, Environment.TickCount64);
++        }
++#endif
+         for (int i = 0; i < l.Count; i++)
+         {
+             int b = l.ButtonOf(i, heldOrSet);
+@@ -561,7 +580,7 @@ public sealed unsafe partial class QuickbarService
+                 OutlineRgba(under, x0, y0, x1, y1, Theme.Rgba(Role.Frame));
+                 Bevel(under, x0, y0, x1, y1, raised: false, bgAlpha);
+             }
+-            QuickSlot q = QuickbarNative.Read(panel, b);
++            QuickSlot q = QuickbarNative.Read(panel, b, marks.Alpha > 0, out bool self);
+             float labelClipX = x1 - 1f * s;
+             if (q.Type != 0)
+             {
+@@ -570,6 +589,17 @@ public sealed unsafe partial class QuickbarService
+                     uint c = q.Outline == QuickbarNative.OutlineEquip ? EquipLine : ModeLine;
+                     Outline(over, x0, y0, x1, y1, c); Outline(over, x0 + 1f, y0 + 1f, x1 - 1f, y1 - 1f, c);
+                 }
++                // Draw inside active-mode and equipment frames, below text and badges.
++                if (self)
++                {
++                    float alpha = marks.Opacity(q.Disabled, q.Count);
++                    float gap = q.Outline == QuickbarNative.OutlineNone ? 1f : 3f;
++                    for (int line = 0; alpha > 0 && line < marks.Width; line++)
++                    {
++                        float pad = gap + line;
++                        Outline(over, x0 + pad, y0 + pad, x1 - pad, y1 - pad, marks.Rgb, alpha);
++                    }
++                }
+                 string metaBadge = SpellMetaBadge(q);
+                 if (metaBadge.Length > 0)
+                 {
 diff --git a/managed/Services/Workshop/WorkshopService.SelfCheck.cs b/managed/Services/Workshop/WorkshopService.SelfCheck.cs
 index dfd527c39709b9718b5a7610cdaa7d75478b2694..70455ab36750b21a9d7443ae1f50f24f1505fd0d 100644
 --- a/managed/Services/Workshop/WorkshopService.SelfCheck.cs
@@ -7321,6 +7624,67 @@ index a5c4372c55a6f24be3e2ff85cb54b48279d36c4d..9ff8f0897d29135a8a15f9392d60a785
  pub mod solve;
  pub mod stature;
  pub mod step_guard;
+diff --git a/rust/cx_core/src/services/quickbar.rs b/rust/cx_core/src/services/quickbar.rs
+index 32254e251a118b95df30c288f31b19d8b86b9245..d37571300c9a866e69ef0572726020b078db40cf 100644
+--- a/rust/cx_core/src/services/quickbar.rs
++++ b/rust/cx_core/src/services/quickbar.rs
+@@ -331,6 +331,56 @@ pub fn button_index_from_offset(diff: i64, stride: i32) -> i32 {
+     }
+ }
+ 
++/// Preview only. Use the selected power's target bits when known. A negative
++/// mask means no assigned spell. Unresolved selections are passed as zero.
++/// Item 39 is the healer's kit in baseitems.2da. No inference from icon names.
++pub fn efp_self_use(kind: u8, base: i32, mask: i32, feat_self: bool) -> bool {
++    use crate::camera::solve::TARGET_BIT_SELF;
++    use crate::services::inventory::{BASE_CRAFTED_POTION, BASE_POTION};
++    let allows = mask >= 0 && mask & i32::from(TARGET_BIT_SELF) != 0;
++    match kind {
++        1 if mask == -1 => matches!(base, 39 | BASE_POTION | BASE_CRAFTED_POTION),
++        1 | 2 | 0x2c => allows,
++        4 => feat_self || allows,
++        _ => false,
++    }
++}
++
++#[cfg(test)]
++mod self_preview_tests {
++    use super::efp_self_use;
++
++    #[test]
++    fn efp_quickbar_spell_and_feat_targets() {
++        for kind in [2, 0x2c, 4] {
++            for flags in [0x2b, 0x09, 0x03, 0x05] {
++                assert!(efp_self_use(kind, -1, flags, false));
++            }
++            for flags in [-1, 0, 0x3a, 0x3e] {
++                assert!(!efp_self_use(kind, -1, flags, false));
++            }
++        }
++        assert!(efp_self_use(4, -1, -1, true));
++        for kind in [0, 3, 7, 0x12, 255] {
++            assert!(!efp_self_use(kind, 49, 0x2b, true));
++        }
++    }
++
++    #[test]
++    fn efp_quickbar_item_power_precedence() {
++        for base in [39, 49, 104] {
++            assert!(efp_self_use(1, base, -1, false));
++            assert!(!efp_self_use(1, base, 0x3a, false));
++            assert!(!efp_self_use(1, base, 0, false));
++        }
++        for base in [75, 105, 700] {
++            assert!(!efp_self_use(1, base, -1, false));
++            assert!(efp_self_use(1, base, 0x2b, false));
++            assert!(!efp_self_use(1, base, 0x3e, false));
++        }
++    }
++}
++
+ /// Unpack `(prop_index, sub_radial)` from an item quickbutton's `param`.
+ /// Returns `(-1, NO_SUB_RADIAL)` when no property is assigned (`(param as u32 % 256) == 255`).
+ #[inline]
 diff --git a/rust/cx_ffi/src/alloy/stage.rs b/rust/cx_ffi/src/alloy/stage.rs
 index 0f79917cf088a4c317a8406dfcc7cb396b3857e3..eaf9d45dd173b59f68a18a680533d1fa5872b37b 100644
 --- a/rust/cx_ffi/src/alloy/stage.rs
@@ -7367,6 +7731,22 @@ index 250c058f809ab074a3f84f0b4b82f7ef1e4a7461..ed6e37db16696695708b9766b8462410
  #[unsafe(no_mangle)]
  pub extern "C" fn cxrs_mouse_look_action_held() -> u8 {
      u8::from(mouse_look::action_held())
+diff --git a/rust/cx_ffi/src/services/radial_quickbar.rs b/rust/cx_ffi/src/services/radial_quickbar.rs
+index 3caa1d8cbb1cd967964a245635e829991a5427fc..20eb566dbbbc254d51cc38802796db24c2b17758 100644
+--- a/rust/cx_ffi/src/services/radial_quickbar.rs
++++ b/rust/cx_ffi/src/services/radial_quickbar.rs
+@@ -905,6 +905,11 @@ pub unsafe extern "C" fn cxrs_quickbar_put_snapshot_slot(
+     })
+ }
+ 
++#[unsafe(no_mangle)]
++pub extern "C" fn cxrs_quickbar_self_use(kind: u8, base: i32, mask: i32, feat_self: u8) -> u8 {
++    u8::from(cx_core::services::quickbar::efp_self_use(kind, base, mask, feat_self != 0))
++}
++
+ #[unsafe(no_mangle)]
+ pub extern "C" fn cxrs_quickbar_suppresses_spell_bg(base_item: i32) -> u8 {
+     u8::from(suppresses_spell_background(base_item))
 diff --git a/rust/cx_host/src/services/camera/bridge.rs b/rust/cx_host/src/services/camera/bridge.rs
 index dcc27d5a9364c371ce0de5b0b59794d56b4b9128..fbbd144848280ff43a3b8797f87a82ea631929db 100644
 --- a/rust/cx_host/src/services/camera/bridge.rs
@@ -8771,10 +9151,10 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..35f94f71759a85ea5f0a00fad3b243ca
      }
 diff --git a/rust/cx_host/src/services/camera/mouse_look/self_target.rs b/rust/cx_host/src/services/camera/mouse_look/self_target.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..ab135d48a14a80eeeb38b5543560c53da503e1b7
+index 0000000000000000000000000000000000000000..7edaf76133727f9fb62c2bcbab7b52cea2636620
 --- /dev/null
 +++ b/rust/cx_host/src/services/camera/mouse_look/self_target.rs
-@@ -0,0 +1,189 @@
+@@ -0,0 +1,190 @@
 +//! Explicit self selection uses CX's temporary native pick. No world-ray changes,
 +//! stored creature pointers, synthetic clicks, or persistent tab locks.
 +use super::*;
@@ -8861,7 +9241,7 @@ index 0000000000000000000000000000000000000000..ab135d48a14a80eeeb38b5543560c53d
 +    if tap != 0 { tab_target::cancel_preview(); }
 +    *REQUEST.lock() = Some(Request { owner: who, code, scan, tap, at: clock::monotonic_ms() });
 +    ARMED.store(true, Ordering::Release);
-+    bridge::focus_event(6, 1);
++    bridge::focus_event(6, u32::from(tap == 0));
 +    true
 +}
 +
@@ -8890,12 +9270,12 @@ index 0000000000000000000000000000000000000000..ab135d48a14a80eeeb38b5543560c53d
 +
 +// No state lock is held across callbacks. Native HandleLMouseDown may close,
 +// refuse or replace the action synchronously. Never retry or send a second pick.
-+fn dispatch(cursor: isize, who: Owner) {
++fn dispatch(cursor: isize, request: Request) {
 +    tab_target::cancel_preview();
 +    ACTIVE_SELF_CAST_MODE.store(0, Ordering::Release);
 +    let player = player_creature();
 +    let result = if player == 0 || target_fire_in_flight() || live() != cursor
-+        || unsafe { CNWCObject::new(player).id() } != who.0 || tab_target::dead_of(player)
++        || unsafe { CNWCObject::new(player).id() } != request.owner.0 || tab_target::dead_of(player)
 +    {
 +        1
 +    } else if DENIED.load(Ordering::Acquire) == cursor || !accepts_target_type(cursor, TYPE_CREATURE as i32) {
@@ -8907,7 +9287,8 @@ index 0000000000000000000000000000000000000000..ab135d48a14a80eeeb38b5543560c53d
 +    } else {
 +        4
 +    };
-+    bridge::focus_event(7, result);
++    // Low byte is the cursor outcome, bit 8 identifies a tap on a live cursor.
++    bridge::focus_event(7, result | (u32::from(request.tap != 0) << 8));
 +}
 +
 +pub(super) fn activate(cursor: isize, meta: Option<(u16, bool)>) -> bool {
@@ -8917,7 +9298,7 @@ index 0000000000000000000000000000000000000000..ab135d48a14a80eeeb38b5543560c53d
 +    let Some(r) = take() else { return false };
 +    // A new activation always invalidates a queued tap, including address reuse.
 +    if r.tap != 0 || !fits(r, owner(), cursor as usize, clock::monotonic_ms()) { return false; }
-+    dispatch(cursor, r.owner);
++    dispatch(cursor, r);
 +    true
 +}
 +
@@ -8931,7 +9312,7 @@ index 0000000000000000000000000000000000000000..ab135d48a14a80eeeb38b5543560c53d
 +    take();
 +    let cursor = live();
 +    if fits(r, owner(), cursor as usize, clock::monotonic_ms()) {
-+        dispatch(cursor, r.owner);
++        dispatch(cursor, r);
 +    }
 +}
 +
@@ -10082,10 +10463,10 @@ index 22cfb67347446dce8d044103baf1d6b476cfa7fc..12fcbcca26c44347a1d7777370c3542b
      let prev = PREV_OVER_UI.swap(over_ui, Ordering::AcqRel);
 diff --git a/tools/efp-gameplay-check/Program.cs b/tools/efp-gameplay-check/Program.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..cfc7babd6b77452191e91e51556b6be34e76f8a8
+index 0000000000000000000000000000000000000000..d9b9b2cf1519b394dad7261a6849ba954a555348
 --- /dev/null
 +++ b/tools/efp-gameplay-check/Program.cs
-@@ -0,0 +1,312 @@
+@@ -0,0 +1,324 @@
 +using System;
 +using System.Numerics;
 +using CX.Services.Camera;
@@ -10095,6 +10476,18 @@ index 0000000000000000000000000000000000000000..cfc7babd6b77452191e91e51556b6be3
 +var log = new ExtenderLog();
 +JumpGroundValidation.SelfCheck(log);
 +var test = new Checker(log);
++{
++    var steady = EfpQuickbar.Style(1, 0x80e8ffffu, 2, false, 0);
++    var pulse = EfpQuickbar.Style(2, 0xffffffffu, 3, true, 950);
++    test.Expect(EfpQuickbar.Style(0, 0xffffffffu, 2, false, 0).Alpha == 0, "no preview when off");
++    test.Expect(steady.Rgb == 0x80e8ff && steady.Width == 2 && steady.Alpha == 1, "steady ice blue");
++    test.Expect(steady.Opacity(true, "4") == 0 && steady.Opacity(false, " 0 / 3") == 0, "disabled or exhausted");
++    test.Expect(steady.Opacity(false, "") == 1 && steady.Opacity(false, "10") == 1, "unlimited or available");
++    test.Expect(MathF.Abs(pulse.Alpha - .55f) < .001f && pulse.Width == 3, "pulse minimum");
++    test.Expect(pulse.Opacity(true, "0") > 0 && pulse.Opacity(true, "0") < pulse.Alpha, "dim depleted option");
++    test.Expect(EfpQuickbar.Style(2, 0xffffffffu, 1, false, 1900).Alpha == 1, "pulse repeats");
++    test.Expect(EfpQuickbar.Style(1, 0xff00ff00u, 4, false, 0).Alpha == 0, "transparent swatch");
++}
 +// Relative replay of the three flat returns observed on Revision 20.
 +var floorHit = new JumpGroundAudit.TerrainObservation("walkmesh_hit",
 +    new(0, 0, 4), Vector3.UnitZ, 4, 1, 0, 12);
@@ -10400,10 +10793,10 @@ index 0000000000000000000000000000000000000000..cfc7babd6b77452191e91e51556b6be3
 +}
 diff --git a/tools/efp-gameplay-check/efp-gameplay-check.csproj b/tools/efp-gameplay-check/efp-gameplay-check.csproj
 new file mode 100644
-index 0000000000000000000000000000000000000000..9e72c7fd11222310f0749f7c8d98ad519f3f3539
+index 0000000000000000000000000000000000000000..a1889834b04a44a03978e2fd0db528ea00633bb7
 --- /dev/null
 +++ b/tools/efp-gameplay-check/efp-gameplay-check.csproj
-@@ -0,0 +1,21 @@
+@@ -0,0 +1,22 @@
 +<Project Sdk="Microsoft.NET.Sdk">
 +  <PropertyGroup>
 +    <OutputType>Exe</OutputType>
@@ -10415,6 +10808,7 @@ index 0000000000000000000000000000000000000000..9e72c7fd11222310f0749f7c8d98ad51
 +    <Compile Include="$(Camera)/RigEyeMath.cs" />
 +    <Compile Include="$(Camera)/EfpSettings.cs" />
 +    <Compile Include="$(Camera)/EfpInteraction.cs" />
++    <Compile Include="$(Camera)/EfpQuickbar.cs" />
 +    <Compile Include="$(Camera)/JumpPhysics/AirMomentumMotor.cs" />
 +    <Compile Include="$(Camera)/JumpPhysics/NativeAirProfile.cs" />
 +    <Compile Include="$(Camera)/JumpPhysics/JumpBallistics.cs" />
