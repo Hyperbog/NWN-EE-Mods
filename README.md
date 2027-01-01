@@ -20,7 +20,7 @@ For troubleshooting, show advanced settings on the EFP page and enable **Trouble
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** Revision 20 (3131cd25) is the tested desktop rollback. Revision 21 needs in-game verification. The [CX v0.19.2 review](docs/testing/RESULTS/EFP-CX-0192.md) covers the outstanding port. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
+**Windows x64 test candidate.** Revision 21 (e3606393) is the desktop rollback. Revision 22 needs in-game verification. Hold Mouse 4 while using a spell, feat or item, or tap it at an open target cursor. Rebind **Target Self** or turn off **Show Self below reticle** in the EFP Targeting section. The game determines which actions accept self. The [CX v0.19.2 review](docs/testing/RESULTS/EFP-CX-0192.md) covers the outstanding port. Preserve the approved `5ce489f2` reference and the later `87f8f076` comparison build. Character-specific movement and embedded-host wall stops still need comparison. Public release remains on hold.
 
 - [Status and checks](STATUS.md) · [Handoff and reference revisions](HANDOFF.md)
 - [Build and package](docs/CLOUD_RELEASES.md) · [Update CX or EFP](docs/UPSTREAM_SYNC.md)

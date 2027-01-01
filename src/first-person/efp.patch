@@ -2219,7 +2219,7 @@ index fe194a94659a16a324acd973311c8bceb6b172bb..fd0ce19b184b2d078d8f69a714d10664
  
      /// <summary>The heading maths and the forward-slot hand-off off-device: the four cardinal keys against a camera
 diff --git a/managed/Services/Camera/CameraKnobs.cs b/managed/Services/Camera/CameraKnobs.cs
-index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb06818dad 100644
+index d0b7506b89750308425566eea041b241f8c4c3e5..49d61433bdc4f7d31504c5ded93a6f45124f05de 100644
 --- a/managed/Services/Camera/CameraKnobs.cs
 +++ b/managed/Services/Camera/CameraKnobs.cs
 @@ -10,6 +10,11 @@ internal static class CameraKnobs
@@ -2234,7 +2234,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb
      }
  
      internal const float FovMin = 10f, FovMax = 120f;
-@@ -33,6 +38,22 @@ internal static class CameraKnobs
+@@ -33,6 +38,25 @@ internal static class CameraKnobs
          }
          check.Expect(CameraModes.ByMode[0] == CameraModes.Chase && CameraModes.ByMode[1] == CameraModes.TopDown && CameraModes.ByMode[2] == CameraModes.Driving,
            "the mode byte indexes chase, top-down, driving");
@@ -2247,6 +2247,9 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb
 +            "the independent first-person profile defaults to the active eye camera");
 +        check.Expect(CameraModes.Eye.ReticleStyle?.Default == 1 && CameraModes.Eye.ShowReticle?.Default == true
 +            && CameraModes.Eye.CleanReticle?.Default == true, "EFP starts with a clean dot");
++        check.Expect(CameraModes.Eye.TargetSelf is { Default: "Mouse4", ServerHold: ServerHoldPolicy.Deny }
++            && CameraModes.Eye.SelfHint?.Default == true && CameraModes.Driving.TargetSelf == null,
++            "Target Self is local to the EFP profile with a rebindable thumb button");
 +        check.Expect(CameraModes.Eye.Diagnostics is { Default: false, Tier: Tier.Advanced, ServerHold: ServerHoldPolicy.Deny }
 +            && KnobGroup.Find("efp.diagnostics") == CameraModes.Eye.Diagnostics,
 +            "EFP detailed logging is local, advanced and off by default");
@@ -2257,7 +2260,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb
          var fov = KnobGroup.Find("chase.fov") as Knob<float>;
          check.Expect(fov != null && fov == CameraModes.Chase.Fov && fov.Default == 45f && fov.Min == FovMin && fov.Max == FovMax, "chase.fov is the 10-120 slider defaulting to 45");
          check.Expect(fov!.TryParse("60", out float v) && v == 60f && CameraModes.TopDown.Fov != fov, "/chase fov 60 parses and names the chase row only");
-@@ -134,6 +155,11 @@ public sealed class CameraModeKnobs
+@@ -134,6 +158,13 @@ public sealed class CameraModeKnobs
  {
      public readonly KnobGroup G;
      public readonly Knob<bool> Enabled, OffsetFit, Drive, Face, SideRun, Recenter;
@@ -2265,11 +2268,13 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb
 +    internal readonly Knob<int>? ReticleStyle;
 +#if WINDOWS
 +    internal readonly EfpPresentation? Presentation;
++    internal readonly Knob<string>? TargetSelf;
++    internal readonly Knob<bool>? SelfHint;
 +#endif
      /// <summary><see cref="Smooth"/> is <see cref="LagPos"/>, the one panel row for the feel; a set carries the rotation
      /// and zoom lag along.</summary>
      public readonly Knob<float> PinYaw, PinPitch, PinDist, Fov, Smooth, LagPos, LagRot, LagZoom, PitchCurve, PitchRef, OffsetX, OffsetY;
-@@ -147,14 +173,42 @@ public sealed class CameraModeKnobs
+@@ -147,14 +178,47 @@ public sealed class CameraModeKnobs
  
      internal CameraModeKnobs(string name, string submenu, int mode, int order, bool moveDefault, bool faceDefault = false)
      {
@@ -2309,12 +2314,17 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb
 +            CleanReticle = G.Toggle("cleanreticle", "Minimal combat feedback", true,
 +                help: "Keep the interaction tint and click pulse. Hide targeting brackets and queue indicators.");
 +            Presentation = new EfpPresentation(G);
++            G.Section("Targeting");
++            TargetSelf = G.KeyBind("targetself", "Target Self", def: "Mouse4",
++                help: "Hold while using a spell, feat or item, or press once while choosing its target. Uses your character if allowed. Choose an unused key or thumb button. Backspace clears the binding.");
++            SelfHint = G.Toggle("selfhint", "Show Self below reticle", true,
++                help: "Shows Self while the Target Self key is held. The game still checks whether the action can target you.");
 +        }
 +#endif
          G.Section("View & feel");
          PinYaw = G.Slider("pinyaw", "Pinned heading", -1f, 360f, 1f, -1f, "deg", Tier.ChatOnly,
                            help: "Holds the view for a repeatable measurement. -1 = off.").AllowServer();
-@@ -179,13 +233,21 @@ public sealed class CameraModeKnobs
+@@ -179,13 +243,21 @@ public sealed class CameraModeKnobs
                                help: "Extra downward tilt per meter as you zoom out. Negative values flatten the angle instead; 0 keeps your manual tilt.").AllowServer();
          PitchRef = G.Slider("pitchref", "Tilt reference distance", 1f, 60f, 1f, 10f, "m", Tier.ChatOnly).AllowServer();
          G.Section("Movement");
@@ -2338,7 +2348,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb
                             help: "When Face camera direction is on, turn keys run sideways instead of rotating the camera. Also applies while camera-locked on a target.").AllowServer();
          Rate = G.Slider("rate", "Recenter speed", 1f, 720f, 5f, 360f, "deg/s", Tier.Advanced,
                          help: "Maximum speed in degrees per second that the camera swings behind you while moving. Higher values recenter faster.").AllowServer();
-@@ -216,14 +278,15 @@ public sealed class CameraModeKnobs
+@@ -216,14 +288,15 @@ public sealed class CameraModeKnobs
          Action = G.Toggle("action", "Action camera", false, changed: MouseLookService.ActionChanged,
                            help: "Hides the cursor behind a center crosshair so mouse movement steers and aims clicks. Hold the cursor key for menus, or bind a toggle in Camera » Photo & Action.").AllowServer();
          CursorKey = G.KeyBind("cursorkey", "Cursor key", changed: MouseLookService.CursorKeysChanged, def: "Alt",
@@ -2359,7 +2369,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb
                              help: "How far from the centre of the screen aim assist looks for a target. 0 turns it into the plain crosshair.").AllowServer();
          AutoTarget = G.Toggle("autotarget", "Cast at crosshair", true, Tier.Advanced,
                                help: "Immediately casts targeted spells, feats, and items at whatever the crosshair highlights without a second click. Friendly heals and buffs cast on yourself when nothing is targeted; ground-targeted spells still let you aim.").AllowServer();
-@@ -235,6 +298,21 @@ public sealed class CameraModeKnobs
+@@ -235,6 +308,21 @@ public sealed class CameraModeKnobs
                             help: "How far the head turns to the side before it stops following the crosshair. 0 stops sideways turning.").AllowServer();
          HeadPitch = G.Slider("headpitch", "Head tilt limit", 0f, 89f, 1f, 30f, "deg", Tier.ChatOnly,
                               help: "How far the head tilts up or down before it stops following the crosshair. 0 keeps it level.").AllowServer();
@@ -2381,7 +2391,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb
      }
  
      /// <summary><see cref="LagZoom"/>'s floor under the merged row, and its declared default: Smoothing at 0 is
-@@ -254,10 +332,81 @@ public sealed class CameraModeKnobs
+@@ -254,10 +342,81 @@ public sealed class CameraModeKnobs
      /// line, and the first line of the diagnostic one.</summary>
      private static string ModeLine(int mode, string submenu)
          => CameraService.Mode < 0 ? ""
@@ -2465,7 +2475,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb
  /// <summary>The three mode groups, indexed by the engine's camera mode byte (0 chase, 1 top-down, 2 driving; nwscript
  /// calls the third STIFF_CHASE_CAMERA, the game's own UI and feedback call it Driving, so the player-facing name wins).</summary>
  internal static class CameraModes
-@@ -265,12 +414,75 @@ internal static class CameraModes
+@@ -265,12 +424,75 @@ internal static class CameraModes
      internal static readonly CameraModeKnobs Chase, TopDown, Driving;
      internal static readonly CameraModeKnobs[] ByMode;
  
@@ -2541,7 +2551,7 @@ index d0b7506b89750308425566eea041b241f8c4c3e5..6f4f1807df29e48a8fc40ad83314c8fb
      }
  }
  
-@@ -417,7 +629,7 @@ internal static class PhotoMode
+@@ -417,7 +639,7 @@ internal static class PhotoMode
  /// action-camera gate also requires a mode, so that fallback only ever shapes the menu's plain drag capture.</summary>
  internal static class MouseLook
  {
@@ -2865,10 +2875,10 @@ index 0000000000000000000000000000000000000000..303470a5e9c10fcb934e3b5bccf3c3e7
 +}
 diff --git a/managed/Services/Camera/EfpFocus.cs b/managed/Services/Camera/EfpFocus.cs
 new file mode 100644
-index 0000000000000000000000000000000000000000..59f54f080ff4fd8f56cc4203dfdcf682eef81109
+index 0000000000000000000000000000000000000000..b906c10ea78ed4085fa22e9cbcc18a474a59de41
 --- /dev/null
 +++ b/managed/Services/Camera/EfpFocus.cs
-@@ -0,0 +1,327 @@
+@@ -0,0 +1,368 @@
 +using System;
 +using System.Numerics;
 +using System.Runtime.CompilerServices;
@@ -2896,6 +2906,21 @@ index 0000000000000000000000000000000000000000..59f54f080ff4fd8f56cc4203dfdcf682
 +    private static bool _specialTarget;
 +    private static FocusKind _kind;
 +#if WINDOWS
++    private static string? _selfBinding;
++    private static int _selfCode, _selfLogs = 64;
++    private static bool _selfHint;
++
++    private static bool SelfKey(int code)
++    {
++        string? binding = CameraModes.Eye.TargetSelf?.V;
++        if (_selfBinding != binding)
++        {
++            _selfCode = KeyNames.Code(binding);
++            _selfBinding = binding;
++        }
++        return code != 0 && code == _selfCode;
++    }
++
 +    private static EfpPresentation Options => CameraModes.Eye.Presentation!;
 +    internal static bool ShowHighlight => Options.Enabled(_kind);
 +    internal static string Style => Options.Style.V;
@@ -2985,6 +3010,24 @@ index 0000000000000000000000000000000000000000..59f54f080ff4fd8f56cc4203dfdcf682
 +                    _depth++;
 +                    return 1;
 +                case 3: JumpTimingTrace.SpaceDown(); break;
++#if WINDOWS
++                // Scalar messages from mouse_look/self_target.rs. Resolution describes
++                // the native cursor only. Effect success is decided later by NWN.
++                case 5: return SelfKey(unchecked((int)value)) ? (byte)1 : (byte)0;
++                case 6: _selfHint = value != 0; break;
++                case 7:
++                    if (CameraModes.TraceEfp && _selfLogs > 0)
++                    {
++                        _selfLogs--;
++                        string outcome = value switch
++                        {
++                            2 => "ineligible", 3 => "cursor_still_open",
++                            4 => "cursor_resolved", _ => "unavailable"
++                        };
++                        _log?.Info($"[efp-self] target=player result={outcome}");
++                    }
++                    break;
++#endif
 +                case 2:
 +                    if (_depth > 0 && --_depth == 0) _button = _pointer = false;
 +                    break;
@@ -3171,6 +3214,14 @@ index 0000000000000000000000000000000000000000..59f54f080ff4fd8f56cc4203dfdcf682
 +
 +    internal static void Draw(VertexBatch b, GlyphAtlas atlas, float x, float y, float scale)
 +    {
++#if WINDOWS
++        if (_selfHint && CameraModes.Eye.SelfHint?.V == true)
++        {
++            float width = UiText.Measure(atlas, "Self") * .5f + 4f * scale;
++            Label(b, atlas, "Self", x, y + 27f * scale + atlas.Ascent, width, scale, 0x80e8ffu);
++            return;
++        }
++#endif
 +        bool name = ShowName, verb = ShowVerb;
 +        if ((!name && !verb) || Focus(_scene).IsNull || (name && _name.Length == 0)) return;
 +        float step = MathF.Max(atlas.LineHeight, 16f * scale);
@@ -7680,10 +7731,10 @@ index c3f6c557b2f5dd3898c9ae6aa1ac7ff1c0cc2204..f5eb1231d4e22845efe3053a57571a5b
          *keys_ptr.add(TURN_R) = 0;
 diff --git a/rust/cx_host/src/services/camera/efp.rs b/rust/cx_host/src/services/camera/efp.rs
 new file mode 100644
-index 0000000000000000000000000000000000000000..3e1c7f6c0d19cd2e357e98830373702a11be4847
+index 0000000000000000000000000000000000000000..f9ac5e77e07abc0a2439310687aaac29bef4134e
 --- /dev/null
 +++ b/rust/cx_host/src/services/camera/efp.rs
-@@ -0,0 +1,744 @@
+@@ -0,0 +1,749 @@
 +//! Single-player, Windows Alloy animated eye. The normal camera owns all input and publication.
 +//! The menu hold retains only the validated output and numeric owner IDs, never engine pointers.
 +
@@ -7913,6 +7964,11 @@ index 0000000000000000000000000000000000000000..3e1c7f6c0d19cd2e357e98830373702a
 +        report.shifts, report.max_shift * 100.0, report.max_local * 100.0,
 +        report.damped, report.max_mm, report.zero_steps
 +    ));
++}
++
++// Snapshot of the last validated local Follow. No engine pointer leaves that callback.
++pub(super) fn target_owner() -> Option<(u32, u32)> {
++    *ARRIVAL.lock()
 +}
 +
 +pub(crate) fn forget_arrival() {
@@ -8441,10 +8497,20 @@ index ca074fd1596f82575324764f8370e4fc67b008f9..b0e2a24d4bac7c074da5b5afd1ba1995
  pub mod ghost_guard;
  pub mod head_track;
 diff --git a/rust/cx_host/src/services/camera/mouse_look.rs b/rust/cx_host/src/services/camera/mouse_look.rs
-index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34f030640d 100644
+index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..35f94f71759a85ea5f0a00fad3b243ca5c2acc82 100644
 --- a/rust/cx_host/src/services/camera/mouse_look.rs
 +++ b/rust/cx_host/src/services/camera/mouse_look.rs
-@@ -318,9 +318,27 @@ const fn action_gate_open_for(
+@@ -42,6 +42,9 @@ use crate::services::ui::pointer_capture;
+ use crate::services::camera::tab_target;
+ use crate::platform::sync::SpinMutex;
+ 
++#[cfg(all(target_os = "windows", target_arch = "x86_64"))]
++mod self_target;
++
+ const CHAIN_PRIORITY_WIN: i32 = 100;
+ const CHAIN_PRIORITY_MID: i32 = 50;
+ const PHASE_POST_PRESENT: usize = 2;
+@@ -318,9 +321,27 @@ const fn action_gate_open_for(
          && keyboard_free
  }
  
@@ -8473,7 +8539,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34
          mode_action_allowed(mode()),
          game_gate::in_game(),
          game_gate::in_world(),
-@@ -396,7 +414,7 @@ pub(crate) const fn hud_cursor_hidden_for(
+@@ -396,7 +417,7 @@ pub(crate) const fn hud_cursor_hidden_for(
  #[inline]
  pub fn hud_cursor_hidden() -> bool {
      // the photo mode toolset needs its pointer, whatever hid the HUD
@@ -8482,7 +8548,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34
          && hud_cursor_hidden_for(
              HIDE_HUD_CURSOR.bool_or(true),
              UI_HIDE_HUD_CURSOR.bool_or(false) || crate::services::camera::free_cam::pointer_off(),
-@@ -417,7 +435,29 @@ pub fn sync_hud_cursor() {
+@@ -417,7 +438,29 @@ pub fn sync_hud_cursor() {
  }
  
  unsafe extern "C" fn on_hud_cursor_tick(_ctx: usize) {
@@ -8513,7 +8579,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34
  }
  
  pub fn cursor_freed(m: i32) -> bool {
-@@ -432,6 +472,33 @@ fn action_wanted() -> bool {
+@@ -432,6 +475,33 @@ fn action_wanted() -> bool {
      action_gate_open() && !cursor_freed(mode())
  }
  
@@ -8547,7 +8613,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34
  pub fn feed_cursor_event(ev: isize, gate_open: bool, m: i32) -> bool {
      let raw = SdlRawEvent::new(ev);
      let ty = unsafe { raw.ev_type() };
-@@ -521,6 +588,11 @@ fn set_action(on: bool) {
+@@ -521,6 +591,11 @@ fn set_action(on: bool) {
  
  pub fn sync_action() {
      let m = mode();
@@ -8559,7 +8625,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34
      if action_held() && (!mode_mouse_look(m) || !action_wanted()) {
          reset_cursor_keys();
          set_action(false);
-@@ -607,8 +679,18 @@ pub fn aim_assist_point() -> Option<(i32, i32)> {
+@@ -607,8 +682,18 @@ pub fn aim_assist_point() -> Option<(i32, i32)> {
  }
  
  fn on_action_event(ev: isize) -> i32 {
@@ -8579,7 +8645,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34
      let raw = SdlRawEvent::new(ev);
      match unsafe { raw.ev_type() } {
          SDL_MOUSEMOTION => {
-@@ -632,14 +714,51 @@ fn on_action_event(ev: isize) -> i32 {
+@@ -632,14 +717,51 @@ fn on_action_event(ev: isize) -> i32 {
          }
          _ => {}
      }
@@ -8631,7 +8697,13 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34
      let lost_focus = unsafe { raw_pre.ev_type() } == SDL_WINDOWEVENT
          && unsafe { raw_pre.window_kind() } == SDL_WINDOW_FOCUS_LOST;
      if lost_focus {
-@@ -666,12 +785,26 @@ pub unsafe extern "C" fn on_win_message(ev: isize) -> i32 {
+@@ -662,16 +784,32 @@ pub unsafe extern "C" fn on_win_message(ev: isize) -> i32 {
+         return unsafe { forward_win(ev) };
+     }
+     let took = !crate::services::hotkeys::input::claims(raw_pre) && feed_cursor_event(ev, action_gate_open(), m);
++    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
++    if !took && self_target::input(raw_pre) { return 0; }
+     let want = action_wanted();
      if want != action_held() {
          set_action(want);
      }
@@ -8659,7 +8731,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34
      let raw = SdlRawEvent::new(ev);
      let ty = unsafe { raw.ev_type() };
      let (cur_state, cur_btn, ox, oy) = {
-@@ -848,6 +981,7 @@ unsafe extern "C" fn on_pick_hostile(
+@@ -848,6 +986,7 @@ unsafe extern "C" fn on_pick_hostile(
      if unsafe { override_pick(obj, point, &mut v) } {
          return v;
      }
@@ -8667,7 +8739,7 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34
      let r = if let Some(orig) =
          unsafe { read_slot::<fns::FeedbackHitCheckHostileFn>(&PICK_HOSTILE_ORIG) }
      {
-@@ -869,6 +1003,7 @@ unsafe extern "C" fn on_pick_non_hostile(
+@@ -869,6 +1008,7 @@ unsafe extern "C" fn on_pick_non_hostile(
      if unsafe { override_pick(obj, point, &mut v) } {
          return v;
      }
@@ -8675,8 +8747,12 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34
      let r = if let Some(orig) =
          unsafe { read_slot::<fns::FeedbackHitCheckNonHostileFn>(&PICK_NON_HOSTILE_ORIG) }
      {
-@@ -1099,7 +1234,7 @@ fn clear_assist() {
+@@ -1097,9 +1237,11 @@ fn clear_assist() {
+ }
+ 
  unsafe extern "C" fn on_aim_assist_tick(_ctx: usize) {
++    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
++    self_target::tick();
      let m = mode();
      let px = mode_assist_px(m);
 -    if !ASSIST_READY.load(Ordering::Acquire) || !action_held() || !mode_assist(m) || px <= 0 {
@@ -8684,6 +8760,210 @@ index cee462f9b5388bd5b630c75ac875a5e3c4f0ece1..601ce9f01e9f929d96879800050fdc34
          clear_assist();
          return;
      }
+@@ -1246,6 +1388,8 @@ unsafe extern "C" fn on_activate_target_mode(self_ptr: isize) {
+         true,
+     ) == ACTION_TARGET_FIRE_SELF;
+     ACTIVE_SELF_CAST_MODE.store(if self_eligible { self_ptr } else { 0 }, Ordering::Release);
++    #[cfg(all(target_os = "windows", target_arch = "x86_64"))]
++    if self_target::activate(self_ptr, spell_meta) { return; }
+     if tab_target::on_activate(self_ptr) {
+         return;
+     }
+diff --git a/rust/cx_host/src/services/camera/mouse_look/self_target.rs b/rust/cx_host/src/services/camera/mouse_look/self_target.rs
+new file mode 100644
+index 0000000000000000000000000000000000000000..ab135d48a14a80eeeb38b5543560c53da503e1b7
+--- /dev/null
++++ b/rust/cx_host/src/services/camera/mouse_look/self_target.rs
+@@ -0,0 +1,189 @@
++//! Explicit self selection uses CX's temporary native pick. No world-ray changes,
++//! stored creature pointers, synthetic clicks, or persistent tab locks.
++use super::*;
++use crate::services::camera::{bridge, efp, service};
++use cx_core::camera::solve::TARGET_BIT_SELF;
++
++type Owner = (u32, u32);
++
++#[derive(Clone, Copy, PartialEq, Eq)]
++struct Request {
++    owner: Owner,
++    code: i32,
++    scan: i32,
++    // Zero means hold for activation. Nonzero identifies a tap on an already
++    // open cursor. The address is only compared, never converted to a pointer.
++    tap: usize,
++    at: u64,
++}
++
++static REQUEST: SpinMutex<Option<Request>> = SpinMutex::new(None);
++static ARMED: AtomicBool = AtomicBool::new(false);
++// A negative spell verdict belongs to this activation only. Other creature
++// actions (kits, feats and item powers) defer to the engine's own validator.
++static DENIED: AtomicIsize = AtomicIsize::new(0);
++
++fn owner() -> Option<Owner> {
++    if service::first_person_active() && action_gate_open() && !game_gate::screen_fade()
++        && crate::services::ui::ui_input::app_focused() && !bridge::chat_wants_key()
++        && !crate::platform::sdl::nui_edit_focused() && target_fire_ready()
++    {
++        efp::target_owner()
++    } else {
++        None
++    }
++}
++
++fn live() -> isize {
++    let client = app();
++    if client == 0 { return 0; }
++    let internal = unsafe { CClientExoApp::new(client).internal() };
++    if internal.is_null() || unsafe { internal.pause_state() } != 0 { return 0; }
++    unsafe { internal.action_target().ptr }
++}
++
++fn take() -> Option<Request> {
++    let request = REQUEST.lock().take();
++    ARMED.store(false, Ordering::Release);
++    if request.is_some() { bridge::focus_event(6, 0); }
++    request
++}
++
++fn matches_press(code: i32) -> bool {
++    (matches!(code, -5 | -4) || (code > 0 && !is_modifier(code) && !matches!(code, 8 | 13 | 27 | 32)))
++        && bridge::focus_event(5, code as u32)
++}
++
++pub(super) fn input(raw: SdlRawEvent) -> bool {
++    let ty = unsafe { raw.ev_type() };
++    if ty == SDL_WINDOWEVENT && unsafe { raw.window_kind() } == SDL_WINDOW_FOCUS_LOST {
++        take();
++        return false;
++    }
++    let (code, scan, down) = match ty {
++        SDL_KEYDOWN | SDL_KEYUP => unsafe { (raw.sym(), raw.scancode(), ty == SDL_KEYDOWN) },
++        SDL_MOUSEBUTTONDOWN | SDL_MOUSEBUTTONUP => (-i32::from(unsafe { raw.button() }), 0, ty == SDL_MOUSEBUTTONDOWN),
++        _ => return false,
++    };
++    if down && code == 27 {
++        take();
++        return false;
++    }
++    if !down {
++        let release = REQUEST.lock().is_some_and(|r| r.code == code && r.tap == 0);
++        if release { take(); }
++        return release;
++    }
++    if !service::first_person_active() || !matches_press(code)
++        || crate::services::hotkeys::input::claims(raw) { return false; }
++    let Some(who) = owner() else { return false };
++    if (ty == SDL_KEYDOWN && unsafe { raw.repeat() } != 0) || ARMED.load(Ordering::Acquire) {
++        return true;
++    }
++    let tap = live() as usize;
++    if tap != 0 { tab_target::cancel_preview(); }
++    *REQUEST.lock() = Some(Request { owner: who, code, scan, tap, at: clock::monotonic_ms() });
++    ARMED.store(true, Ordering::Release);
++    bridge::focus_event(6, 1);
++    true
++}
++
++fn held(r: Request) -> bool {
++    if r.code < 0 {
++        return fns::sdl_get_mouse_state().is_some_and(|get| {
++            let (mut x, mut y) = (0, 0);
++            let buttons = unsafe { get(&mut x, &mut y) };
++            buttons & (1 << (-r.code - 1)) != 0
++        });
++    }
++    let mut count = 0;
++    let Some(get) = fns::sdl_get_keyboard_state() else { return false };
++    let keys = unsafe { get(&mut count) };
++    !keys.is_null() && r.scan > 0 && r.scan < count && unsafe { *keys.add(r.scan as usize) != 0 }
++}
++
++fn permits(creature: bool, spell: Option<u16>) -> bool {
++    creature && spell.is_none_or(|flags| flags & TARGET_BIT_SELF != 0)
++}
++
++fn fits(r: Request, current: Option<Owner>, cursor: usize, now: u64) -> bool {
++    current == Some(r.owner) && cursor != 0
++        && (r.tap == 0 || (r.tap == cursor && now.saturating_sub(r.at) <= 250))
++}
++
++// No state lock is held across callbacks. Native HandleLMouseDown may close,
++// refuse or replace the action synchronously. Never retry or send a second pick.
++fn dispatch(cursor: isize, who: Owner) {
++    tab_target::cancel_preview();
++    ACTIVE_SELF_CAST_MODE.store(0, Ordering::Release);
++    let player = player_creature();
++    let result = if player == 0 || target_fire_in_flight() || live() != cursor
++        || unsafe { CNWCObject::new(player).id() } != who.0 || tab_target::dead_of(player)
++    {
++        1
++    } else if DENIED.load(Ordering::Acquire) == cursor || !accepts_target_type(cursor, TYPE_CREATURE as i32) {
++        2
++    } else if !target_fire(cursor, player) {
++        1
++    } else if live() == cursor {
++        3
++    } else {
++        4
++    };
++    bridge::focus_event(7, result);
++}
++
++pub(super) fn activate(cursor: isize, meta: Option<(u16, bool)>) -> bool {
++    let allowed = permits(true, meta.map(|m| m.0));
++    DENIED.store(if allowed { 0 } else { cursor }, Ordering::Release);
++    if !ARMED.load(Ordering::Acquire) { return false; }
++    let Some(r) = take() else { return false };
++    // A new activation always invalidates a queued tap, including address reuse.
++    if r.tap != 0 || !fits(r, owner(), cursor as usize, clock::monotonic_ms()) { return false; }
++    dispatch(cursor, r.owner);
++    true
++}
++
++pub(super) fn tick() {
++    if !ARMED.load(Ordering::Acquire) { return; }
++    let Some(r) = *REQUEST.lock() else { return };
++    if r.tap == 0 {
++        if !held(r) || owner() != Some(r.owner) { take(); }
++        return;
++    }
++    take();
++    let cursor = live();
++    if fits(r, owner(), cursor as usize, clock::monotonic_ms()) {
++        dispatch(cursor, r.owner);
++    }
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++    use cx_core::camera::solve::TARGET_BIT_GROUND;
++
++    #[test]
++    fn efp_self_target_permissions() {
++        assert!(permits(true, Some(TARGET_BIT_SELF | TARGET_BIT_CREATURE)));
++        assert!(permits(true, Some(TARGET_BIT_SELF | TARGET_BIT_GROUND)));
++        assert!(permits(true, None)); // creature item actions reach native checks
++        assert!(!permits(true, Some(TARGET_BIT_CREATURE)));
++        assert!(!permits(false, Some(TARGET_BIT_SELF)));
++        assert!(!permits(false, None));
++    }
++
++    #[test]
++    fn efp_self_target_lifetime() {
++        let r = Request { owner: (3, 4), code: -4, scan: 0, tap: 77, at: 100 };
++        let who = Some(r.owner);
++        assert!(fits(r, who, 77, 110));
++        assert!(!fits(r, who, 0, 110));
++        assert!(!fits(r, who, 78, 110));
++        assert!(!fits(r, who, 77, 351));
++        assert!(!fits(r, Some((2, 4)), 77, 110));
++        assert!(!fits(r, Some((3, 5)), 77, 110));
++        assert!(!fits(r, None, 77, 110));
++        assert!(fits(Request { tap: 0, ..r }, who, 90, 800));
++    }
++}
 diff --git a/rust/cx_host/src/services/camera/scene_ray.rs b/rust/cx_host/src/services/camera/scene_ray.rs
 index 31368c0926372228c031f1f27008cc3c05d9b5be..244ad234451cd8bfbb3252c9cb9995604ab59c0c 100644
 --- a/rust/cx_host/src/services/camera/scene_ray.rs
@@ -9612,10 +9892,34 @@ index fa9b3dffb428884868902f874c66eb961f664c04..9ba38b19c66e7501065ba4eb060f4bfb
      if intern.is_null() || cre == 0 {
          return unsafe { call_next_walk(cre) };
 diff --git a/rust/cx_host/src/services/camera/tab_target.rs b/rust/cx_host/src/services/camera/tab_target.rs
-index 054c7082102f377af1547146b1c14fbd9e5fc2c1..75c87927ad76753cf83d989c56057e6862dcbc6d 100644
+index 054c7082102f377af1547146b1c14fbd9e5fc2c1..33b9bd5d9ecd6b21453db3249f690fff5dd8293f 100644
 --- a/rust/cx_host/src/services/camera/tab_target.rs
 +++ b/rust/cx_host/src/services/camera/tab_target.rs
-@@ -1689,7 +1689,7 @@ unsafe extern "C" fn on_win_message(ev: isize) -> i32 {
+@@ -1406,15 +1406,18 @@ pub fn consume_select_hold() -> bool {
+     held
+ }
+ 
++// Drop only the deferred release. Keep the player's existing target lock.
++pub(super) fn cancel_preview() {
++    let mut s = STATE.lock();
++    s.pending = 0;
++    s.pending_key = 0;
++}
++
+ pub fn on_activate(self_ptr: isize) -> bool {
+     if !on() {
+         return false;
+     }
+-    {
+-        let mut s = STATE.lock();
+-        s.pending = 0;
+-        s.pending_key = 0;
+-    }
++    cancel_preview();
+     let mode_val = match CAST_KNOB.i32_or(1) {
+         1 => CastMode::Quick,
+         2 => CastMode::Preview,
+@@ -1689,7 +1692,7 @@ unsafe extern "C" fn on_win_message(ev: isize) -> i32 {
          return unsafe { forward_win(ev) };
      }
      if cycle_code != 0 && sym == cycle_code {
@@ -9624,7 +9928,7 @@ index 054c7082102f377af1547146b1c14fbd9e5fc2c1..75c87927ad76753cf83d989c56057e68
          let now = clock::monotonic_ms();
          {
              let mut s = STATE.lock();
-@@ -1704,7 +1704,7 @@ unsafe extern "C" fn on_win_message(ev: isize) -> i32 {
+@@ -1704,7 +1707,7 @@ unsafe extern "C" fn on_win_message(ev: isize) -> i32 {
          return unsafe { forward_win(ev) };
      }
      if ally_code != 0 && sym == ally_code {

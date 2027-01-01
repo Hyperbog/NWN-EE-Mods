@@ -1,5 +1,14 @@
 # Enhanced First Person gameplay acceptance checklist
 
+## Revision 22 · Target Self
+
+- [ ] With an ally under the dot and then locked, hold Mouse 4 and activate Mage Armor from the quickbar. Check one use and your own effects. Repeat without the button to check normal ally selection.
+- [ ] With Cast at crosshair off and manual targeting, start a heal and tap Mouse 4 at the open cursor. Check the recipient, cost and next normal cast. Also test a deferred Tab preview and release.
+- [ ] Repeat from inventory and radial menus with a healer's kit, scroll, wand and eligible feat. Verify actions that already target self still execute only once. Record which paths actually open the game's target cursor.
+- [ ] Check enemy-only, inventory-only and ground-only actions near an ally. Expect no automatic pick. Cancel with Escape. Check Alt, chat, settings, pause, dialogue, area change, lost focus and switching back to native Driving.
+- [ ] Rebind to a free keyboard key, hide the Self hint and clear the binding. With detailed logging on, compare [efp-self] results against actual effects. Restore preferences afterward.
+- [ ] Recheck straight-down turns and gear, door transitions, wall contact and the first jump after loading. Capture the log before another session.
+
 ## Revision 21 · moving jumps and logging
 
 - [ ] Keep the same save, equipment and movement settings. Start with detailed logging off. Alternate several standing, walking and running jumps on level ground. Jump again just after landing. Watch for a height snap, movement interruption or missed press.

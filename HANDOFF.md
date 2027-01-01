@@ -4,7 +4,13 @@ Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the latest des
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** Revision 21 (`e3606393`) is installed. Use Revision 20 (`3131cd25`) for immediate rollback. Keep Revision 19 (`12b3a8b6`) as the stable camera baseline and preserve the earlier comparisons. Character-specific movement and embedded-host wall stops remain open. Publication remains on hold.
+**Windows x64 test candidate.** Revision 22 is prepared for native CI. Revision 21 (e3606393) is installed and backed up. Keep Revision 19 (12b3a8b6) as the camera baseline. Character-specific movement and embedded-host wall stops remain open. Publication remains on hold.
+
+### Revision 22 · explicit self-targeting
+
+Hold Mouse 4 during activation or tap while a native target cursor is open. Test the [desktop checklist](docs/testing/CHECKLIST.md). Remain on official CX v0.19.1. Native UI paths that bypass the target cursor need separate in-game coverage.
+
+**Next action** — Verify the native Windows artifact before switching from Revision 21.
 
 ### Revision 21 · native jump handoff and terrain diagnostics
 
@@ -12,7 +18,7 @@ Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/
 
 Compare [efp-jump] outcomes in normal mode. A flat native_floor_handoff leaves NWN in control without writing an extra position. For detailed timing and terrain records enable Detailed EFP logging before jumping. Retain [official CX v0.19.1](src/first-person/BUILD_PLAN.json) until the [v0.19.2 pose port](docs/testing/RESULTS/EFP-CX-0192.md) is separately reviewed.
 
-**Next action** — Run the [Revision 21 desktop checklist](docs/testing/CHECKLIST.md) and preserve the log. Gameplay acceptance remains pending.
+**Desktop result** — 23 compact records included 21 ordinary landings, a verified native path handoff and an early slope stop on the first jump at 79 ms. No late unverified contact stop recurred. No pull-ins or abrupt yaw changes in 238 active Driving reports. Retain the current tolerances.
 
 ### Revision 20 · controls and diagnostic overhead
 
