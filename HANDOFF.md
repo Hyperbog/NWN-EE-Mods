@@ -4,13 +4,15 @@ Use [AGENTS.md](AGENTS.md) for the main-only workflow. Start with the latest des
 
 Develop EFP on **Hyperbog/NWN-EE-Mods main**. The [build plan](src/first-person/BUILD_PLAN.json) pins [official CX v0.19.1](https://github.com/nwncxee/cx/tree/efe18f7a5d2a11bf99b9db765f6d7d1ed532223f). The [EFP patch](src/first-person/efp.patch) carries the gameplay changes from `0f1053f8`. No other branch or fork is needed for a build.
 
-**Windows x64 test candidate.** Revision 22 is prepared for native CI. Revision 21 (e3606393) is installed and backed up. Keep Revision 19 (12b3a8b6) as the camera baseline. Character-specific movement and embedded-host wall stops remain open. Publication remains on hold.
+**Windows x64 test candidate.** Revision 22 (`242e9ed8`) is installed. Use Revision 21 (`e3606393`) for immediate rollback. Keep Revision 19 (`12b3a8b6`) as the stable camera baseline. Character-specific movement and embedded-host wall stops remain open. Publication remains on hold.
 
 ### Revision 22 · explicit self-targeting
 
-Hold Mouse 4 during activation or tap while a native target cursor is open. Test the [desktop checklist](docs/testing/CHECKLIST.md). Remain on official CX v0.19.1. Native UI paths that bypass the target cursor need separate in-game coverage.
+[Windows CI](https://github.com/Hyperbog/NWN-EE-Mods/actions/runs/53106902223) passed for 242e9ed89e0299e9b6eb6899ff629d6e12484ee2. Installed version.dll SHA-256 a169365c89790fe4705d5fc9950b009a0439085aec1ae26d318b5f0ddbdde9dc. See the [verification record](docs/testing/RESULTS/EFP-REVISION-22.md) for the package, checks and rollback. All five DLLs matched and all backed-up profile files remained unchanged. Official CX stays at v0.19.1.
 
-**Next action** — Verify the native Windows artifact before switching from Revision 21.
+Hold Mouse 4 during activation or tap it with the native target cursor open. Rebind under Camera → Enhanced First Person → Targeting. Detailed EFP logging tracks [efp-self] cursor results. Verify actual effects and item charges in game. UI paths with direct dispatch may bypass this cursor.
+
+**Next action** — Play the [Revision 22 desktop checklist](docs/testing/CHECKLIST.md), starting with Mage Armor near an ally. Preserve the log. Gameplay acceptance remains pending.
 
 ### Revision 21 · native jump handoff and terrain diagnostics
 
